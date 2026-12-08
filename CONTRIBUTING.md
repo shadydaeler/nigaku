@@ -9,6 +9,10 @@ Thanks for your interest in contributing to Animetail!
 
 Pull requests are welcome!
 
+## AI-assisted contributions
+
+AI coding agents working in this repository should start with [`AGENTS.md`](./AGENTS.md) and follow the [AI-assisted contribution workflow](./docs/AI_WORKFLOW.md). UI work should also follow the [Nigaku design direction](./docs/APPLE_DESIGN_PRINCIPLES.md); the Apple design migration plan is a proposal to validate against current code, not a description of already implemented behavior.
+
 If you're interested in taking on [an open issue](https://github.com/dark25/animetail2/issues), please comment on it so others are aware.
 You do not need to ask for permission nor an assignment.
 
