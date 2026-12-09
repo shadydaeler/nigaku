@@ -1,5 +1,6 @@
 package eu.kanade.presentation.download
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.ScrollScope
@@ -14,12 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,11 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,9 +65,17 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 import sh.calvin.reorderable.rememberScroller
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
-import tachiyomi.presentation.core.components.ListGroupHeader
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun DownloadQueueList(
@@ -152,7 +164,7 @@ fun DownloadQueueList(
             .fillMaxSize()
             .onGloballyPositioned { listCoordinates.value = it },
         state = lazyListState,
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + PaddingValues(bottom = 84.dp),
     ) {
         sectionsState.forEach { section ->
             item(key = section.key) {
@@ -166,19 +178,30 @@ fun DownloadQueueList(
                 }
             }
             if (!isSectionDragging) {
-                items(
+                itemsIndexed(
                     items = section.downloads,
-                    key = { it.key },
-                ) { download ->
+                    key = { _, item -> item.key },
+                ) { index, download ->
+                    val isFirst = index == 0
+                    val isLast = index == section.downloads.lastIndex
                     ReorderableItem(
                         state = reorderableState,
                         key = download.key,
                         enabled = draggingSectionId == null || draggingSectionId == section.id,
                     ) { isDragging ->
+                        val shape = when {
+                            isDragging -> AppleShapes.Medium
+                            isFirst && isLast -> AppleShapes.Medium
+                            isFirst -> RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
+                            isLast -> RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp)
+                            else -> RectangleShape
+                        }
                         DownloadQueueItem(
                             download = download,
                             animeItemState = { currentAnimeItemState(it) },
                             isDragging = isDragging,
+                            cardShape = shape,
+                            showBottomDivider = !isLast && !isDragging,
                             modifier = if (isDragging || download.key == lastDraggedKey) {
                                 Modifier.keepInSection(
                                     lazyListState = lazyListState,
@@ -293,18 +316,49 @@ private fun ReorderableCollectionItemScope.DownloadQueueHeader(
     onDragStarted: () -> Unit,
     onDragStopped: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val dragScale by animateFloatAsState(
+        targetValue = if (isDragging && !reduceMotion) 1.02f else 1f,
+        animationSpec = appleSpring(response = 0.25f, damping = 1.0f),
+        label = "sectionHeaderDragScale",
+    )
+    val shadowDp by animateDpAsState(
+        targetValue = if (isDragging) 6.dp else 0.dp,
+        label = "sectionHeaderDragElevation",
+    )
+
     Surface(
-        modifier = Modifier.padding(top = MaterialTheme.padding.small),
-        color = listItemContainerColor(isDragging),
-        shadowElevation = listItemElevation(isDragging),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)
+            .graphicsLayer {
+                scaleX = dragScale
+                scaleY = dragScale
+            }
+            .then(
+                if (isDragging) {
+                    Modifier.shadow(shadowDp, AppleShapes.Small, clip = false)
+                } else {
+                    Modifier
+                },
+            ),
+        shape = AppleShapes.Small,
+        color = if (isDragging) appleColors.secondaryGroupedBackground else Color.Transparent,
     ) {
         Row(
-            modifier = Modifier.padding(end = MaterialTheme.padding.small),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ListGroupHeader(
-                text = "${section.name} (${section.downloads.size})",
-                modifier = Modifier.weight(1f),
+            Text(
+                text = "${section.name} (${section.downloads.size})".uppercase(),
+                style = AppleTypography.caption1.tabular().copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp),
             )
             DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
         }
@@ -316,6 +370,8 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     download: DownloadQueueEntry,
     animeItemState: (episodeId: Long) -> AnimeDownloadItemState?,
     isDragging: Boolean,
+    cardShape: Shape,
+    showBottomDivider: Boolean,
     canMoveToTop: Boolean,
     canMoveToBottom: Boolean,
     onDragStarted: () -> Unit,
@@ -328,26 +384,47 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
     onRetryWithOtherVideo: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val animeState by remember(download) {
         derivedStateOf { (download as? DownloadQueueEntry.Anime)?.let { animeItemState(it.download.episode.id) } }
     }
+    val dragScale by animateFloatAsState(
+        targetValue = if (isDragging && !reduceMotion) 1.02f else 1f,
+        animationSpec = appleSpring(response = 0.25f, damping = 1.0f),
+        label = "downloadItemDragScale",
+    )
+    val shadowDp by animateDpAsState(
+        targetValue = if (isDragging) 8.dp else 0.dp,
+        label = "downloadItemDragElevation",
+    )
 
-    Surface(
-        modifier = modifier,
-        color = listItemContainerColor(isDragging),
-        shadowElevation = listItemElevation(isDragging),
+    AppleGroupedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .graphicsLayer {
+                scaleX = dragScale
+                scaleY = dragScale
+            }
+            .then(
+                if (shadowDp > 0.dp) {
+                    Modifier.shadow(shadowDp, cardShape, clip = false)
+                } else {
+                    Modifier
+                },
+            ),
+        shape = cardShape,
+        containerColor = listItemContainerColor(isDragging, appleColors),
     ) {
         Row(
-            modifier = Modifier.padding(
-                start = MaterialTheme.padding.small,
-                end = MaterialTheme.padding.extraSmall,
-            ),
+            modifier = Modifier.padding(start = 8.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DragHandle(onDragStarted = onDragStarted, onDragStopped = onDragStopped)
             val bodyModifier = Modifier
                 .weight(1f)
-                .padding(vertical = MaterialTheme.padding.small)
+                .padding(vertical = 12.dp)
             when (download) {
                 is DownloadQueueEntry.Anime -> AnimeDownloadItemBody(
                     title = download.download.anime.title,
@@ -369,59 +446,82 @@ private fun ReorderableCollectionItemScope.DownloadQueueItem(
                 onRetryWithOtherVideo = onRetryWithOtherVideo.takeIf { animeState is AnimeDownloadItemState.Failed },
             )
         }
+        if (showBottomDivider) {
+            AppleInsetDivider(startIndent = 48.dp)
+        }
     }
 }
 
 @Composable
 private fun MangaDownloadItemBody(download: DownloadQueueEntry.Manga, modifier: Modifier) {
+    val appleColors = LocalAppleColors.current
     val progress by remember(download) { download.progressFlow() }.collectAsState(null)
-    val animatedProgress by animateFloatAsState(progress?.fraction ?: 0f, label = "progress")
-    Column(
+
+    Row(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = download.download.manga.title,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = AppleTypography.body.tabular().copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                progress?.let {
+                    Text(
+                        text = "${it.downloadedPages}/${it.pageCount}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = AppleTypography.caption1.tabular(),
+                    )
+                }
+            }
             Text(
-                text = download.download.manga.title,
-                modifier = Modifier.weight(1f),
+                text = download.download.chapter.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.footnote,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            progress?.let {
-                Text(
-                    text = "${it.downloadedPages}/${it.pageCount}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
         }
-        Text(
-            text = download.download.chapter.name,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodySmall,
-        )
-        LinearProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = MaterialTheme.padding.extraSmall),
+
+        CircularDownloadRing(
+            fraction = progress?.fraction ?: 0f,
+            color = appleColors.accent,
         )
     }
 }
 
 @Composable
 private fun ReorderableCollectionItemScope.DragHandle(onDragStarted: () -> Unit, onDragStopped: () -> Unit) {
+    val haptics = currentAppleHaptics()
+
     Icon(
         imageVector = MaterialSymbols.Rounded.DragHandle,
         contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .draggableHandle(
-                onDragStarted = { onDragStarted() },
-                onDragStopped = onDragStopped,
+                onDragStarted = {
+                    haptics.gestureThreshold()
+                    onDragStarted()
+                },
+                onDragStopped = {
+                    haptics.lightImpact()
+                    onDragStopped()
+                },
             )
-            .padding(MaterialTheme.padding.small),
+            .padding(8.dp),
     )
 }
 
@@ -514,16 +614,11 @@ private fun DownloadQueueItemMenu(
     }
 }
 
-// A neutral lifted surface while dragged, rather than Material's tertiaryContainer list tint
-@Composable
-private fun listItemContainerColor(isDragging: Boolean): Color {
-    return if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background
-}
-
-@Composable
-private fun listItemElevation(isDragging: Boolean): Dp {
-    val elevation = ListItemDefaults.elevation()
-    return if (isDragging) elevation.draggedElevation else elevation.elevation
+private fun listItemContainerColor(
+    isDragging: Boolean,
+    appleColors: tachiyomi.presentation.core.apple.AppleColorTokens,
+): Color {
+    return if (isDragging) appleColors.tertiaryGroupedBackground else appleColors.secondaryGroupedBackground
 }
 
 private class PagesProgress(

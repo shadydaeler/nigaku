@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.FormatColorReset
 import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +57,7 @@ import eu.kanade.presentation.player.components.ExpandableCard
 import eu.kanade.presentation.player.components.TintedSliderItem
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
@@ -63,6 +65,11 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -73,6 +80,7 @@ fun SubtitleSettingsColorsCard(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val preferences = remember { context.appGraph.subtitlePreferences }
+    val haptics = currentAppleHaptics()
     var isExpanded by remember { mutableStateOf(true) }
     ExpandableCard(
         isExpanded = isExpanded,
@@ -80,15 +88,20 @@ fun SubtitleSettingsColorsCard(
         title = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Default.Palette, null)
                 Text(stringResource(AYMR.strings.player_sheets_sub_colors_title))
             }
         },
-        modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
+        modifier = modifier
+            .widthIn(max = CARDS_MAX_WIDTH)
+            .playerPanelGlass(),
+        shape = AppleShapes.Large,
         colors = panelCardsColors(),
     ) {
         Column {
+            AppleInsetDivider(startIndent = 0.dp)
             var currentColorType by remember { mutableStateOf(SubColorType.Text) }
             var currentColor by remember { mutableIntStateOf(getCurrentMPVColor(mpv, currentColorType)) }
             LaunchedEffect(currentColorType) {
@@ -105,7 +118,11 @@ fun SubtitleSettingsColorsCard(
                 SubColorType.entries.forEach { type ->
                     IconToggleButton(
                         checked = currentColorType == type,
-                        onCheckedChange = { currentColorType = type },
+                        onCheckedChange = {
+                            haptics.segmentTick()
+                            currentColorType = type
+                        },
+                        modifier = Modifier.applePressable(0.90f),
                     ) {
                         Icon(
                             when (type) {
@@ -117,13 +134,18 @@ fun SubtitleSettingsColorsCard(
                         )
                     }
                 }
-                Text(stringResource(currentColorType.titleRes))
+                Text(
+                    text = stringResource(currentColorType.titleRes),
+                    style = AppleTypography.subheadline,
+                )
                 Spacer(Modifier.weight(1f))
                 TextButton(
                     onClick = {
+                        haptics.lightImpact()
                         resetColors(mpv, preferences, currentColorType)
                         currentColor = getCurrentMPVColor(mpv, currentColorType)
                     },
+                    modifier = Modifier.applePressable(0.95f),
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),

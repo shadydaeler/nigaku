@@ -3,10 +3,12 @@ package mihon.feature.migration.list
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,10 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,6 +39,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -59,12 +63,18 @@ import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.MoreVert
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.plus
 
@@ -80,7 +90,11 @@ fun MangaMigrationListScreenContent(
     onCopy: (Long) -> Unit,
     openMigrationDialog: (Boolean) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = if (items.isNotEmpty()) {
@@ -100,7 +114,10 @@ fun MangaMigrationListScreenContent(
                                 } else {
                                     MaterialSymbols.Rounded.CopyAll
                                 },
-                                onClick = { openMigrationDialog(true) },
+                                onClick = {
+                                    haptics.lightImpact()
+                                    openMigrationDialog(true)
+                                },
                                 enabled = migrationComplete,
                             ),
                             AppBar.Action(
@@ -112,7 +129,10 @@ fun MangaMigrationListScreenContent(
                                 } else {
                                     MaterialSymbols.Rounded.DoneAll
                                 },
-                                onClick = { openMigrationDialog(false) },
+                                onClick = {
+                                    haptics.lightImpact()
+                                    openMigrationDialog(false)
+                                },
                                 enabled = migrationComplete,
                             ),
                         ),
@@ -123,53 +143,61 @@ fun MangaMigrationListScreenContent(
         },
     ) { contentPadding ->
         FastScrollLazyColumn(
-            contentPadding = contentPadding + topSmallPaddingValues,
+            contentPadding = contentPadding + PaddingValues(top = 8.dp, bottom = 16.dp),
         ) {
             items(
                 items = items,
                 key = { it.manga.id },
             ) { item ->
                 val result by item.searchResult.collectAsState()
-                Row(
+                AppleGroupedCard(
                     modifier = Modifier
                         .animateItem()
                         .fillMaxWidth()
-                        .padding(horizontal = MaterialTheme.padding.medium, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                    shape = AppleShapes.Medium,
                 ) {
-                    MigrationListItem(
-                        modifier = Modifier.weight(1f),
-                        manga = item.manga,
-                        source = item.source,
-                        chapterCount = item.chapterCount,
-                        latestChapter = item.latestChapter,
-                        onClick = { onItemClick(item.manga) },
-                    )
-
-                    Icon(
-                        imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.weight(0.1f),
-                    )
-
-                    MangaMigrationListItemResult(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .align(Alignment.Top)
-                            .fillMaxHeight(),
-                        result = result,
-                        onItemClick = onItemClick,
-                    )
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        MigrationListItem(
+                            modifier = Modifier.weight(1f),
+                            manga = item.manga,
+                            source = item.source,
+                            chapterCount = item.chapterCount,
+                            latestChapter = item.latestChapter,
+                            onClick = { onItemClick(item.manga) },
+                        )
 
-                    MangaMigrationListItemAction(
-                        modifier = Modifier.weight(0.2f),
-                        result = result,
-                        onSearchManually = { onSearchManually(item) },
-                        onSkip = { onSkip(item.manga.id) },
-                        onMigrate = { onMigrate(item.manga.id) },
-                        onCopy = { onCopy(item.manga.id) },
-                    )
+                        Icon(
+                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(0.12f),
+                        )
+
+                        MangaMigrationListItemResult(
+                            modifier = Modifier
+                                .weight(1f)
+                                .align(Alignment.Top)
+                                .fillMaxHeight(),
+                            result = result,
+                            onItemClick = onItemClick,
+                        )
+
+                        MangaMigrationListItemAction(
+                            modifier = Modifier.weight(0.18f),
+                            result = result,
+                            onSearchManually = { onSearchManually(item) },
+                            onSkip = { onSkip(item.manga.id) },
+                            onMigrate = { onMigrate(item.manga.id) },
+                            onCopy = { onCopy(item.manga.id) },
+                        )
+                    }
                 }
             }
         }
@@ -185,12 +213,25 @@ fun MigrationListItem(
     latestChapter: Double?,
     onClick: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier = modifier
             .widthIn(max = 150.dp)
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick)
+            .clip(AppleShapes.Small)
+            .applePressable(pressedScale = 0.97f, interactionSource = interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
             .padding(4.dp),
     ) {
         Box(
@@ -201,14 +242,15 @@ fun MigrationListItem(
             ItemCover.Book(
                 modifier = Modifier.fillMaxWidth(),
                 data = manga,
+                shape = AppleShapes.Small,
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                    .clip(RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp))
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            1f to MaterialTheme.colorScheme.background,
+                            1f to appleColors.secondaryGroupedBackground.copy(alpha = 0.92f),
                         ),
                     )
                     .fillMaxHeight(0.4f)
@@ -222,23 +264,23 @@ fun MigrationListItem(
                 text = manga.title,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
-                style = MaterialTheme.typography.labelMedium,
+                style = AppleTypography.caption1.copy(fontWeight = FontWeight.Medium),
             )
-            BadgeGroup(modifier = Modifier.padding(4.dp)) {
+            BadgeGroup(modifier = Modifier.padding(6.dp)) {
                 Badge(text = "$chapterCount")
             }
         }
 
         Column(
             modifier = Modifier
-                .padding(MaterialTheme.padding.extraSmall),
+                .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = source,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                style = MaterialTheme.typography.titleSmall,
+                style = AppleTypography.caption1.copy(fontWeight = FontWeight.SemiBold),
             )
             val formattedLatestChapters = remember(latestChapter) {
                 latestChapter?.let(::formatChapterNumber)
@@ -250,7 +292,8 @@ fun MigrationListItem(
                 ),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.caption2.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -262,6 +305,8 @@ fun MangaMigrationListItemResult(
     result: MigratingManga.SearchResult,
     onItemClick: (Manga) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+
     Box(modifier.height(IntrinsicSize.Min)) {
         when (result) {
             MigratingManga.SearchResult.Searching -> {
@@ -272,7 +317,10 @@ fun MangaMigrationListItemResult(
                         .aspectRatio(ItemCover.Book.ratio),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    AppleActivitySpinner(
+                        modifier = Modifier.size(26.dp),
+                        color = appleColors.accent,
+                    )
                 }
             }
 
@@ -289,13 +337,14 @@ fun MangaMigrationListItemResult(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(ItemCover.Book.ratio)
-                            .clip(MaterialTheme.shapes.extraSmall),
+                            .clip(AppleShapes.Small),
                         contentScale = ContentScale.Crop,
                     )
                     Text(
                         text = stringResource(MR.strings.migrationListScreen_noMatchFoundText),
-                        modifier = Modifier.padding(MaterialTheme.padding.extraSmall),
-                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(4.dp),
+                        style = AppleTypography.caption1,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -325,10 +374,17 @@ private fun MangaMigrationListItemAction(
 ) {
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     val closeMenu = { menuExpanded = false }
+    val haptics = currentAppleHaptics()
+
     Box(modifier) {
         when (result) {
             MigratingManga.SearchResult.Searching -> {
-                IconButton(onClick = onSkip) {
+                IconButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        onSkip()
+                    },
+                ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Close,
                         contentDescription = null,
@@ -337,7 +393,12 @@ private fun MangaMigrationListItemAction(
             }
 
             MigratingManga.SearchResult.NotFound, is MigratingManga.SearchResult.Success -> {
-                IconButton(onClick = { menuExpanded = true }) {
+                IconButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        menuExpanded = true
+                    },
+                ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.MoreVert,
                         contentDescription = null,

@@ -1,15 +1,14 @@
 package eu.kanade.presentation.browse.anime.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.browse.anime.RelatedAnimeTitle
 import eu.kanade.presentation.browse.anime.RelatedAnimesLoadingItem
@@ -19,6 +18,7 @@ import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -53,13 +53,12 @@ fun RelatedAnimesCompactGrid(
                         subtitle = null,
                         onClick = {},
                         onLongClick = null,
-                        modifier = Modifier.background(MaterialTheme.colorScheme.background),
                     )
                 }
                 header(key = "${related.hashCode()}#content") { RelatedAnimesLoadingItem() }
             } else {
                 val relatedAnime = related as RelatedAnime.Success
-                header(key = "${related.hashCode()}#divider") { HorizontalDivider() }
+                header(key = "${related.hashCode()}#divider") { AppleInsetDivider(startIndent = 8.dp) }
                 header(key = "${related.hashCode()}#header") {
                     RelatedAnimeTitle(
                         title = if (relatedAnime.keyword.isNotBlank()) {
@@ -75,7 +74,6 @@ fun RelatedAnimesCompactGrid(
                         onLongClick = {
                             if (relatedAnime.keyword.isNotBlank()) onKeywordLongClick(relatedAnime.keyword)
                         },
-                        modifier = Modifier.background(MaterialTheme.colorScheme.background),
                     )
                 }
                 items(

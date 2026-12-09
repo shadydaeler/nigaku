@@ -18,6 +18,7 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,13 +31,16 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -50,6 +54,7 @@ fun AudioTracksSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
     GenericTracksSheet(
         tracks = tracks,
         onDismissRequest = onDismissRequest,
@@ -57,7 +62,13 @@ fun AudioTracksSheet(
             TrackSheetTitle(
                 title = stringResource(AYMR.strings.pref_player_audio),
                 actions = {
-                    TextButton(onClick = onOpenDelayPanel) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onOpenDelayPanel()
+                        },
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -92,22 +103,40 @@ fun AudioTrackRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.segmentTick()
+                    onClick()
+                },
+            )
             .padding(start = MaterialTheme.padding.small, end = MaterialTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         RadioButton(
             selected = isSelected,
-            onClick = onClick,
+            onClick = {
+                haptics.segmentTick()
+                onClick()
+            },
         )
         Text(
-            title,
-            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Normal,
-            fontStyle = if (isSelected) FontStyle.Italic else FontStyle.Normal,
+            text = title,
+            style = AppleTypography.subheadline.copy(
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
+            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

@@ -18,7 +18,7 @@ fun SelectStorageCategory(
 ) {
     val all = stringResource(AYMR.strings.label_all)
     val default = stringResource(MR.strings.label_default)
-    val mappedCategories = remember(categories) {
+    val mappedCategories = remember(categories, all, default) {
         categories.map {
             when (it.id) {
                 -1L -> it.copy(name = all)
@@ -28,10 +28,16 @@ fun SelectStorageCategory(
         }.toTypedArray()
     }
 
+    if (mappedCategories.isEmpty()) return
+
+    val selectedIndex = mappedCategories
+        .indexOfFirst { it.id == selectedCategory.id }
+        .coerceAtLeast(0)
+
     SelectItem(
         modifier = modifier,
         label = stringResource(AYMR.strings.label_category),
-        selectedIndex = mappedCategories.indexOfFirst { it.id == selectedCategory.id },
+        selectedIndex = selectedIndex,
         options = mappedCategories,
         onSelect = { index ->
             onCategorySelected(mappedCategories[index])

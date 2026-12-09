@@ -37,6 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -79,6 +82,8 @@ fun OutlinedNumericChooser(
                     valueString = newValue
                 }
             },
+            textStyle = AppleTypography.subheadline.tabular(),
+            shape = AppleShapes.Medium,
             isError = value > max || value < min,
             supportingText = {
                 if (value > max) Text(stringResource(AYMR.strings.numeric_chooser_value_too_big))
@@ -134,6 +139,8 @@ fun OutlinedNumericChooser(
                     valueString = newValue
                 }
             },
+            textStyle = AppleTypography.subheadline.tabular(),
+            shape = AppleShapes.Medium,
             isError = value > max || value < min,
             supportingText = {
                 if (value > max) Text(stringResource(AYMR.strings.numeric_chooser_value_too_big))

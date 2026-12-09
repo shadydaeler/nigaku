@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import aniyomi.util.nullIfBlank
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import eu.kanade.core.util.ifAnimeSourcesLoaded
@@ -77,8 +76,6 @@ fun SourceFeedScreen(sourceId: Long) {
     }
 
     val showingFeedOrderScreen = rememberSaveable { mutableStateOf(false) }
-
-    val haptic = LocalHapticFeedback.current
 
     BackHandler(enabled = showingFeedOrderScreen.value) {
         when {

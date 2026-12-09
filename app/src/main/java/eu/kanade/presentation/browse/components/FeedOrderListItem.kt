@@ -1,25 +1,35 @@
 package eu.kanade.presentation.browse.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.ArrowDropUp
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Splitscreen
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.ArrowDownward
+import mihon.icons.materialsymbols.rounded.ArrowUpward
+import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.DragHandle
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -31,47 +41,84 @@ fun FeedOrderListItem(
     onMoveDown: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    isDragging: Boolean = false,
+    dragHandleModifier: Modifier = Modifier,
 ) {
-    ElevatedCard(
-        modifier = modifier,
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val haptics = currentAppleHaptics()
+    val dragScale by animateFloatAsState(
+        targetValue = if (isDragging && !reduceMotion) 1.02f else 1f,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.25f, damping = 0.85f),
+        label = "feedOrderDragScale",
+    )
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = dragScale
+                scaleY = dragScale
+            }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Row(
+        Icon(
+            imageVector = MaterialSymbols.Rounded.DragHandle,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = dragHandleModifier
+                .padding(8.dp)
+                .size(20.dp),
+        )
+        Text(
+            text = title,
+            style = AppleTypography.headline,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    start = MaterialTheme.padding.medium,
-                    top = MaterialTheme.padding.medium,
-                    end = MaterialTheme.padding.medium,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
+                .weight(1f)
+                .padding(horizontal = 4.dp),
+        )
+        IconButton(
+            onClick = {
+                haptics.contextClick()
+                onMoveUp()
+            },
+            enabled = canMoveUp,
         ) {
             Icon(
-                imageVector = Icons.Outlined.Splitscreen,
+                imageVector = MaterialSymbols.Rounded.ArrowUpward,
                 contentDescription = null,
-            )
-            Text(
-                text = title,
-                modifier = Modifier
-                    .padding(start = MaterialTheme.padding.medium),
+                modifier = Modifier.size(20.dp),
             )
         }
-        Row {
-            IconButton(
-                onClick = onMoveUp,
-                enabled = canMoveUp,
-            ) {
-                Icon(imageVector = Icons.Outlined.ArrowDropUp, contentDescription = null)
-            }
-            IconButton(
-                onClick = onMoveDown,
-                enabled = canMoveDown,
-            ) {
-                Icon(imageVector = Icons.Outlined.ArrowDropDown, contentDescription = null)
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            IconButton(onClick = onDelete) {
-                Icon(imageVector = Icons.Outlined.Delete, contentDescription = stringResource(MR.strings.action_delete))
-            }
+        IconButton(
+            onClick = {
+                haptics.contextClick()
+                onMoveDown()
+            },
+            enabled = canMoveDown,
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        IconButton(
+            onClick = {
+                haptics.lightImpact()
+                onDelete()
+            },
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Delete,
+                contentDescription = stringResource(MR.strings.action_delete),
+                tint = appleColors.destructive,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

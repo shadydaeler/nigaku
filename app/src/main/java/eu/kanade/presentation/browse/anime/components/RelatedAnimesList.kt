@@ -3,7 +3,6 @@ package eu.kanade.presentation.browse.anime.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -12,6 +11,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.browse.anime.RelatedAnimeTitle
 import eu.kanade.presentation.browse.anime.RelatedAnimesLoadingItem
@@ -19,6 +19,8 @@ import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.padding
@@ -37,6 +39,7 @@ fun RelatedAnimesList(
     onKeywordLongClick: (String) -> Unit,
     selection: List<Anime>,
 ) {
+    val appleColors = LocalAppleColors.current
     var containerHeight by remember { mutableIntStateOf(0) }
     FastScrollLazyColumn(
         // Using modifier instead of contentPadding so we can use stickyHeader
@@ -45,7 +48,7 @@ fun RelatedAnimesList(
         relatedAnimes.forEach { related ->
             val isLoading = related is RelatedAnime.Loading
             if (isLoading) {
-                item(key = "${related.hashCode()}#divider") { HorizontalDivider() }
+                item(key = "${related.hashCode()}#divider") { AppleInsetDivider(startIndent = 16.dp) }
                 stickyHeader(key = "$STICKY_HEADER_KEY_PREFIX${related.hashCode()}#header") {
                     RelatedAnimeTitle(
                         title = stringResource(MR.strings.loading),
@@ -53,17 +56,17 @@ fun RelatedAnimesList(
                         onClick = {},
                         onLongClick = null,
                         modifier = Modifier
+                            .background(appleColors.groupedBackground)
                             .padding(
                                 start = MaterialTheme.padding.small,
                                 end = MaterialTheme.padding.medium,
-                            )
-                            .background(MaterialTheme.colorScheme.background),
+                            ),
                     )
                 }
                 item(key = "${related.hashCode()}#content") { RelatedAnimesLoadingItem() }
             } else {
                 val relatedAnime = related as RelatedAnime.Success
-                item(key = "${related.hashCode()}#divider") { HorizontalDivider() }
+                item(key = "${related.hashCode()}#divider") { AppleInsetDivider(startIndent = 16.dp) }
                 stickyHeader(key = "$STICKY_HEADER_KEY_PREFIX${related.hashCode()}#header") {
                     RelatedAnimeTitle(
                         title = if (relatedAnime.keyword.isNotBlank()) {
@@ -80,11 +83,11 @@ fun RelatedAnimesList(
                             if (relatedAnime.keyword.isNotBlank()) onKeywordLongClick(relatedAnime.keyword)
                         },
                         modifier = Modifier
+                            .background(appleColors.groupedBackground)
                             .padding(
                                 start = MaterialTheme.padding.small,
                                 end = MaterialTheme.padding.medium,
-                            )
-                            .background(MaterialTheme.colorScheme.background),
+                            ),
                     )
                 }
                 items(

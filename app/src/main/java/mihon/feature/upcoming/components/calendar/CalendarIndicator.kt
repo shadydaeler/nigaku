@@ -12,8 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-private const val INDICATOR_SCALE = 12
-private const val INDICATOR_ALPHA_MULTIPLIER = 0.3f
+private const val INDICATOR_SCALE = 11
+private const val BASE_ALPHA = 0.48f
+private const val STEP_ALPHA = 0.26f
 
 @Composable
 fun CalendarIndicator(
@@ -22,11 +23,12 @@ fun CalendarIndicator(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
+    val alpha = (BASE_ALPHA + index * STEP_ALPHA).coerceAtMost(1f)
     Box(
         modifier = modifier
             .padding(horizontal = 1.dp)
             .clip(shape = CircleShape)
-            .background(color = color.copy(alpha = (index + 1) * INDICATOR_ALPHA_MULTIPLIER))
-            .size(size = size.div(INDICATOR_SCALE)),
+            .background(color = color.copy(alpha = alpha))
+            .size(size = size.div(INDICATOR_SCALE).coerceAtLeast(4.5.dp)),
     )
 }

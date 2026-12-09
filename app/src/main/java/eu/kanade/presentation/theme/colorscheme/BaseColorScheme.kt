@@ -8,37 +8,59 @@ internal abstract class BaseColorScheme {
     abstract val darkScheme: ColorScheme
     abstract val lightScheme: ColorScheme
 
-    // Cannot be pure black as there's content scrolling behind it
-    // https://m3.material.io/components/navigation-bar/guidelines#90615a71-607e-485e-9e09-778bfc080563
-    private val surfaceContainer = Color(0xFF0C0C0C)
-    private val surfaceContainerHigh = Color(0xFF131313)
-    private val surfaceContainerHighest = Color(0xFF1B1B1B)
-
     fun getColorScheme(
         isDark: Boolean,
         isAmoled: Boolean,
-        overrideDarkSurfaceContainers: Boolean,
+        @Suppress("UNUSED_PARAMETER") overrideDarkSurfaceContainers: Boolean,
     ): ColorScheme {
-        if (!isDark) return lightScheme
+        val baseScheme = if (isDark) darkScheme else lightScheme
+        return baseScheme.toAppleNeutralSurface(isDark = isDark, isAmoled = isAmoled)
+    }
+}
 
-        if (!isAmoled) return darkScheme
-
-        val amoledScheme = darkScheme.copy(
-            background = Color.Black,
-            onBackground = Color.White,
-            surface = Color.Black,
-            onSurface = Color.White,
-        )
-
-        if (!overrideDarkSurfaceContainers) return amoledScheme
-
-        return amoledScheme.copy(
-            surfaceVariant = surfaceContainer, // Navigation bar background (ThemePrefWidget)
-            surfaceContainerLowest = surfaceContainer,
-            surfaceContainerLow = surfaceContainer,
-            surfaceContainer = surfaceContainer, // Navigation bar background
-            surfaceContainerHigh = surfaceContainerHigh,
-            surfaceContainerHighest = surfaceContainerHighest,
+/**
+ * Recasts background, surface, outline, and surfaceContainer* slots onto Apple's neutral
+ * grouped surface palette while preserving each theme's accent hues and semantic colors.
+ */
+internal fun ColorScheme.toAppleNeutralSurface(
+    isDark: Boolean,
+    isAmoled: Boolean,
+): ColorScheme {
+    if (!isDark) {
+        return copy(
+            background = Color(0xFFF2F2F7),
+            onBackground = Color(0xFF000000),
+            surface = Color(0xFFF2F2F7),
+            onSurface = Color(0xFF000000),
+            surfaceVariant = Color(0xFFE5E5EA),
+            onSurfaceVariant = Color(0xFF636366),
+            surfaceContainerLowest = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFFFFFFF),
+            surfaceContainer = Color(0xFFF9F9FB),
+            surfaceContainerHigh = Color(0xFFFFFFFF),
+            surfaceContainerHighest = Color(0xFFE5E5EA),
+            outline = Color(0xFFC6C6C8),
+            outlineVariant = Color(0xFFD1D1D6),
         )
     }
+
+    val rootCanvas = if (isAmoled) Color(0xFF000000) else Color(0xFF0D0D0F)
+    val cardSurface = Color(0xFF1C1C1E)
+    val elevatedSurface = Color(0xFF2C2C2E)
+
+    return copy(
+        background = rootCanvas,
+        onBackground = Color(0xFFFFFFFF),
+        surface = rootCanvas,
+        onSurface = Color(0xFFFFFFFF),
+        surfaceVariant = elevatedSurface,
+        onSurfaceVariant = Color(0xFFAEAEB2),
+        surfaceContainerLowest = rootCanvas,
+        surfaceContainerLow = Color(0xFF161618),
+        surfaceContainer = cardSurface,
+        surfaceContainerHigh = cardSurface,
+        surfaceContainerHighest = elevatedSurface,
+        outline = Color(0xFF48484A),
+        outlineVariant = Color(0xFF38383A),
+    )
 }

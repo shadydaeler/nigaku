@@ -18,11 +18,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.DisabledNavigation
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -30,18 +32,24 @@ fun ReaderNavigationOverlay(
     state: ReaderNavigationOverlayState,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val fadeDuration = if (reduceMotion) AppleMotion.ReducedMotionFadeDurationMs else FADE_DURATION
+
     AnimatedVisibility(
         visible = state.visible,
         modifier = modifier,
-        enter = fadeIn(tween(FADE_DURATION)),
-        exit = fadeOut(tween(FADE_DURATION)),
+        enter = fadeIn(tween(fadeDuration)),
+        exit = fadeOut(tween(fadeDuration)),
     ) {
         val regions = state.regions
         val labels = regions.map { stringResource(it.type.nameRes) }
         val textMeasurer = rememberTextMeasurer()
         val density = LocalDensity.current
         val textStyle = remember(density) {
-            TextStyle(color = Color.White, fontSize = with(density) { 64f.toSp() })
+            AppleTypography.title2.copy(
+                color = Color.White,
+                fontSize = with(density) { 64f.toSp() },
+            )
         }
         val borderStyle = remember(textStyle) {
             textStyle.copy(color = Color.Black, drawStyle = Stroke(width = 8f))

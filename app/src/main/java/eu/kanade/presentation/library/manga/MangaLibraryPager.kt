@@ -72,6 +72,7 @@ fun MangaLibraryPager(
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val columns by remember(isLandscape) { getColumnsForOrientation(isLandscape) }
+            val isActivePage = page == state.currentPage
 
             when (displayMode) {
                 LibraryDisplayMode.List -> {
@@ -86,6 +87,7 @@ fun MangaLibraryPager(
                         onClickContinueReading = onClickContinueReading,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
 
@@ -101,6 +103,7 @@ fun MangaLibraryPager(
                         onClickContinueReading = onClickContinueReading,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
 
@@ -115,6 +118,7 @@ fun MangaLibraryPager(
                         onClickContinueReading = onClickContinueReading,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
 
@@ -129,6 +133,7 @@ fun MangaLibraryPager(
                         onClickContinueReading = onClickContinueReading,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
             }

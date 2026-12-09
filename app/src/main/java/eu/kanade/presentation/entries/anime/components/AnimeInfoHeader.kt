@@ -2,11 +2,14 @@ package eu.kanade.presentation.entries.anime.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.graphics.res.animatedVectorResource
 import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
 import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,30 +28,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.AttachMoney
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Done
-import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -61,8 +49,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -70,18 +60,21 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.presentation.components.DropdownMenu
+import eu.kanade.presentation.components.SuggestionChip
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.theme.LocalCoverAmbientColor
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
@@ -90,13 +83,36 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import mihon.app.di.appGraph
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.AttachMoney
+import mihon.icons.materialsymbols.rounded.Block
+import mihon.icons.materialsymbols.rounded.Brush
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Done
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.HourglassEmpty
+import mihon.icons.materialsymbols.rounded.Pause
+import mihon.icons.materialsymbols.rounded.Person
+import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.materialsymbols.rounded.Schedule
+import mihon.icons.materialsymbols.rounded.Sync
+import mihon.icons.materialsymbols.rounded.Warning
+import mihon.icons.materialsymbols.roundedfilled.Favorite
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeRelationGroup
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.TextButton
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -120,11 +136,17 @@ fun AnimeInfoBox(
     doSearch: (query: String, global: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier) {
-        // Backdrop
-        val backdropGradientColors = listOf(
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val ambientColor = LocalCoverAmbientColor.current ?: appleColors.ambientHeroGlow
+    val groupedBackground = appleColors.groupedBackground
+
+    Box(modifier = modifier.clipToBounds()) {
+        // Atmospheric artwork backdrop
+        val backdropFadeColors = listOf(
             Color.Transparent,
-            MaterialTheme.colorScheme.background,
+            groupedBackground.copy(alpha = 0.65f),
+            groupedBackground,
         )
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
@@ -135,14 +157,39 @@ fun AnimeInfoBox(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .matchParentSize()
+                .then(
+                    if (accessibility.reduceTransparency) {
+                        Modifier
+                    } else {
+                        Modifier.blur(12.dp)
+                    },
+                )
+                .alpha(if (accessibility.reduceTransparency) 0.10f else 0.24f)
                 .drawWithContent {
                     drawContent()
+                    drawRect(brush = Brush.verticalGradient(colors = backdropFadeColors))
+                },
+        )
+
+        // Soft radial ambient glow tinted by cover palette
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawWithContent {
+                    val glowRadius = (size.maxDimension * 0.95f).coerceAtLeast(1f)
                     drawRect(
-                        brush = Brush.verticalGradient(colors = backdropGradientColors),
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                ambientColor.copy(alpha = if (appleColors.isDark) 0.30f else 0.20f),
+                                ambientColor.copy(alpha = if (appleColors.isDark) 0.10f else 0.06f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.22f),
+                            radius = glowRadius,
+                        ),
                     )
-                }
-                .blur(4.dp)
-                .alpha(0.2f),
+                    drawRect(brush = Brush.verticalGradient(colors = backdropFadeColors))
+                },
         )
 
         // Anime & source info
@@ -187,9 +234,9 @@ fun AnimeActionRow(
     onEditCategory: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val defaultActionButtonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA)
+    val appleColors = LocalAppleColors.current
+    val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
 
-    // TODO: show something better when using custom interval
     val nextUpdateDays = remember(nextUpdate) {
         return@remember if (nextUpdate != null) {
             val now = Clock.System.now()
@@ -199,18 +246,71 @@ fun AnimeActionRow(
         }
     }
 
-    Row(modifier = modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         AnimeActionButton(
             title = if (favorite) {
                 stringResource(MR.strings.in_library)
             } else {
                 stringResource(MR.strings.add_to_library)
             },
-            icon = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            color = if (favorite) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
+            icon = if (favorite) MaterialSymbols.RoundedFilled.Favorite else Icons.Outlined.FavoriteBorder,
+            active = favorite,
+            color = if (favorite) appleColors.accent else inactiveColor,
             onClick = onAddToLibraryClicked,
             onLongClick = onEditCategory,
         )
+
+        if (onTrackingClicked != null) {
+            val isTracked = trackingCount > 0 || isSyncingTrackers
+            AnimeActionButton(
+                title = if (trackingCount == 0) {
+                    stringResource(MR.strings.manga_tracking_tab)
+                } else {
+                    pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
+                },
+                active = isTracked,
+                color = if (isTracked) appleColors.accent else inactiveColor,
+                onClick = onTrackingClicked,
+            ) {
+                if (isSyncingTrackers) {
+                    AppleActivitySpinner(
+                        modifier = Modifier.size(20.dp),
+                        color = appleColors.accent,
+                    )
+                } else if (trackingCount > 0) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Done,
+                            contentDescription = null,
+                            tint = appleColors.accent,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Pill(
+                            text = trackingCount.toString(),
+                            color = appleColors.accent.copy(alpha = 0.18f),
+                            contentColor = appleColors.accent,
+                            style = AppleTypography.caption2.tabular(),
+                        )
+                    }
+                } else {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Sync,
+                        contentDescription = null,
+                        tint = inactiveColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
+
         AnimeActionButton(
             title = when (nextUpdateDays) {
                 null -> stringResource(MR.strings.not_applicable)
@@ -223,50 +323,18 @@ fun AnimeActionRow(
                     nextUpdateDays,
                 )
             },
-            icon = Icons.Default.HourglassEmpty,
-            color = if (isUserIntervalMode) MaterialTheme.colorScheme.primary else defaultActionButtonColor,
+            icon = MaterialSymbols.Rounded.HourglassEmpty,
+            active = isUserIntervalMode,
+            color = if (isUserIntervalMode) appleColors.accent else inactiveColor,
             onClick = { onEditIntervalClicked?.invoke() },
         )
-        if (onTrackingClicked != null) {
-            // AM -->
-            AnimeActionButton(
-                title = if (trackingCount == 0) {
-                    stringResource(MR.strings.manga_tracking_tab)
-                } else {
-                    pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
-                },
-                color = if (isSyncingTrackers) {
-                    MaterialTheme.colorScheme.primary
-                } else if (trackingCount == 0) {
-                    defaultActionButtonColor
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-                onClick = onTrackingClicked,
-            ) {
-                if (isSyncingTrackers) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    Icon(
-                        imageVector = if (trackingCount == 0) Icons.Outlined.Sync else Icons.Outlined.Done,
-                        contentDescription = null,
-                        tint = if (trackingCount == 0) defaultActionButtonColor else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-            // <-- AM
-        }
 
         if (onWebViewClicked != null) {
             AnimeActionButton(
                 title = stringResource(MR.strings.action_web_view),
-                icon = Icons.Outlined.Public,
-                color = defaultActionButtonColor,
+                icon = MaterialSymbols.Rounded.Public,
+                active = false,
+                color = inactiveColor,
                 onClick = onWebViewClicked,
                 onLongClick = onWebViewLongClicked,
             )
@@ -274,6 +342,7 @@ fun AnimeActionRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExpandableAnimeDescription(
     defaultExpandState: Boolean,
@@ -289,6 +358,9 @@ fun ExpandableAnimeDescription(
     relatedDisplayMode: LibraryDisplayMode,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val haptics = currentAppleHaptics()
+
     Column(modifier = modifier) {
         val (expanded, onExpanded) = rememberSaveable {
             mutableStateOf(defaultExpandState)
@@ -315,15 +387,20 @@ fun ExpandableAnimeDescription(
             modifier = Modifier
                 .padding(top = 8.dp)
                 .padding(horizontal = 16.dp)
-                .clickableNoIndication { onExpanded(!expanded) },
+                .clickableNoIndication {
+                    haptics.lightImpact()
+                    onExpanded(!expanded)
+                },
         )
         val tags = tagsProvider()
         if (!tags.isNullOrEmpty()) {
             Box(
                 modifier = Modifier
-                    .padding(top = 8.dp)
-                    .padding(vertical = 12.dp)
-                    .animateContentSize(animationSpec = spring())
+                    .padding(top = 6.dp)
+                    .padding(vertical = 10.dp)
+                    .animateContentSize(
+                        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.35f, damping = 1.0f),
+                    )
                     .fillMaxWidth(),
             ) {
                 var showMenu by remember { mutableStateOf(false) }
@@ -332,25 +409,44 @@ fun ExpandableAnimeDescription(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false },
                 ) {
+                    val searchInteraction = remember { MutableInteractionSource() }
                     DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_search)) },
+                        text = {
+                            Text(
+                                text = stringResource(MR.strings.action_search),
+                                style = AppleTypography.callout,
+                            )
+                        },
                         onClick = {
+                            haptics.lightImpact()
                             onTagSearch(tagSelected)
                             showMenu = false
                         },
+                        interactionSource = searchInteraction,
+                        modifier = Modifier.applePressable(pressedScale = 0.97f, interactionSource = searchInteraction),
                     )
+                    val copyInteraction = remember { MutableInteractionSource() }
                     DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_copy_to_clipboard)) },
+                        text = {
+                            Text(
+                                text = stringResource(MR.strings.action_copy_to_clipboard),
+                                style = AppleTypography.callout,
+                            )
+                        },
                         onClick = {
+                            haptics.lightImpact()
                             onCopyTagToClipboard(tagSelected)
                             showMenu = false
                         },
+                        interactionSource = copyInteraction,
+                        modifier = Modifier.applePressable(pressedScale = 0.97f, interactionSource = copyInteraction),
                     )
                 }
                 if (expanded) {
                     FlowRow(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         tags.forEach {
                             TagsChip(
@@ -365,8 +461,8 @@ fun ExpandableAnimeDescription(
                     }
                 } else {
                     LazyRow(
-                        contentPadding = PaddingValues(horizontal = MaterialTheme.padding.medium),
-                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         items(items = tags) {
                             TagsChip(
@@ -403,7 +499,7 @@ private fun AnimeAndSourceTitlesLarge(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
+            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // KMK -->
@@ -416,6 +512,7 @@ private fun AnimeAndSourceTitlesLarge(
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
+                sharedElementKey = "anime_cover_${anime.id}",
             )
         } else {
             // KMK <--
@@ -427,6 +524,7 @@ private fun AnimeAndSourceTitlesLarge(
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
+                sharedElementKey = "anime_cover_${anime.id}",
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
@@ -462,20 +560,20 @@ private fun AnimeAndSourceTitlesSmall(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp),
+            .padding(start = 16.dp, top = appBarPadding + 16.dp, end = 16.dp, bottom = 12.dp),
     ) {
         // KMK -->
         if (usePanoramaCover) {
             // Show panoramic cover at full width first
             ItemCover.Thumb(
-                modifier = Modifier
-                    .fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(anime)
                     .crossfade(true)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
+                sharedElementKey = "anime_cover_${anime.id}",
             )
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -491,7 +589,7 @@ private fun AnimeAndSourceTitlesSmall(
                 // KMK <--
                 ItemCover.Book(
                     modifier = Modifier
-                        .sizeIn(maxWidth = 100.dp)
+                        .sizeIn(maxWidth = 108.dp)
                         .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(anime)
@@ -499,10 +597,11 @@ private fun AnimeAndSourceTitlesSmall(
                         .build(),
                     contentDescription = stringResource(MR.strings.manga_cover),
                     onClick = onCoverClick,
+                    sharedElementKey = "anime_cover_${anime.id}",
                 )
             }
             Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 AnimeContentInfo(
                     title = anime.title,
@@ -530,16 +629,16 @@ private fun ColumnScope.AnimeContentInfo(
     textAlign: TextAlign? = LocalTextStyle.current.textAlign,
 ) {
     val context = LocalContext.current
+    val haptics = currentAppleHaptics()
+
     Text(
         text = title.ifBlank { stringResource(MR.strings.unknown_title) },
-        style = MaterialTheme.typography.titleLarge,
+        style = AppleTypography.title2,
         modifier = Modifier.clickableNoIndication(
             onLongClick = {
                 if (title.isNotBlank()) {
-                    context.copyToClipboard(
-                        title,
-                        title,
-                    )
+                    haptics.contextClick()
+                    context.copyToClipboard(title, title)
                 }
             },
             onClick = { if (title.isNotBlank()) doSearch(title, true) },
@@ -555,22 +654,20 @@ private fun ColumnScope.AnimeContentInfo(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Filled.PersonOutline,
+            imageVector = MaterialSymbols.Rounded.Person,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
         )
         Text(
             text = author?.takeIf { it.isNotBlank() }
                 ?: stringResource(MR.strings.unknown_author),
-            style = MaterialTheme.typography.titleSmall,
+            style = AppleTypography.subheadline.copy(fontWeight = FontWeight.Medium),
             modifier = Modifier
                 .clickableNoIndication(
                     onLongClick = {
                         if (!author.isNullOrBlank()) {
-                            context.copyToClipboard(
-                                author,
-                                author,
-                            )
+                            haptics.contextClick()
+                            context.copyToClipboard(author, author)
                         }
                     },
                     onClick = { if (!author.isNullOrBlank()) doSearch(author, true) },
@@ -586,16 +683,19 @@ private fun ColumnScope.AnimeContentInfo(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = Icons.Filled.Brush,
+                imageVector = MaterialSymbols.Rounded.Brush,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )
             Text(
                 text = artist,
-                style = MaterialTheme.typography.titleSmall,
+                style = AppleTypography.subheadline.copy(fontWeight = FontWeight.Medium),
                 modifier = Modifier
                     .clickableNoIndication(
-                        onLongClick = { context.copyToClipboard(artist, artist) },
+                        onLongClick = {
+                            haptics.contextClick()
+                            context.copyToClipboard(artist, artist)
+                        },
                         onClick = { doSearch(artist, true) },
                     ),
                 textAlign = textAlign,
@@ -611,21 +711,21 @@ private fun ColumnScope.AnimeContentInfo(
     ) {
         Icon(
             imageVector = when (status) {
-                SAnime.ONGOING.toLong() -> Icons.Outlined.Schedule
-                SAnime.COMPLETED.toLong() -> Icons.Outlined.DoneAll
-                SAnime.LICENSED.toLong() -> Icons.Outlined.AttachMoney
-                SAnime.PUBLISHING_FINISHED.toLong() -> Icons.Outlined.Done
-                SAnime.CANCELLED.toLong() -> Icons.Outlined.Close
-                SAnime.ON_HIATUS.toLong() -> Icons.Outlined.Pause
+                SAnime.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
+                SAnime.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
+                SAnime.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
+                SAnime.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Done
+                SAnime.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
+                SAnime.ON_HIATUS.toLong() -> MaterialSymbols.Rounded.Pause
                 SAnime.UPCOMING.toLong() -> ImageVector.vectorResource(R.drawable.ic_calendar_clock_24dp)
-                else -> Icons.Outlined.Block
+                else -> MaterialSymbols.Rounded.Block
             },
             contentDescription = null,
             modifier = Modifier
                 .padding(end = 4.dp)
                 .size(16.dp),
         )
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
+        ProvideTextStyle(AppleTypography.footnote) {
             Text(
                 text = when (status) {
                     SAnime.ONGOING.toLong() -> stringResource(MR.strings.ongoing)
@@ -643,16 +743,16 @@ private fun ColumnScope.AnimeContentInfo(
             DotSeparatorText()
             if (isStubSource) {
                 Icon(
-                    imageVector = Icons.Filled.Warning,
+                    imageVector = MaterialSymbols.Rounded.Warning,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(end = 4.dp)
                         .size(16.dp),
-                    tint = MaterialTheme.colorScheme.error,
+                    tint = LocalAppleColors.current.destructive,
                 )
             }
-            val context = LocalContext.current
-            val sourcePreferences = remember { context.appGraph.sourcePreferences }
+            val sourceContext = LocalContext.current
+            val sourcePreferences = remember { sourceContext.appGraph.sourcePreferences }
             Text(
                 text = source.getNameForAnimeInfo(sourcePreferences),
                 modifier = Modifier.clickableNoIndication {
@@ -683,7 +783,13 @@ private fun AnimeSummary(
     relatedDisplayMode: LibraryDisplayMode,
     modifier: Modifier = Modifier,
 ) {
-    val animProgress by animateFloatAsState(if (expanded) 1f else 0f)
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val animProgress by animateFloatAsState(
+        targetValue = if (expanded) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.35f, damping = 1.0f),
+        label = "animeSummaryExpand",
+    )
     Layout(
         modifier = modifier.clipToBounds(),
         contents = listOf(
@@ -692,7 +798,7 @@ private fun AnimeSummary(
                     // Shows at least 3 lines if no notes
                     // when there are notes show 6
                     text = if (notes.isBlank()) "\n\n" else "\n\n\n\n\n",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppleTypography.callout,
                 )
             },
             {
@@ -704,7 +810,7 @@ private fun AnimeSummary(
                     )
                     Text(
                         text = expandedDescription,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppleTypography.callout,
                     )
                 }
             },
@@ -719,7 +825,7 @@ private fun AnimeSummary(
                         Text(
                             text = if (expanded) expandedDescription else shrunkDescription,
                             maxLines = Int.MAX_VALUE,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppleTypography.callout,
                             color = MaterialTheme.colorScheme.onBackground,
                             modifier = Modifier.secondaryItemAlpha(),
                         )
@@ -739,7 +845,7 @@ private fun AnimeSummary(
                 }
             },
             {
-                val colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background)
+                val colors = listOf(Color.Transparent, appleColors.groupedBackground)
                 Box(
                     modifier = Modifier.background(Brush.verticalGradient(colors = colors)),
                     contentAlignment = Alignment.Center,
@@ -756,11 +862,11 @@ private fun AnimeSummary(
                 }
             },
         ),
-    ) { (shrunk, expanded, actual, related, scrim), constraints ->
+    ) { (shrunk, expandedContent, actual, related, scrim), constraints ->
         val shrunkHeight = shrunk.single()
             .measure(constraints)
             .height
-        val expandedHeight = expanded.single()
+        val expandedHeight = expandedContent.single()
             .measure(constraints)
             .height
         val heightDelta = expandedHeight - shrunkHeight
@@ -791,19 +897,33 @@ private fun AnimeSummary(
     }
 }
 
-private val DefaultTagChipModifier = Modifier.padding(vertical = 4.dp)
+private val DefaultTagChipModifier = Modifier.padding(vertical = 2.dp)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TagsChip(
     text: String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         SuggestionChip(
             modifier = modifier,
-            onClick = onClick,
-            label = { Text(text = text, style = MaterialTheme.typography.bodySmall) },
+            onClick = {
+                haptics.lightImpact()
+                onClick()
+            },
+            onLongClick = {
+                haptics.contextClick()
+                onClick()
+            },
+            label = {
+                Text(
+                    text = text,
+                    style = AppleTypography.caption1,
+                )
+            },
         )
     }
 }
@@ -812,12 +932,14 @@ private fun TagsChip(
 private fun RowScope.AnimeActionButton(
     title: String,
     icon: ImageVector,
+    active: Boolean,
     color: Color,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
     AnimeActionButton(
         title = title,
+        active = active,
         color = color,
         onClick = onClick,
         onLongClick = onLongClick,
@@ -831,30 +953,71 @@ private fun RowScope.AnimeActionButton(
     }
 }
 
-// AM -->
 @Composable
 private fun RowScope.AnimeActionButton(
     title: String,
+    active: Boolean,
     color: Color,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-// <-- AM
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.weight(1f),
-        onLongClick = onLongClick,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            content()
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = title,
-                color = color,
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center,
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
+    val containerColor = if (active) {
+        appleColors.accent.copy(alpha = if (appleColors.isDark) 0.18f else 0.12f)
+    } else {
+        appleColors.secondaryGroupedBackground
+    }
+    val borderColor = if (active) {
+        appleColors.accent.copy(alpha = if (accessibility.increaseContrast) 0.70f else 0.30f)
+    } else {
+        appleColors.separator.copy(alpha = if (accessibility.increaseContrast) 0.85f else 0.35f)
+    }
+    val borderWidth = if (accessibility.increaseContrast) 1.dp else 0.5.dp
+
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .applePressable(
+                pressedScale = 0.95f,
+                interactionSource = interactionSource,
             )
-        }
+            .clip(AppleShapes.Medium)
+            .background(color = containerColor, shape = AppleShapes.Medium)
+            .border(width = borderWidth, color = borderColor, shape = AppleShapes.Medium)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+                onLongClick = onLongClick?.let {
+                    {
+                        haptics.contextClick()
+                        it()
+                    }
+                },
+            )
+            .padding(horizontal = 6.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        content()
+        Text(
+            text = title,
+            color = color,
+            style = AppleTypography.caption2.copy(
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

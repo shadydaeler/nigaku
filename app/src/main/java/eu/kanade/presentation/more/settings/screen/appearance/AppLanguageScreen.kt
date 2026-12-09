@@ -3,11 +3,17 @@ package eu.kanade.presentation.more.settings.screen.appearance
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,8 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -28,13 +37,24 @@ import org.xmlpull.v1.XmlPullParser
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.R
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun AppLanguageScreen() {
     val context = LocalContext.current
     val navigator = LocalNavigator.current
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     val langs = remember { getLangs(context) }
     var currentLanguage by remember {
@@ -51,6 +71,7 @@ fun AppLanguageScreen() {
     }
 
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(MR.strings.pref_app_language),
@@ -59,30 +80,73 @@ fun AppLanguageScreen() {
             )
         },
     ) { contentPadding ->
-        LazyColumn(
-            modifier = Modifier.padding(contentPadding),
+        ScrollbarLazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding + PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            items(langs) {
-                ListItem(
-                    modifier = Modifier.clickable {
-                        currentLanguage = it.langTag
-                    },
-                    trailingContent = {
-                        if (currentLanguage == it.langTag) {
-                            Icon(
-                                imageVector = MaterialSymbols.Rounded.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
+            item(key = "languages_card") {
+                AppleGroupedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppleShapes.Medium,
+                ) {
+                    langs.forEachIndexed { index, language ->
+                        if (index > 0) {
+                            AppleInsetDivider(startIndent = 16.dp)
                         }
-                    },
-                    supportingContent = {
-                        it.localizedDisplayName?.let {
-                            Text(it)
+                        val isSelected = currentLanguage == language.langTag
+                        val interactionSource = remember(language.langTag) { MutableInteractionSource() }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 52.dp)
+                                .applePressable(
+                                    pressedScale = 0.985f,
+                                    interactionSource = interactionSource,
+                                )
+                                .clickable(
+                                    role = Role.RadioButton,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = {
+                                        if (!isSelected) {
+                                            haptics.segmentTick()
+                                            currentLanguage = language.langTag
+                                        }
+                                    },
+                                )
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                Text(
+                                    text = language.displayName,
+                                    style = AppleTypography.body,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                language.localizedDisplayName?.let { localized ->
+                                    Text(
+                                        text = localized,
+                                        style = AppleTypography.footnote,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Check,
+                                    contentDescription = null,
+                                    tint = appleColors.accent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
-                    },
-                    content = { Text(it.displayName) },
-                )
+                    }
+                }
             }
         }
     }

@@ -1,21 +1,14 @@
 package eu.kanade.tachiyomi.ui.browse.manga.source.browse
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,15 +19,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.ResultEffect
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import dev.zacsweers.metrox.viewmodel.metroViewModel
+import eu.kanade.presentation.browse.BrowseFilterPill
 import eu.kanade.presentation.browse.RemoveEntryDialog
 import eu.kanade.presentation.browse.manga.BrowseSourceContent
 import eu.kanade.presentation.browse.manga.MissingSourceScreen
@@ -62,8 +58,11 @@ import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.manga.model.StubMangaSource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.source.local.entries.manga.LocalMangaSource
@@ -135,10 +134,10 @@ fun BrowseMangaSourceScreen(
 
     var topBarHeight by remember { mutableIntStateOf(0) }
     Scaffold(
-        topBar = {
+        containerColor = LocalAppleColors.current.groupedBackground,
+        topBar = { scrollBehavior ->
             Column(
                 modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surface)
                     .onSizeChanged { topBarHeight = it.height },
             ) {
                 BrowseMangaSourceToolbar(
@@ -152,72 +151,57 @@ fun BrowseMangaSourceScreen(
                     onHelpClick = onHelpClick,
                     onSettingsClick = { navigator.push(MangaSourcePreferencesRoute(sourceId)) },
                     onSearch = viewModel::search,
+                    scrollBehavior = scrollBehavior,
                 )
 
-                Row(
+                Column(
                     modifier = Modifier
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = MaterialTheme.padding.small),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        .fillMaxWidth()
+                        .appleGlass(
+                            tier = AppleGlassTier.Bar,
+                            shape = RectangleShape,
+                            borderEnabled = false,
+                        ),
                 ) {
-                    FilterChip(
-                        selected = state.listing == Listing.Popular,
-                        onClick = {
-                            viewModel.resetFilters()
-                            viewModel.setListing(Listing.Popular)
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.Favorite,
-                                contentDescription = null,
-                                modifier = Modifier
-                                    .size(FilterChipDefaults.IconSize),
-                            )
-                        },
-                        label = {
-                            Text(text = stringResource(MR.strings.popular))
-                        },
-                    )
-                    if ((source as? CatalogueSource)?.supportsLatest == true) {
-                        FilterChip(
-                            selected = state.listing == Listing.Latest,
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BrowseFilterPill(
+                            label = stringResource(MR.strings.popular),
+                            selected = state.listing == Listing.Popular,
+                            icon = MaterialSymbols.RoundedFilled.Favorite,
                             onClick = {
                                 viewModel.resetFilters()
-                                viewModel.setListing(Listing.Latest)
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = MaterialSymbols.Rounded.NewReleases,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(FilterChipDefaults.IconSize),
-                                )
-                            },
-                            label = {
-                                Text(text = stringResource(MR.strings.latest))
+                                viewModel.setListing(Listing.Popular)
                             },
                         )
+                        if ((source as? CatalogueSource)?.supportsLatest == true) {
+                            BrowseFilterPill(
+                                label = stringResource(MR.strings.latest),
+                                selected = state.listing == Listing.Latest,
+                                icon = MaterialSymbols.Rounded.NewReleases,
+                                onClick = {
+                                    viewModel.resetFilters()
+                                    viewModel.setListing(Listing.Latest)
+                                },
+                            )
+                        }
+                        if (state.filters.isNotEmpty()) {
+                            BrowseFilterPill(
+                                label = stringResource(MR.strings.action_filter),
+                                selected = state.listing is Listing.Search,
+                                icon = MaterialSymbols.Rounded.FilterList,
+                                onClick = viewModel::openFilterSheet,
+                            )
+                        }
                     }
-                    if (state.filters.isNotEmpty()) {
-                        FilterChip(
-                            selected = state.listing is Listing.Search,
-                            onClick = viewModel::openFilterSheet,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = MaterialSymbols.Rounded.FilterList,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(FilterChipDefaults.IconSize),
-                                )
-                            },
-                            label = {
-                                Text(text = stringResource(MR.strings.action_filter))
-                            },
-                        )
-                    }
-                }
 
-                HorizontalDivider()
+                    AppleInsetDivider(startIndent = 0.dp)
+                }
             }
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },

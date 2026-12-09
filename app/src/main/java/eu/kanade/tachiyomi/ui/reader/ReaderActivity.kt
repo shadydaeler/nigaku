@@ -726,6 +726,7 @@ class ReaderActivity : BaseActivity() {
             }
 
             is ReaderViewModel.Dialog.PageActions -> {
+                val pageActions = state.dialog as? ReaderViewModel.Dialog.PageActions
                 ReaderPageActionsDialog(
                     onDismissRequest = onDismissRequest,
                     onSetAsCover = viewModel::setAsCover,
@@ -733,7 +734,11 @@ class ReaderActivity : BaseActivity() {
                     onSave = viewModel::saveImage,
                     onShareCombined = ::shareCombinedImages,
                     onSaveCombined = ::saveCombinedImages,
-                    hasExtraPage = (state.dialog as? ReaderViewModel.Dialog.PageActions)?.extraPage != null,
+                    hasExtraPage = pageActions?.extraPage != null,
+                    page = pageActions?.page,
+                    extraPage = pageActions?.extraPage,
+                    mangaTitle = state.manga?.title,
+                    chapterTitle = state.currentChapter?.chapter?.name,
                 )
             }
 

@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSearchViewModel
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSourceFilter
 import tachiyomi.domain.entries.anime.model.Anime
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.Scaffold
 
 @Composable
@@ -25,6 +26,7 @@ fun MigrateAnimeSearchScreen(
     onLongClickItem: (Anime) -> Unit,
 ) {
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             GlobalAnimeSearchToolbar(
                 searchQuery = state.searchQuery,

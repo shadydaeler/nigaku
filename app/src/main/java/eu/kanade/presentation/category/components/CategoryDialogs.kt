@@ -30,6 +30,9 @@ import eu.kanade.presentation.category.visualName
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -46,6 +49,7 @@ fun CategoryCreateDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
         confirmButton = {
             TextButton(
                 enabled = name.isNotEmpty() && !nameAlreadyExists,
@@ -71,6 +75,8 @@ fun CategoryCreateDialog(
                     .focusRequester(focusRequester),
                 value = name,
                 onValueChange = { name = it },
+                shape = AppleShapes.Medium,
+                textStyle = AppleTypography.body,
                 label = {
                     Text(text = stringResource(MR.strings.name))
                 },
@@ -108,6 +114,7 @@ fun CategoryRenameDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
         confirmButton = {
             TextButton(
                 enabled = valueHasChanged && name.isNotEmpty() && !nameAlreadyExists,
@@ -135,6 +142,8 @@ fun CategoryRenameDialog(
                     valueHasChanged = name != it
                     name = it
                 },
+                shape = AppleShapes.Medium,
+                textStyle = AppleTypography.body,
                 label = { Text(text = stringResource(MR.strings.name)) },
                 supportingText = {
                     val msgRes = if (valueHasChanged && nameAlreadyExists) {
@@ -161,14 +170,20 @@ fun CategoryDeleteDialog(
     onDelete: () -> Unit,
     category: String,
 ) {
+    val appleColors = LocalAppleColors.current
+
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
         confirmButton = {
             TextButton(onClick = {
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(
+                    text = stringResource(MR.strings.action_ok),
+                    color = appleColors.destructive,
+                )
             }
         },
         dismissButton = {
@@ -195,6 +210,7 @@ fun ChangeCategoryDialog(
     if (initialSelection.isEmpty()) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
+            shape = AppleShapes.Dialog,
             confirmButton = {
                 tachiyomi.presentation.core.components.material.TextButton(
                     onClick = {
@@ -217,6 +233,7 @@ fun ChangeCategoryDialog(
     var selection by remember { mutableStateOf(initialSelection) }
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
         confirmButton = {
             Row {
                 tachiyomi.presentation.core.components.material.TextButton(onClick = {
@@ -286,6 +303,7 @@ fun ChangeCategoryDialog(
 
                         Text(
                             text = checkbox.value.visualName,
+                            style = AppleTypography.body,
                             modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
                         )
                     }

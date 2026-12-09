@@ -11,10 +11,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Preview
-import tachiyomi.presentation.core.util.secondaryItemAlpha
+import tachiyomi.presentation.core.apple.AppleIconBadge
+import tachiyomi.presentation.core.apple.AppleTypography
 
 @Composable
 fun TextPreferenceWidget(
@@ -26,6 +28,9 @@ fun TextPreferenceWidget(
     widget: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
     onPreferenceClick: (() -> Unit)? = null,
+    iconContainerColor: Color? = null,
+    showDisclosure: Boolean = onPreferenceClick != null && widget == null,
+    hapticOnClick: Boolean = true,
 ) {
     BasePreferenceWidget(
         modifier = modifier,
@@ -34,10 +39,13 @@ fun TextPreferenceWidget(
             {
                 Text(
                     text = subtitle,
-                    modifier = Modifier
-                        .padding(horizontal = PrefsHorizontalPadding)
-                        .secondaryItemAlpha(),
-                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(
+                        start = if (icon != null) 12.dp else PrefsHorizontalPadding,
+                        end = PrefsHorizontalPadding,
+                        top = 2.dp,
+                    ),
+                    style = AppleTypography.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 10,
                 )
             }
@@ -46,11 +54,19 @@ fun TextPreferenceWidget(
         },
         icon = if (icon != null) {
             {
-                Icon(
-                    imageVector = icon,
-                    tint = iconTint,
-                    contentDescription = null,
-                )
+                if (iconContainerColor != null) {
+                    AppleIconBadge(
+                        icon = icon,
+                        containerColor = iconContainerColor,
+                        size = 28.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = icon,
+                        tint = iconTint,
+                        contentDescription = null,
+                    )
+                }
             }
         } else {
             null
@@ -58,6 +74,8 @@ fun TextPreferenceWidget(
         onClick = onPreferenceClick,
         widget = widget,
         enabled = enabled,
+        showDisclosure = showDisclosure,
+        hapticOnClick = hapticOnClick,
     )
 }
 

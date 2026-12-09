@@ -18,6 +18,7 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -25,12 +26,14 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeGestures
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalRippleConfiguration
@@ -52,8 +55,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.LeftSideOvalShape
 import eu.kanade.presentation.player.components.RightSideOvalShape
 import eu.kanade.presentation.theme.playerRippleConfiguration
@@ -68,6 +72,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -114,6 +126,7 @@ fun GestureHandler(
     val currentBrightness by viewModel.currentBrightness.collectAsState()
     val volumeBoostingCap = audioPreferences.volumeBoostCap().get()
     val haptics = LocalHapticFeedback.current
+    val appleHaptics = currentAppleHaptics()
 
     Box(
         modifier = modifier
@@ -244,7 +257,7 @@ fun GestureHandler(
                         // A swipe that follows a long press keeps its speed when the press is released.
                         if (isLongPressing) speedBeforeLongPress = speed
                         viewModel.mpv.setPropertyDouble("speed", speed.toDouble())
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        appleHaptics.segmentTick()
                     }
                     viewModel.displaySpeedSlider()
                 }
@@ -346,7 +359,16 @@ fun DoubleTapToSeekOvals(
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
 ) {
-    val alpha by animateFloatAsState(if (amount == 0) 0f else 0.2f, label = "double_tap_animation_alpha")
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val alpha by animateFloatAsState(
+        targetValue = if (amount == 0) 0f else 0.18f,
+        animationSpec = if (reduceMotion) {
+            tween(AppleMotion.ReducedMotionFadeDurationMs)
+        } else {
+            appleSpring(response = 0.25f, damping = 1.0f)
+        },
+        label = "double_tap_animation_alpha",
+    )
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = if (amount > 0) Alignment.CenterEnd else Alignment.CenterStart,
@@ -371,14 +393,22 @@ fun DoubleTapToSeekOvals(
                         )
                     }
                     if (showSeekIcon || showSeekTime) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .appleSmokedGlass(shape = AppleShapes.Large, alpha = 0.72f)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        ) {
                             if (showSeekIcon) {
                                 DoubleTapSeekTriangles(isForward = amount > 0)
                             }
                             if (showSeekTime) {
                                 Text(
                                     text = text ?: pluralStringResource(AYMR.plurals.seconds, amount, amount),
-                                    fontSize = 12.sp,
+                                    style = AppleTypography.subheadline.tabular().copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                    ),
                                     textAlign = TextAlign.Center,
                                     color = Color.White,
                                 )

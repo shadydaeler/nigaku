@@ -1,32 +1,109 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.components.SearchToolbar
+import eu.kanade.presentation.components.UpIcon
 import eu.kanade.tachiyomi.ui.library.secretUnlockTaps
+import kotlinx.coroutines.flow.drop
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Cancel
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
+import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.active
+import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
+import tachiyomi.presentation.core.util.runOnEnterKeyPressed
+import tachiyomi.presentation.core.util.secondaryItemAlpha
+import tachiyomi.presentation.core.util.showSoftKeyboard
 
 @Composable
 fun LibraryToolbar(
@@ -85,67 +162,506 @@ private fun LibraryRegularToolbar(
     navigateUp: (() -> Unit)?,
     onSecretUnlock: (() -> Unit)?,
 ) {
-    val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val reduceMotion = accessibility.reduceMotion
+    val haptics = currentAppleHaptics()
+    val density = LocalDensity.current
     val currentOnSecretUnlock by rememberUpdatedState(onSecretUnlock)
-    SearchToolbar(
-        titleContent = {
+
+    val largeSectionHeight = 54.dp
+    val largeSectionHeightPx = with(density) { largeSectionHeight.toPx() }
+    if (scrollBehavior != null && !scrollBehavior.isPinned) {
+        SideEffect {
+            if (scrollBehavior.state.heightOffsetLimit != -largeSectionHeightPx) {
+                scrollBehavior.state.heightOffsetLimit = -largeSectionHeightPx
+            }
+        }
+    }
+
+    val isSearchActive = searchQuery != null
+    val rawFraction = (scrollBehavior?.state?.collapsedFraction ?: 0f).coerceIn(0f, 1f)
+    val hasScrolled = (scrollBehavior?.state?.contentOffset ?: 0f) < -4f
+    val searchTransitionFraction by animateFloatAsState(
+        targetValue = if (isSearchActive) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
+        label = "libraryToolbarSearchFraction",
+    )
+    val effectiveFraction = maxOf(rawFraction, searchTransitionFraction).coerceIn(0f, 1f)
+    val compactTitleAlpha = ((effectiveFraction - 0.55f) / 0.45f).coerceIn(0f, 1f)
+    val largeTitleProgress = (1f - effectiveFraction).coerceIn(0f, 1f)
+
+    val focusRequester = remember { FocusRequester() }
+    val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
+    val currentOnSearchQueryChange by rememberUpdatedState(onSearchQueryChange)
+    val searchOpen by rememberUpdatedState(isSearchActive)
+    val searchInteractionSource = remember { MutableInteractionSource() }
+
+    LaunchedEffect(searchFieldState) {
+        snapshotFlow { searchFieldState.text.toString() }
+            .drop(1)
+            .collect { if (searchOpen) currentOnSearchQueryChange(it) }
+    }
+    LaunchedEffect(searchQuery) {
+        when {
+            searchQuery == null -> searchFieldState.clearText()
+
+            searchQuery != searchFieldState.text.toString() -> {
+                searchFieldState.setTextAndPlaceCursorAtEnd(searchQuery)
+            }
+        }
+    }
+
+    // Attach tap detector without click indication/semantics so secret unlock stays undetectable.
+    val secretTitleModifier = if (onSecretUnlock != null) {
+        Modifier.secretUnlockTaps { currentOnSecretUnlock?.invoke() }
+    } else {
+        Modifier
+    }
+
+    val barModifier = if (effectiveFraction > 0.05f || isSearchActive || hasScrolled) {
+        Modifier.appleGlass(
+            tier = AppleGlassTier.Bar,
+            shape = RectangleShape,
+        )
+    } else {
+        Modifier
+    }
+
+    Column(
+        modifier = barModifier
+            .fillMaxWidth()
+            .windowInsetsPadding(TopAppBarDefaults.windowInsets),
+    ) {
+        if (isSearchActive) {
             Row(
-                modifier = if (onSecretUnlock != null) {
-                    Modifier.secretUnlockTaps { currentOnSecretUnlock?.invoke() }
-                } else {
-                    Modifier
-                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = title.text,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f, false),
-                    overflow = TextOverflow.Ellipsis,
+                LibraryPillSearchField(
+                    searchQuery = searchQuery,
+                    searchFieldState = searchFieldState,
+                    focusRequester = focusRequester,
+                    onClear = {
+                        searchFieldState.clearText()
+                        onSearchQueryChange("")
+                        focusRequester.requestFocus()
+                    },
+                    interactionSource = searchInteractionSource,
+                    modifier = Modifier.weight(1f),
                 )
-                if (title.numberOfEntries != null) {
-                    Pill(
-                        text = "${title.numberOfEntries}",
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = pillAlpha),
-                        fontSize = 14.sp,
+                val cancelInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .clip(AppleShapes.Capsule)
+                        .applePressable(pressedScale = 0.94f, interactionSource = cancelInteraction)
+                        .clickable(
+                            interactionSource = cancelInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = {
+                                haptics.lightImpact()
+                                onSearchQueryChange(null)
+                            },
+                        )
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(MR.strings.action_cancel),
+                        style = AppleTypography.callout.copy(fontWeight = FontWeight.Medium),
+                        color = appleColors.accent,
+                        maxLines = 1,
                     )
                 }
             }
-        },
-        searchQuery = searchQuery,
-        onChangeSearchQuery = onSearchQueryChange,
-        actions = {
-            val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
-            AppBarActions(
-                listOf(
-                    AppBar.Action(
-                        title = stringResource(MR.strings.action_filter),
-                        icon = MaterialSymbols.Rounded.FilterList,
-                        iconTint = filterTint,
-                        onClick = onClickFilter,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_library),
-                        onClick = onClickGlobalUpdate,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_category),
-                        onClick = onClickRefresh,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_open_random_manga),
-                        onClick = onClickOpenRandomEntry,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(TLMR.strings.sync_library),
-                        onClick = onClickSyncNow,
-                    ),
-                ),
+        } else {
+            LibraryCenteredBarRow(
+                leading = {
+                    if (navigateUp != null) {
+                        val upInteraction = remember { MutableInteractionSource() }
+                        IconButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                navigateUp()
+                            },
+                            interactionSource = upInteraction,
+                            modifier = Modifier
+                                .clip(AppleShapes.Capsule)
+                                .applePressable(pressedScale = 0.90f, interactionSource = upInteraction),
+                        ) {
+                            UpIcon()
+                        }
+                    }
+                },
+                center = {
+                    Row(
+                        modifier = Modifier
+                            .graphicsLayer { alpha = compactTitleAlpha }
+                            .then(secretTitleModifier),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = title.text,
+                            style = AppleTypography.headline,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (title.numberOfEntries != null) {
+                            LibraryCountPill(
+                                count = title.numberOfEntries,
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
+                    }
+                },
+                trailing = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val searchBtnInteraction = remember { MutableInteractionSource() }
+                        TooltipBox(
+                            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                            tooltip = {
+                                PlainTooltip {
+                                    Text(stringResource(MR.strings.action_search))
+                                }
+                            },
+                            state = rememberTooltipState(),
+                            focusable = false,
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    onSearchQueryChange("")
+                                },
+                                interactionSource = searchBtnInteraction,
+                                modifier = Modifier
+                                    .clip(AppleShapes.Capsule)
+                                    .applePressable(pressedScale = 0.90f, interactionSource = searchBtnInteraction),
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Search,
+                                    contentDescription = stringResource(MR.strings.action_search),
+                                )
+                            }
+                        }
+
+                        AppBarActions(
+                            listOf(
+                                AppBar.ActionCompose(
+                                    title = stringResource(MR.strings.action_filter),
+                                ) {
+                                    LibraryFilterActionButton(
+                                        hasActiveFilters = hasFilters,
+                                        onClick = onClickFilter,
+                                    )
+                                },
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_update_library),
+                                    onClick = onClickGlobalUpdate,
+                                ),
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_update_category),
+                                    onClick = onClickRefresh,
+                                ),
+                                AppBar.OverflowAction(
+                                    title = stringResource(MR.strings.action_open_random_manga),
+                                    onClick = onClickOpenRandomEntry,
+                                ),
+                                AppBar.OverflowAction(
+                                    title = stringResource(TLMR.strings.sync_library),
+                                    onClick = onClickSyncNow,
+                                ),
+                            ),
+                        )
+                    }
+                },
             )
+        }
+
+        if (largeTitleProgress > 0.01f && !isSearchActive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(largeSectionHeight * largeTitleProgress)
+                    .clipToBounds()
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .padding(bottom = 8.dp)
+                        .graphicsLayer {
+                            alpha = largeTitleProgress
+                            translationY = (1f - largeTitleProgress) * -12.dp.toPx()
+                        }
+                        .then(secretTitleModifier),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title.text,
+                        style = AppleTypography.largeTitle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (title.numberOfEntries != null) {
+                        LibraryCountPill(
+                            count = title.numberOfEntries,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryFilterActionButton(
+    hasActiveFilters: Boolean,
+    onClick: () -> Unit,
+) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val filterTitle = stringResource(MR.strings.action_filter)
+
+    TooltipBox(
+        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = {
+            PlainTooltip {
+                Text(filterTitle)
+            }
         },
-        scrollBehavior = scrollBehavior,
-        navigateUp = navigateUp,
+        state = rememberTooltipState(),
+        focusable = false,
+    ) {
+        IconButton(
+            onClick = {
+                haptics.lightImpact()
+                onClick()
+            },
+            interactionSource = interactionSource,
+            modifier = Modifier
+                .clip(AppleShapes.Capsule)
+                .applePressable(pressedScale = 0.90f, interactionSource = interactionSource),
+        ) {
+            Box {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.FilterList,
+                    tint = if (hasActiveFilters) appleColors.accent else LocalContentColor.current,
+                    contentDescription = filterTitle,
+                )
+                if (hasActiveFilters) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 2.dp, y = (-2).dp)
+                            .size(6.dp)
+                            .background(color = appleColors.accent, shape = CircleShape),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryCountPill(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    val appleColors = LocalAppleColors.current
+    val isDark = isSystemInDarkTheme()
+    val pillColor = if (isDark) {
+        Color.White.copy(alpha = 0.14f)
+    } else {
+        appleColors.separator.copy(alpha = 0.16f)
+    }
+    Pill(
+        text = "$count",
+        modifier = modifier,
+        color = pillColor,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = AppleTypography.caption1.tabular(),
     )
+}
+
+@Composable
+private fun LibraryCenteredBarRow(
+    leading: @Composable () -> Unit,
+    center: @Composable () -> Unit,
+    trailing: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 4.dp),
+        content = {
+            Box(contentAlignment = Alignment.CenterStart) { leading() }
+            Box(contentAlignment = Alignment.Center) { center() }
+            Box(contentAlignment = Alignment.CenterEnd) { trailing() }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val leadingPlaceable = measurables[0].measure(loose)
+        val trailingPlaceable = measurables[2].measure(loose)
+        val availableCenterWidth = (constraints.maxWidth - leadingPlaceable.width - trailingPlaceable.width - 16)
+            .coerceAtLeast(0)
+        val centerPlaceable = measurables[1].measure(
+            Constraints(
+                minWidth = 0,
+                maxWidth = availableCenterWidth,
+                minHeight = 0,
+                maxHeight = loose.maxHeight,
+            ),
+        )
+        val height = maxOf(
+            52.dp.roundToPx(),
+            leadingPlaceable.height,
+            centerPlaceable.height,
+            trailingPlaceable.height,
+        )
+        val totalWidth = constraints.maxWidth
+        val idealCenterX = (totalWidth - centerPlaceable.width) / 2
+        val minCenterX = leadingPlaceable.width + 8
+        val maxCenterX = (totalWidth - trailingPlaceable.width - centerPlaceable.width - 8).coerceAtLeast(minCenterX)
+        val centerX = idealCenterX.coerceIn(minCenterX, maxCenterX)
+
+        layout(totalWidth, height) {
+            leadingPlaceable.placeRelative(0, (height - leadingPlaceable.height) / 2)
+            centerPlaceable.placeRelative(centerX, (height - centerPlaceable.height) / 2)
+            trailingPlaceable.placeRelative(
+                totalWidth - trailingPlaceable.width,
+                (height - trailingPlaceable.height) / 2,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LibraryPillSearchField(
+    searchQuery: String,
+    searchFieldState: TextFieldState,
+    focusRequester: FocusRequester,
+    onClear: () -> Unit,
+    interactionSource: MutableInteractionSource,
+    modifier: Modifier = Modifier,
+) {
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val haptics = currentAppleHaptics()
+    val isDark = isSystemInDarkTheme()
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    val containerColor = if (appleColors.isDark == isDark) {
+        appleColors.tertiaryGroupedBackground.copy(alpha = 0.88f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+    }
+    val borderWidth = if (accessibility.increaseContrast) 1.dp else 0.5.dp
+    val borderColor = appleColors.separator.copy(
+        alpha = if (accessibility.increaseContrast) 0.85f else 0.35f,
+    )
+
+    val searchAndClearFocus: () -> Unit = f@{
+        val query = searchFieldState.text.toString()
+        if (query.isBlank()) return@f
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 38.dp)
+            .clip(AppleShapes.Capsule)
+            .background(color = containerColor, shape = AppleShapes.Capsule)
+            .border(width = borderWidth, color = borderColor, shape = AppleShapes.Capsule)
+            .padding(start = 12.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = MaterialSymbols.Rounded.Search,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        BasicTextField(
+            state = searchFieldState,
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focusRequester)
+                .runOnEnterKeyPressed(action = searchAndClearFocus)
+                .showSoftKeyboard(remember { searchQuery.isEmpty() })
+                .clearFocusOnSoftKeyboardHide(),
+            textStyle = AppleTypography.callout.copy(
+                color = MaterialTheme.colorScheme.onSurface,
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onKeyboardAction = { searchAndClearFocus() },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            cursorBrush = SolidColor(appleColors.accent),
+            interactionSource = interactionSource,
+            decorator = TextFieldDefaults.decorator(
+                state = searchFieldState,
+                enabled = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                outputTransformation = null,
+                interactionSource = interactionSource,
+                placeholder = {
+                    Text(
+                        modifier = Modifier.secondaryItemAlpha(),
+                        text = stringResource(MR.strings.action_search_hint),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = AppleTypography.callout,
+                    )
+                },
+                contentPadding = PaddingValues(vertical = 2.dp),
+                container = {},
+            ),
+        )
+        AnimatedVisibility(
+            visible = searchQuery.isNotEmpty(),
+            enter = fadeIn(animationSpec = tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)),
+            exit = fadeOut(animationSpec = tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)),
+        ) {
+            val clearInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(AppleShapes.Capsule)
+                    .applePressable(pressedScale = 0.88f, interactionSource = clearInteraction)
+                    .clickable(
+                        interactionSource = clearInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = {
+                            haptics.lightImpact()
+                            onClear()
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Cancel,
+                    contentDescription = stringResource(MR.strings.action_reset),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -155,8 +671,22 @@ private fun LibrarySelectionToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val accent = if (appleColors.isDark == isSystemInDarkTheme()) {
+        appleColors.accent
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+
     AppBar(
-        titleContent = { Text(text = "$selectedCount") },
+        titleContent = {
+            Pill(
+                text = "$selectedCount",
+                color = accent.copy(alpha = 0.16f),
+                contentColor = accent,
+                style = AppleTypography.headline.tabular(),
+            )
+        },
         actions = {
             AppBarActions(
                 listOf(

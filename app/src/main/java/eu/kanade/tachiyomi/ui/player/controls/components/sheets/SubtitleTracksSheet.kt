@@ -18,6 +18,7 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,13 +35,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -55,6 +60,7 @@ fun SubtitlesSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
     GenericTracksSheet(
         tracks = tracks,
         onDismissRequest = onDismissRequest,
@@ -62,7 +68,13 @@ fun SubtitlesSheet(
             TrackSheetTitle(
                 title = stringResource(AYMR.strings.pref_player_subtitle),
                 actions = {
-                    TextButton(onClick = onOpenSubtitleSettings) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onOpenSubtitleSettings()
+                        },
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -71,7 +83,13 @@ fun SubtitlesSheet(
                             Text(text = stringResource(AYMR.strings.player_sheets_track_palette))
                         }
                     }
-                    TextButton(onClick = onOpenSubtitleDelay) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onOpenSubtitleDelay()
+                        },
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -103,7 +121,11 @@ fun SubtitlesSheet(
                 horizontalAlignment = Alignment.Start,
             ) {
                 Icon(Icons.Outlined.Info, null)
-                Text(stringResource(AYMR.strings.player_sheets_subtitles_footer_secondary_sid_no_styles))
+                Text(
+                    text = stringResource(AYMR.strings.player_sheets_subtitles_footer_secondary_sid_no_styles),
+                    style = AppleTypography.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         modifier = modifier,
@@ -117,28 +139,47 @@ fun SubtitleTrackRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isSelected = selected > -1
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.segmentTick()
+                    onClick()
+                },
+            )
             .padding(start = MaterialTheme.padding.small, end = MaterialTheme.padding.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(
-            checked = selected > -1,
-            onCheckedChange = { _ -> onClick() },
+            checked = isSelected,
+            onCheckedChange = { _ ->
+                haptics.segmentTick()
+                onClick()
+            },
         )
         Text(
             text = title,
-            fontStyle = if (selected > -1) FontStyle.Italic else FontStyle.Normal,
-            fontWeight = if (selected > -1) FontWeight.ExtraBold else FontWeight.Normal,
+            style = AppleTypography.subheadline.copy(
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
+            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.weight(1f))
         if (selected != -1) {
             Text(
                 text = "#${selected + 1}",
-                fontStyle = if (selected > -1) FontStyle.Italic else FontStyle.Normal,
-                fontWeight = if (selected > -1) FontWeight.ExtraBold else FontWeight.Normal,
+                style = AppleTypography.caption1.tabular().copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
             )
         }
     }

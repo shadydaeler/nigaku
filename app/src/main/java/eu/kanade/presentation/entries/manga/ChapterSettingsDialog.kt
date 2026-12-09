@@ -1,18 +1,19 @@
 package eu.kanade.presentation.entries.manga
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,23 +26,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.entries.manga.model.downloadedFilter
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import mihon.icons.materialsymbols.rounded.PeopleAlt
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.LabeledCheckbox
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleSwitch
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.RadioItem
 import tachiyomi.presentation.core.components.SortItem
 import tachiyomi.presentation.core.components.TriStateItem
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.active
 
 @Composable
 fun ChapterSettingsDialog(
@@ -94,7 +103,7 @@ fun ChapterSettingsDialog(
     ) { page ->
         Column(
             modifier = Modifier
-                .padding(vertical = TabbedDialogPaddings.Vertical)
+                .padding(vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
             when (page) {
@@ -132,6 +141,11 @@ fun ChapterSettingsDialog(
 }
 
 @Composable
+private fun sheetCardContainerColor() = with(LocalAppleColors.current) {
+    if (isDark) tertiaryGroupedBackground else groupedBackground
+}
+
+@Composable
 private fun ColumnScope.FilterPage(
     downloadFilter: TriState,
     onDownloadFilterChanged: ((TriState) -> Unit)?,
@@ -142,25 +156,45 @@ private fun ColumnScope.FilterPage(
     scanlatorFilterActive: Boolean,
     onScanlatorFilterClicked: (() -> Unit),
 ) {
-    TriStateItem(
-        label = stringResource(MR.strings.label_downloaded),
-        state = downloadFilter,
-        onClick = onDownloadFilterChanged,
-    )
-    TriStateItem(
-        label = stringResource(MR.strings.action_filter_unread),
-        state = unreadFilter,
-        onClick = onUnreadFilterChanged,
-    )
-    TriStateItem(
-        label = stringResource(MR.strings.action_filter_bookmarked),
-        state = bookmarkedFilter,
-        onClick = onBookmarkedFilterChanged,
-    )
-    ScanlatorFilterItem(
-        active = scanlatorFilterActive,
-        onClick = onScanlatorFilterClicked,
-    )
+    AppleGroupedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = AppleShapes.Medium,
+        containerColor = sheetCardContainerColor(),
+    ) {
+        TriStateItem(
+            label = stringResource(MR.strings.label_downloaded),
+            state = downloadFilter,
+            onClick = onDownloadFilterChanged,
+        )
+        AppleInsetDivider(startIndent = 16.dp)
+        TriStateItem(
+            label = stringResource(MR.strings.action_filter_unread),
+            state = unreadFilter,
+            onClick = onUnreadFilterChanged,
+        )
+        AppleInsetDivider(startIndent = 16.dp)
+        TriStateItem(
+            label = stringResource(MR.strings.action_filter_bookmarked),
+            state = bookmarkedFilter,
+            onClick = onBookmarkedFilterChanged,
+        )
+    }
+
+    AppleGroupedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(top = 12.dp),
+        shape = AppleShapes.Medium,
+        containerColor = sheetCardContainerColor(),
+    ) {
+        ScanlatorFilterItem(
+            active = scanlatorFilterActive,
+            onClick = onScanlatorFilterClicked,
+        )
+    }
 }
 
 @Composable
@@ -168,26 +202,49 @@ fun ScanlatorFilterItem(
     active: Boolean,
     onClick: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
     Row(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
             .fillMaxWidth()
-            .padding(horizontal = TabbedDialogPaddings.Horizontal, vertical = 12.dp),
+            .padding(horizontal = TabbedDialogPaddings.Horizontal, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
             imageVector = MaterialSymbols.Rounded.PeopleAlt,
             contentDescription = null,
             tint = if (active) {
-                MaterialTheme.colorScheme.active
+                appleColors.accent
             } else {
-                LocalContentColor.current
+                MaterialTheme.colorScheme.onSurfaceVariant
             },
         )
         Text(
             text = stringResource(MR.strings.scanlator),
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.subheadline,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -198,17 +255,31 @@ private fun ColumnScope.SortPage(
     sortDescending: Boolean,
     onItemSelected: (Long) -> Unit,
 ) {
-    listOf(
-        MR.strings.sort_by_source to Manga.CHAPTER_SORTING_SOURCE,
-        MR.strings.sort_by_number to Manga.CHAPTER_SORTING_NUMBER,
-        MR.strings.sort_by_upload_date to Manga.CHAPTER_SORTING_UPLOAD_DATE,
-        MR.strings.action_sort_alpha to Manga.CHAPTER_SORTING_ALPHABET,
-    ).map { (titleRes, mode) ->
-        SortItem(
-            label = stringResource(titleRes),
-            sortDescending = sortDescending.takeIf { sortingMode == mode },
-            onClick = { onItemSelected(mode) },
+    val modes = remember {
+        listOf(
+            MR.strings.sort_by_source to Manga.CHAPTER_SORTING_SOURCE,
+            MR.strings.sort_by_number to Manga.CHAPTER_SORTING_NUMBER,
+            MR.strings.sort_by_upload_date to Manga.CHAPTER_SORTING_UPLOAD_DATE,
+            MR.strings.action_sort_alpha to Manga.CHAPTER_SORTING_ALPHABET,
         )
+    }
+    AppleGroupedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = AppleShapes.Medium,
+        containerColor = sheetCardContainerColor(),
+    ) {
+        modes.forEachIndexed { index, (titleRes, mode) ->
+            SortItem(
+                label = stringResource(titleRes),
+                sortDescending = sortDescending.takeIf { sortingMode == mode },
+                onClick = { onItemSelected(mode) },
+            )
+            if (index < modes.lastIndex) {
+                AppleInsetDivider(startIndent = 16.dp)
+            }
+        }
     }
 }
 
@@ -217,15 +288,29 @@ private fun ColumnScope.DisplayPage(
     displayMode: Long,
     onItemSelected: (Long) -> Unit,
 ) {
-    listOf(
-        MR.strings.show_title to Manga.CHAPTER_DISPLAY_NAME,
-        MR.strings.show_chapter_number to Manga.CHAPTER_DISPLAY_NUMBER,
-    ).map { (titleRes, mode) ->
-        RadioItem(
-            label = stringResource(titleRes),
-            selected = displayMode == mode,
-            onClick = { onItemSelected(mode) },
+    val modes = remember {
+        listOf(
+            MR.strings.show_title to Manga.CHAPTER_DISPLAY_NAME,
+            MR.strings.show_chapter_number to Manga.CHAPTER_DISPLAY_NUMBER,
         )
+    }
+    AppleGroupedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = AppleShapes.Medium,
+        containerColor = sheetCardContainerColor(),
+    ) {
+        modes.forEachIndexed { index, (titleRes, mode) ->
+            RadioItem(
+                label = stringResource(titleRes),
+                selected = displayMode == mode,
+                onClick = { onItemSelected(mode) },
+            )
+            if (index < modes.lastIndex) {
+                AppleInsetDivider(startIndent = 16.dp)
+            }
+        }
     }
 }
 
@@ -235,6 +320,7 @@ private fun SetAsDefaultDialog(
     onConfirmed: (optionalChecked: Boolean) -> Unit,
 ) {
     var optionalChecked by rememberSaveable { mutableStateOf(false) }
+    val haptics = currentAppleHaptics()
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text(text = stringResource(MR.strings.chapter_settings)) },
@@ -242,13 +328,29 @@ private fun SetAsDefaultDialog(
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(text = stringResource(MR.strings.confirm_set_chapter_settings))
-
-                LabeledCheckbox(
-                    label = stringResource(AYMR.strings.also_set_chapter_settings_for_library),
-                    checked = optionalChecked,
-                    onCheckedChange = { optionalChecked = it },
+                Text(
+                    text = stringResource(MR.strings.confirm_set_chapter_settings),
+                    style = AppleTypography.footnote,
                 )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { optionalChecked = !optionalChecked }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(AYMR.strings.also_set_chapter_settings_for_library),
+                        style = AppleTypography.subheadline,
+                        modifier = Modifier.weight(1f),
+                    )
+                    AppleSwitch(
+                        checked = optionalChecked,
+                        onCheckedChange = { optionalChecked = it },
+                    )
+                }
             }
         },
         dismissButton = {
@@ -259,6 +361,7 @@ private fun SetAsDefaultDialog(
         confirmButton = {
             TextButton(
                 onClick = {
+                    haptics.confirm()
                     onConfirmed(optionalChecked)
                     onDismissRequest()
                 },

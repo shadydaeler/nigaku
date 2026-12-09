@@ -5,31 +5,36 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Deselect
-import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.browse.BrowseGroupedRowContainer
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.entries.manga.components.BaseMangaListItem
 import eu.kanade.tachiyomi.ui.browse.manga.migration.manga.MigrateMangaViewModel
 import kotlinx.collections.immutable.persistentListOf
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
+import mihon.icons.materialsymbols.rounded.Deselect
+import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun MigrateMangaScreen(
@@ -44,7 +49,11 @@ fun MigrateMangaScreen(
     onClickMigrate: () -> Unit,
 ) {
     val isSelectionMode = state.selectedMangaIds.isNotEmpty()
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = if (isSelectionMode) "${state.selectedMangaIds.size}" else title,
@@ -55,13 +64,19 @@ fun MigrateMangaScreen(
                             persistentListOf(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_select_all),
-                                    icon = Icons.Outlined.SelectAll,
-                                    onClick = onSelectAll,
+                                    icon = MaterialSymbols.Rounded.SelectAll,
+                                    onClick = {
+                                        haptics.lightImpact()
+                                        onSelectAll()
+                                    },
                                 ),
                                 AppBar.Action(
                                     title = stringResource(MR.strings.migrationConfigScreen_selectNoneLabel),
-                                    icon = Icons.Outlined.Deselect,
-                                    onClick = onClearSelection,
+                                    icon = MaterialSymbols.Rounded.Deselect,
+                                    onClick = {
+                                        haptics.lightImpact()
+                                        onClearSelection()
+                                    },
                                 ),
                             ),
                         )
@@ -72,15 +87,18 @@ fun MigrateMangaScreen(
         },
         floatingActionButton = {
             if (isSelectionMode) {
-                SmallExtendedFloatingActionButton(
+                ExtendedFloatingActionButton(
                     text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
                     icon = {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
                             contentDescription = null,
                         )
                     },
-                    onClick = onClickMigrate,
+                    onClick = {
+                        haptics.lightImpact()
+                        onClickMigrate()
+                    },
                 )
             }
         },
@@ -113,17 +131,30 @@ private fun MigrateMangaContent(
 ) {
     val selectionMode = state.selectedMangaIds.isNotEmpty()
     FastScrollLazyColumn(
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + PaddingValues(
+            top = 8.dp,
+            bottom = if (selectionMode) 88.dp else 16.dp,
+        ),
     ) {
-        items(state.titles) { manga ->
-            MigrateMangaItem(
-                manga = manga,
-                onClickItem = onClickItem,
-                onClickCover = onClickCover,
-                onLongClickItem = onLongClickItem,
-                isSelected = manga.id in state.selectedMangaIds,
-                selectionMode = selectionMode,
-            )
+        itemsIndexed(
+            items = state.titles,
+            key = { _, manga -> manga.id },
+        ) { index, manga ->
+            BrowseGroupedRowContainer(
+                modifier = Modifier.animateItem(),
+                isFirst = index == 0,
+                isLast = index == state.titles.lastIndex,
+                dividerStartIndent = 16.dp,
+            ) {
+                MigrateMangaItem(
+                    manga = manga,
+                    onClickItem = onClickItem,
+                    onClickCover = onClickCover,
+                    onLongClickItem = onLongClickItem,
+                    isSelected = manga.id in state.selectedMangaIds,
+                    selectionMode = selectionMode,
+                )
+            }
         }
     }
 }

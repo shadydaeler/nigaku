@@ -10,7 +10,9 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
+import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
@@ -29,15 +31,17 @@ fun LockedMangaWidget(
     }
     Box(
         modifier = modifier
+            .fillMaxSize()
             .clickable(actionStartActivity(intent))
-            .padding(8.dp),
+            .padding(12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = stringResource(MR.strings.appwidget_unavailable_locked),
             style = TextStyle(
                 color = foreground,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             ),
         )

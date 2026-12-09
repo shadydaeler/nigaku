@@ -17,18 +17,31 @@
 
 package eu.kanade.tachiyomi.ui.player.controls
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.FilledControlsButton
 import eu.kanade.tachiyomi.ui.player.execute
 import eu.kanade.tachiyomi.ui.player.executeLongPress
 import `is`.xyz.mpv.MPV
+import mihon.app.di.appGraph
 import tachiyomi.domain.custombuttons.model.CustomButton
+import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun BottomRightPlayerControls(
@@ -42,12 +55,25 @@ fun BottomRightPlayerControls(
     onPipClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier) {
+    val context = LocalContext.current
+    val playerPreferences = remember(context) { context.appGraph.playerPreferences }
+    val countdownSeconds by playerPreferences.waitingTimeIntroSkip().collectAsState()
+    val dontSkipLabel = stringResource(AYMR.strings.player_aniskip_dontskip)
+
+    Row(
+        modifier = modifier.padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         if (skipIntroButton != null) {
+            val isCountingDown = skipIntroButton == dontSkipLabel
             FilledControlsButton(
                 text = skipIntroButton,
                 onClick = onPressSkipIntroButton,
                 onLongClick = {},
+                isCountingDown = isCountingDown,
+                countdownSeconds = countdownSeconds,
+                showSkipIcon = !isCountingDown,
             )
         } else if (customButton != null) {
             FilledControlsButton(
@@ -57,16 +83,25 @@ fun BottomRightPlayerControls(
             )
         }
 
-        if (isPipAvailable) {
+        Row(
+            modifier = Modifier
+                .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (isPipAvailable) {
+                ControlsButton(
+                    icon = Icons.Default.PictureInPictureAlt,
+                    onClick = onPipClick,
+                    horizontalSpacing = 10.dp,
+                )
+            }
+
             ControlsButton(
-                Icons.Default.PictureInPictureAlt,
-                onClick = onPipClick,
+                icon = Icons.Default.AspectRatio,
+                onClick = onAspectClick,
+                horizontalSpacing = 10.dp,
             )
         }
-
-        ControlsButton(
-            Icons.Default.AspectRatio,
-            onClick = onAspectClick,
-        )
     }
 }

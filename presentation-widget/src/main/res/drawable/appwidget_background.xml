@@ -3,4 +3,7 @@
     android:shape="rectangle">
     <solid android:color="@color/appwidget_secondary_container" />
     <corners android:radius="@dimen/appwidget_background_radius" />
+    <stroke
+        android:width="0.75dp"
+        android:color="@color/appwidget_stroke" />
 </shape>

@@ -66,6 +66,8 @@ import org.intellij.markdown.parser.markerblocks.providers.CodeFenceProvider
 import org.intellij.markdown.parser.markerblocks.providers.HorizontalRuleProvider
 import org.intellij.markdown.parser.markerblocks.providers.ListMarkerProvider
 import org.intellij.markdown.parser.markerblocks.providers.SetextHeaderProvider
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.padding
 
 const val MARKDOWN_INLINE_IMAGE_TAG = "MARKDOWN_INLINE_IMAGE"
@@ -100,12 +102,13 @@ fun MarkdownRender(
 @Composable
 @ReadOnlyComposable
 private fun getMarkdownColors(): MarkdownColors {
-    val codeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
+    val appleColors = LocalAppleColors.current
+    val codeBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
     return DefaultMarkdownColors(
         text = MaterialTheme.colorScheme.onSurface,
         codeBackground = codeBackground,
         inlineCodeBackground = codeBackground,
-        dividerColor = MaterialTheme.colorScheme.outlineVariant,
+        dividerColor = appleColors.separator,
         tableBackground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
         highlightText = MaterialTheme.colorScheme.onSecondaryContainer,
         highlightBackground = MaterialTheme.colorScheme.secondaryContainer,
@@ -114,9 +117,9 @@ private fun getMarkdownColors(): MarkdownColors {
 
 @Composable
 @ReadOnlyComposable
-fun getMarkdownLinkStyle() = MaterialTheme.typography.bodyMedium.copy(
-    color = MaterialTheme.colorScheme.primary,
-    fontWeight = FontWeight.Bold,
+fun getMarkdownLinkStyle() = AppleTypography.callout.copy(
+    color = LocalAppleColors.current.accent,
+    fontWeight = FontWeight.SemiBold,
 )
 
 @Composable
@@ -124,22 +127,22 @@ fun getMarkdownLinkStyle() = MaterialTheme.typography.bodyMedium.copy(
 private fun getMarkdownTypography(): MarkdownTypography {
     val link = getMarkdownLinkStyle()
     return DefaultMarkdownTypography(
-        h1 = MaterialTheme.typography.headlineMedium,
-        h2 = MaterialTheme.typography.headlineSmall,
-        h3 = MaterialTheme.typography.titleLarge,
-        h4 = MaterialTheme.typography.titleMedium,
-        h5 = MaterialTheme.typography.titleSmall,
-        h6 = MaterialTheme.typography.bodyLarge,
-        text = MaterialTheme.typography.bodyMedium,
-        code = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-        inlineCode = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-        quote = MaterialTheme.typography.bodyMedium.plus(SpanStyle(fontStyle = FontStyle.Italic)),
-        paragraph = MaterialTheme.typography.bodyMedium,
-        ordered = MaterialTheme.typography.bodyMedium,
-        bullet = MaterialTheme.typography.bodyMedium,
-        list = MaterialTheme.typography.bodyMedium,
+        h1 = AppleTypography.title2,
+        h2 = AppleTypography.title3,
+        h3 = AppleTypography.headline,
+        h4 = AppleTypography.callout.copy(fontWeight = FontWeight.SemiBold),
+        h5 = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
+        h6 = AppleTypography.callout,
+        text = AppleTypography.callout,
+        code = AppleTypography.subheadline.copy(fontFamily = FontFamily.Monospace),
+        inlineCode = AppleTypography.subheadline.copy(fontFamily = FontFamily.Monospace),
+        quote = AppleTypography.callout.plus(SpanStyle(fontStyle = FontStyle.Italic)),
+        paragraph = AppleTypography.callout,
+        ordered = AppleTypography.callout,
+        bullet = AppleTypography.callout,
+        list = AppleTypography.callout,
         textLink = TextLinkStyles(style = link.toSpanStyle()),
-        table = MaterialTheme.typography.bodyMedium,
+        table = AppleTypography.subheadline,
     )
 }
 
@@ -240,15 +243,15 @@ private fun getMarkdownInlineContent() = DefaultMarkdownInlineContent(
     inlineContent = mapOf(
         MARKDOWN_INLINE_IMAGE_TAG to InlineTextContent(
             placeholder = Placeholder(
-                width = MaterialTheme.typography.bodyMedium.fontSize * 1.25,
-                height = MaterialTheme.typography.bodyMedium.fontSize * 1.25,
+                width = AppleTypography.callout.fontSize * 1.25,
+                height = AppleTypography.callout.fontSize * 1.25,
                 placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
             ),
             children = {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.Image,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = LocalAppleColors.current.accent,
                 )
             },
         ),

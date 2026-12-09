@@ -57,6 +57,7 @@ data object SettingsAppearanceScreen : SearchableSettings {
             getAnimeInfoThemeGroup(uiPreferences = uiPreferences),
             // KMK <--
             getDisplayGroup(uiPreferences = uiPreferences),
+            getAccessibilityGroup(uiPreferences = uiPreferences),
             // SY -->
             getNavbarGroup(uiPreferences = uiPreferences),
             getForkGroup(uiPreferences = uiPreferences),
@@ -288,6 +289,37 @@ data object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.imagesInDescription,
                     title = stringResource(MR.strings.pref_display_images_description),
+                ),
+            ),
+        )
+    }
+
+    @Composable
+    private fun getAccessibilityGroup(
+        uiPreferences: UiPreferences,
+    ): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        return Preference.PreferenceGroup(
+            title = stringResource(TLMR.strings.pref_category_accessibility),
+            preferenceItems = listOf(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.reduceMotion,
+                    title = stringResource(TLMR.strings.pref_ui_reduce_motion),
+                    subtitle = stringResource(TLMR.strings.pref_reduce_motion_summary),
+                    onValueChanged = { enabled ->
+                        context.appGraph.playerPreferences.reduceMotion().set(enabled)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.reduceTransparency,
+                    title = stringResource(TLMR.strings.pref_reduce_transparency),
+                    subtitle = stringResource(TLMR.strings.pref_reduce_transparency_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.increaseContrast,
+                    title = stringResource(TLMR.strings.pref_increase_contrast),
+                    subtitle = stringResource(TLMR.strings.pref_increase_contrast_summary),
                 ),
             ),
         )

@@ -1,10 +1,11 @@
 package tachiyomi.presentation.core.components
 
-import android.view.ViewConfiguration
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollIndicatorState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.draggable
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -48,6 +48,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -167,6 +173,12 @@ private fun FastScrollerThumb(
 ) {
     val dragInteractionSource = remember { MutableInteractionSource() }
     val isThumbDragged by dragInteractionSource.collectIsDraggedAsState()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val thumbWidth by animateDpAsState(
+        targetValue = if (isThumbDragged) ThumbDraggedThickness else ThumbThickness,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.25f, damping = 1.0f),
+        label = "fastScrollerThumbWidth",
+    )
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     val scrolled = remember {
         MutableSharedFlow<Unit>(
@@ -188,16 +200,23 @@ private fun FastScrollerThumb(
     // Thumb alpha
     val alpha = remember { Animatable(0f) }
     val isThumbVisible by remember { derivedStateOf { alpha.value > 0f } }
-    LaunchedEffect(scrolled, alpha) {
+    val fadeOutSpec: AnimationSpec<Float> = remember(reduceMotion) {
+        if (reduceMotion) {
+            tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+        } else {
+            AppleMotion.DefaultSpring
+        }
+    }
+    LaunchedEffect(scrolled, alpha, fadeOutSpec) {
         scrolled
             .sample(0.1.seconds)
             .collectLatest {
                 if (thumbAllowed()) {
                     alpha.snapTo(1f)
                     delay(ScrollBarVisibilityDuration)
-                    alpha.animateTo(0f, animationSpec = ImmediateFadeOutAnimationSpec)
+                    alpha.animateTo(0f, animationSpec = fadeOutSpec)
                 } else {
-                    alpha.animateTo(0f, animationSpec = ImmediateFadeOutAnimationSpec)
+                    alpha.animateTo(0f, animationSpec = fadeOutSpec)
                 }
             }
     }
@@ -250,9 +269,19 @@ private fun FastScrollerThumb(
             .height(ThumbLength)
             .padding(horizontal = horizontalPadding)
             .padding(end = endContentPadding)
-            .width(ThumbThickness)
+            .width(thumbWidth)
             .graphicsLayer { this.alpha = alpha.value }
-            .background(color = thumbColor, shape = ThumbShape),
+            .then(
+                if (isThumbVisible) {
+                    Modifier.appleGlass(
+                        tier = AppleGlassTier.Capsule,
+                        shape = ThumbShape,
+                        tintOverride = thumbColor.copy(alpha = if (isThumbDragged) 0.92f else 0.78f),
+                    )
+                } else {
+                    Modifier
+                },
+            ),
     )
 }
 
@@ -480,8 +509,6 @@ object Scroller {
 
 private val ThumbLength = 48.dp
 private val ThumbThickness = 12.dp
-private val ThumbShape = RoundedCornerShape(ThumbThickness / 2)
+private val ThumbDraggedThickness = 16.dp
+private val ThumbShape = AppleShapes.Capsule
 private val ScrollBarVisibilityDuration = 2.seconds
-private val ImmediateFadeOutAnimationSpec = tween<Float>(
-    durationMillis = ViewConfiguration.getScrollBarFadeDuration(),
-)

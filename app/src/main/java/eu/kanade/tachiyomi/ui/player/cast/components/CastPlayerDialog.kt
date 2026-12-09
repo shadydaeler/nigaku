@@ -17,10 +17,9 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +39,12 @@ import coil3.compose.AsyncImage
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.ui.player.CastManager
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -54,126 +60,171 @@ fun CastPlayerDialog(
     val duration by castManager.durationSeconds.collectAsState()
     var seekTarget by remember { mutableStateOf<Float?>(null) }
     val orientation = LocalConfiguration.current.orientation
+    val haptics = currentAppleHaptics()
 
     TachiyomiTheme {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(mediaInfo.value?.title ?: "") },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (orientation == Configuration.ORIENTATION_PORTRAIT) {
-                        if (!mediaInfo.value?.thumbnail.isNullOrEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(200.dp),
-                            ) {
-                                AsyncImage(
-                                    model = mediaInfo.value?.thumbnail,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.fillMaxSize(),
+        BasicAlertDialog(onDismissRequest = onDismiss) {
+            AlertDialogContent(
+                title = { Text(mediaInfo.value?.title ?: "") },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (orientation == Configuration.ORIENTATION_PORTRAIT) {
+                            if (!mediaInfo.value?.thumbnail.isNullOrEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(200.dp)
+                                        .clip(AppleShapes.Large),
+                                ) {
+                                    AsyncImage(
+                                        model = mediaInfo.value?.thumbnail,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+                            }
+                        }
+
+                        if (!mediaInfo.value?.subtitle.isNullOrEmpty()) {
+                            Text(
+                                text = mediaInfo.value?.subtitle ?: "",
+                                style = AppleTypography.subheadline,
+                            )
+                        }
+
+                        if (duration > 0) {
+                            Column {
+                                Slider(
+                                    value = seekTarget ?: position.toFloat().coerceIn(0f, duration.toFloat()),
+                                    onValueChange = { seekTarget = it },
+                                    onValueChangeFinished = {
+                                        seekTarget?.let { castManager.seekTo(it.toDouble()) }
+                                        seekTarget = null
+                                    },
+                                    valueRange = 0f..duration.toFloat(),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Text(
+                                    text = "${formatCastTime(
+                                        seekTarget?.toDouble() ?: position,
+                                    )} / ${formatCastTime(duration)}",
+                                    style = AppleTypography.caption1.tabular(),
                                 )
                             }
                         }
-                    }
 
-                    Text(
-                        text = mediaInfo.value?.subtitle ?: "",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-
-                    if (duration > 0) {
-                        Column {
-                            Slider(
-                                value = seekTarget ?: position.toFloat().coerceIn(0f, duration.toFloat()),
-                                onValueChange = { seekTarget = it },
-                                onValueChangeFinished = {
-                                    seekTarget?.let { castManager.seekTo(it.toDouble()) }
-                                    seekTarget = null
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    castManager.previousVideo()
                                 },
-                                valueRange = 0f..duration.toFloat(),
+                                modifier = Modifier.applePressable(0.88f),
+                            ) {
+                                Icon(Icons.Default.SkipPrevious, stringResource(TLMR.strings.cast_previous_video))
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    castManager.seekRelative(-30)
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                            ) {
+                                Icon(Icons.Default.FastRewind, stringResource(TLMR.strings.cast_rewind_30s))
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    castManager.togglePlayPause()
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                            ) {
+                                Icon(
+                                    if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    stringResource(if (isPlaying) TLMR.strings.cast_pause else TLMR.strings.cast_play),
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    castManager.seekRelative(30)
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                            ) {
+                                Icon(Icons.Default.FastForward, stringResource(TLMR.strings.cast_forward_30s))
+                            }
+                            IconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    castManager.nextVideo()
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                            ) {
+                                Icon(Icons.Default.SkipNext, stringResource(TLMR.strings.cast_next_video))
+                            }
+                        }
+
+                        Column {
+                            Text(
+                                text = "${stringResource(TLMR.strings.cast_volume)}: ${(volume.value * 100).toInt()}%",
+                                style = AppleTypography.caption1.tabular(),
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                            Slider(
+                                value = volume.value,
+                                onValueChange = { castManager.setVolume(it) },
+                                valueRange = 0f..1f,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Text(
-                                text = "${formatCastTime(
-                                    seekTarget?.toDouble() ?: position,
-                                )} / ${formatCastTime(duration)}",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
                         }
                     }
-
+                },
+                buttons = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        IconButton(onClick = { castManager.previousVideo() }) {
-                            Icon(Icons.Default.SkipPrevious, stringResource(TLMR.strings.cast_previous_video))
-                        }
-                        IconButton(onClick = { castManager.seekRelative(-30) }) {
-                            Icon(Icons.Default.FastRewind, stringResource(TLMR.strings.cast_rewind_30s))
-                        }
-                        IconButton(onClick = { castManager.togglePlayPause() }) {
-                            Icon(
-                                if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                stringResource(if (isPlaying) TLMR.strings.cast_pause else TLMR.strings.cast_play),
-                            )
-                        }
-                        IconButton(onClick = { castManager.seekRelative(30) }) {
-                            Icon(Icons.Default.FastForward, stringResource(TLMR.strings.cast_forward_30s))
-                        }
-                        IconButton(onClick = { castManager.nextVideo() }) {
-                            Icon(Icons.Default.SkipNext, stringResource(TLMR.strings.cast_next_video))
-                        }
-                    }
-
-                    Column {
-                        Text(
-                            text = "${stringResource(TLMR.strings.cast_volume)}: ${(volume.value * 100).toInt()}%",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                        Slider(
-                            value = volume.value,
-                            onValueChange = { castManager.setVolume(it) },
-                            valueRange = 0f..1f,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(text = LocalContext.current.getString(R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        castManager.endSession()
-                        onDismiss()
-                    },
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = stringResource(TLMR.strings.cast_end_session),
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                        Text(text = stringResource(TLMR.strings.cast_end_session))
+                        TextButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                castManager.endSession()
+                                onDismiss()
+                            },
+                            modifier = Modifier.applePressable(0.95f),
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ExitToApp,
+                                    contentDescription = stringResource(TLMR.strings.cast_end_session),
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                                Text(text = stringResource(TLMR.strings.cast_end_session))
+                            }
+                        }
+                        TextButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                onDismiss()
+                            },
+                            modifier = Modifier.applePressable(0.95f),
+                        ) {
+                            Text(text = LocalContext.current.getString(R.string.ok))
+                        }
                     }
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }
 

@@ -7,11 +7,14 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -22,13 +25,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -36,9 +38,16 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.vivvvek.seeker.Segment
+import `is`.xyz.mpv.Utils
 import kotlinx.collections.immutable.ImmutableList
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.appleSpring
 
 // From https://github.com/MakD/AFinity/blob/master/app/src/main/java/com/makd/afinity/ui/player/components/TrickplayPreview.kt
 @SuppressLint("UnusedBoxWithConstraintsScope")
@@ -52,6 +61,7 @@ fun ThumbnailPreview(
     modifier: Modifier = Modifier,
 ) {
     val layoutDirection = LocalLayoutDirection.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val (previewWidth, previewHeight) =
         remember(image) {
             if (image != null) {
@@ -77,15 +87,29 @@ fun ThumbnailPreview(
 
     AnimatedVisibility(
         visible = visible && image != null,
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = if (reduceMotion) {
+            fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+        } else {
+            scaleIn(
+                initialScale = 0.92f,
+                animationSpec = appleSpring(response = 0.28f, damping = 0.90f),
+            ) + fadeIn(appleSpring(response = 0.25f, damping = 1.0f))
+        },
+        exit = if (reduceMotion) {
+            fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+        } else {
+            scaleOut(
+                targetScale = 0.94f,
+                animationSpec = appleSpring(response = 0.24f, damping = 1.0f),
+            ) + fadeOut(appleSpring(response = 0.24f, damping = 1.0f))
+        },
         modifier = modifier,
     ) {
         if (image != null) {
             BoxWithConstraints {
                 val screenWidth = maxWidth
-                val timerWidth = 96.dp // Width + padding.extraSmall
-                val seekbarWidth = screenWidth - timerWidth - timerWidth
+                val timerWidth = 80.dp
+                val seekbarWidth = (screenWidth - timerWidth - timerWidth).coerceAtLeast(1.dp)
 
                 val progress = if (durationS > 0f) {
                     (positionS.toFloat() / durationS.toFloat()).coerceIn(0f, 1f)
@@ -96,23 +120,22 @@ fun ThumbnailPreview(
                 val targetX = startInset + timerWidth + (seekbarWidth * progress)
 
                 val minX = startInset + 8.dp
-                val maxX = screenWidth - previewWidth - endInset - 8.dp
+                val maxX = (screenWidth - previewWidth - endInset - 8.dp).coerceAtLeast(minX)
 
-                val constrainedX = when {
-                    targetX - previewWidth / 2 < minX -> minX
-                    targetX + previewWidth / 2 > screenWidth - endInset - 8.dp -> maxX
-                    else -> targetX - previewWidth / 2
-                }
+                val constrainedX = (targetX - previewWidth / 2).coerceIn(minX, maxX)
 
-                Card(
+                Box(
                     modifier = Modifier
                         .offset(x = constrainedX)
-                        .size(previewWidth, previewHeight),
-                    colors = CardDefaults.cardColors(containerColor = Color.Black),
-                    shape = RoundedCornerShape(8.dp),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                        .size(previewWidth, previewHeight)
+                        .appleSmokedGlass(shape = AppleShapes.Medium, alpha = 0.80f)
+                        .padding(3.dp),
                 ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(11.dp)),
+                    ) {
                         Image(
                             bitmap = image,
                             contentDescription = null,
@@ -120,33 +143,50 @@ fun ThumbnailPreview(
                             contentScale = ContentScale.Crop,
                         )
 
-                        AnimatedContent(
-                            targetState = seekingChapter,
-                            transitionSpec = {
-                                fadeIn(animationSpec = tween(200)) togetherWith
-                                    fadeOut(animationSpec = tween(200)) using
-                                    SizeTransform(clip = false)
-                            },
-                            contentAlignment = Alignment.CenterStart,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-                            label = "ChapterNameAnimation",
-                        ) { chapterName ->
-                            if (chapterName?.name?.isEmpty() == false) {
-                                Box(
-                                    modifier = Modifier.background(
-                                        color = Color.Black.copy(alpha = 0.6f),
-                                        shape = RoundedCornerShape(6.dp),
-                                    )
-                                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                                ) {
-                                    Text(
-                                        text = chapterName.name,
-                                        color = Color.White,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.78f)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                            ) {
+                                Text(
+                                    text = Utils.prettyTime(positionS.toInt()),
+                                    color = Color.White,
+                                    style = AppleTypography.caption1.tabular().copy(fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                )
+                            }
+
+                            AnimatedContent(
+                                targetState = seekingChapter,
+                                transitionSpec = {
+                                    fadeIn(animationSpec = tween(180)) togetherWith
+                                        fadeOut(animationSpec = tween(180)) using
+                                        SizeTransform(clip = false)
+                                },
+                                contentAlignment = Alignment.CenterStart,
+                                label = "ChapterNameAnimation",
+                            ) { chapterName ->
+                                if (chapterName?.name?.isNotEmpty() == true) {
+                                    Box(
+                                        modifier = Modifier
+                                            .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.78f)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                                    ) {
+                                        Text(
+                                            text = chapterName.name,
+                                            color = Color.White.copy(alpha = 0.92f),
+                                            style = AppleTypography.caption2,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
                         }

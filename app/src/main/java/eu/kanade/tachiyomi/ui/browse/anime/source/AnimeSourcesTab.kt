@@ -1,8 +1,5 @@
 package eu.kanade.tachiyomi.ui.browse.anime.source
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +18,9 @@ import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.SourceFeedRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -36,12 +36,12 @@ fun animeSourcesTab(): TabContent {
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
-                icon = Icons.Outlined.TravelExplore,
+                icon = MaterialSymbols.Rounded.TravelExplore,
                 onClick = { navigator.push(GlobalAnimeSearchRoute()) },
             ),
             AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
-                icon = Icons.Outlined.FilterList,
+                icon = MaterialSymbols.Rounded.FilterList,
                 onClick = { navigator.push(AnimeSourcesFilterRoute) },
             ),
         ),
@@ -62,6 +62,7 @@ fun animeSourcesTab(): TabContent {
                 },
                 onClickPin = viewModel::togglePin,
                 onLongClickItem = viewModel::showSourceDialog,
+                onClickGlobalSearch = { navigator.push(GlobalAnimeSearchRoute()) },
             )
 
             state.dialog?.let { dialog ->

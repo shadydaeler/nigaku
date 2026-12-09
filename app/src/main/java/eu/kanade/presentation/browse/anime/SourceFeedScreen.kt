@@ -2,13 +2,13 @@ package eu.kanade.presentation.browse.anime
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.GlobalSearchLoadingResultItem
@@ -21,11 +21,14 @@ import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Public
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.domain.source.anime.model.SavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -105,6 +108,7 @@ fun SourceFeedScreen(
     // KMK <--
 ) {
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             // KMK -->
             // KMK <--
@@ -131,7 +135,7 @@ fun SourceFeedScreen(
     ) { paddingValues ->
         Crossfade(targetState = isLoading, label = "source_feed") { state ->
             when (state) {
-                true -> LoadingScreen()
+                true -> LoadingScreen(Modifier.padding(paddingValues))
 
                 false -> {
                     SourceFeedList(
@@ -146,6 +150,7 @@ fun SourceFeedScreen(
                         onLongClickFeed = onLongClickFeed,
                         // KMK <--
                         onClickManga = onClickManga,
+                        onLongClickManga = onLongClickManga,
                     )
                 }
             }
@@ -166,9 +171,11 @@ fun SourceFeedList(
     onLongClickFeed: (SourceFeedUI.SourceSavedSearch, Boolean, Boolean) -> Unit,
     // KMK <--
     onClickManga: (Anime) -> Unit,
+    onLongClickManga: (Anime) -> Unit = {},
 ) {
+    val savedSearches = items.filterIsInstance<SourceFeedUI.SourceSavedSearch>()
     ScrollbarLazyColumn(
-        contentPadding = paddingValues + topSmallPaddingValues,
+        contentPadding = paddingValues + topSmallPaddingValues + PaddingValues(bottom = 16.dp),
     ) {
         // KMK -->
         itemsIndexed(
@@ -176,6 +183,7 @@ fun SourceFeedList(
             key = { _, it -> "source-feed-${it.id}" },
         ) { _, item ->
             // KMK <--
+            val savedIndex = if (item is SourceFeedUI.SourceSavedSearch) savedSearches.indexOf(item) else -1
             GlobalSearchResultItem(
                 modifier = Modifier.animateItem(),
                 title =
@@ -186,6 +194,7 @@ fun SourceFeedList(
                     item.title
                 },
                 subtitle = null,
+                resultCount = item.results?.size,
                 onClick = when (item) {
                     is SourceFeedUI.Browse -> onClickBrowse
 
@@ -195,11 +204,17 @@ fun SourceFeedList(
                         { onClickSavedSearch(item.savedSearch) }
                     }
                 },
+                onLongClick = if (item is SourceFeedUI.SourceSavedSearch) {
+                    { onLongClickFeed(item, savedIndex > 0, savedIndex < savedSearches.lastIndex) }
+                } else {
+                    null
+                },
             ) {
                 SourceFeedItem(
                     item = item,
                     getMangaState = { getMangaState(it) },
                     onClickManga = onClickManga,
+                    onLongClickManga = onLongClickManga,
                 )
             }
         }
@@ -211,6 +226,7 @@ fun SourceFeedItem(
     item: SourceFeedUI,
     getMangaState: @Composable ((Anime) -> State<Anime>),
     onClickManga: (Anime) -> Unit,
+    onLongClickManga: (Anime) -> Unit = {},
 ) {
     val results = item.results
     when {
@@ -227,7 +243,7 @@ fun SourceFeedItem(
                 titles = item.results.orEmpty(),
                 getAnime = getMangaState,
                 onClick = onClickManga,
-                onLongClick = { },
+                onLongClick = onLongClickManga,
                 // KMK <--
             )
         }
@@ -269,7 +285,7 @@ fun SourceFeedToolbar(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_web_view),
                                     onClick = { onWebViewClick() },
-                                    icon = Icons.Outlined.Public,
+                                    icon = MaterialSymbols.Rounded.Public,
                                 ),
                             )
                         }

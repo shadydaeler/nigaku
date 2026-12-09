@@ -31,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -50,6 +49,12 @@ import eu.kanade.presentation.player.components.SwitchPreference
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -68,6 +73,8 @@ fun PlaybackSpeedSheet(
     val appGraph = remember(context) { context.appGraph }
     val preferences = remember { appGraph.playerPreferences }
     val audioPreferences = remember { appGraph.audioPreferences }
+    val haptics = currentAppleHaptics()
+
     PlayerSheet(onDismissRequest = onDismissRequest) {
         Column(
             modifier
@@ -90,9 +97,13 @@ fun PlaybackSpeedSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
             ) {
-                FilledTonalIconButton(onClick = {
-                    preferences.speedPresets().delete()
-                }) {
+                FilledTonalIconButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        preferences.speedPresets().delete()
+                    },
+                    modifier = Modifier.applePressable(0.90f),
+                ) {
                     Icon(Icons.Default.RestartAlt, null)
                 }
                 LazyRow(
@@ -106,16 +117,26 @@ fun PlaybackSpeedSheet(
                     ) {
                         InputChip(
                             selected = speed == it,
-                            onClick = { onSpeedChange(it) },
-                            label = { Text(stringResource(AYMR.strings.player_speed, it)) },
+                            onClick = {
+                                haptics.segmentTick()
+                                onSpeedChange(it)
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(AYMR.strings.player_speed, it),
+                                    style = AppleTypography.caption1.tabular(),
+                                )
+                            },
                             modifier = Modifier
-                                .animateItem(),
+                                .animateItem()
+                                .applePressable(0.94f),
                             trailingIcon = {
                                 Icon(
                                     Icons.Default.Close,
                                     null,
                                     modifier = Modifier
                                         .clickable {
+                                            haptics.lightImpact()
                                             preferences.speedPresets().set(
                                                 playbackSpeedPresets.minus(it.toFixed(2).toString()),
                                             )
@@ -127,12 +148,18 @@ fun PlaybackSpeedSheet(
                 }
                 FilledTonalIconButton(
                     onClick = {
+                        haptics.lightImpact()
                         preferences.speedPresets().set(playbackSpeedPresets.plus(speed.toFixed(2).toString()))
                     },
+                    modifier = Modifier.applePressable(0.90f),
                 ) {
                     Icon(Icons.Default.Add, null)
                 }
             }
+            AppleInsetDivider(
+                startIndent = MaterialTheme.padding.medium,
+                modifier = Modifier.padding(vertical = MaterialTheme.padding.small),
+            )
             val pitchCorrection by audioPreferences.enablePitchCorrection().collectAsState()
             SwitchPreference(
                 value = pitchCorrection,
@@ -144,10 +171,14 @@ fun PlaybackSpeedSheet(
                     Column(
                         modifier = Modifier.weight(1f),
                     ) {
-                        Text(text = stringResource(AYMR.strings.pref_audio_pitch_correction_title))
+                        Text(
+                            text = stringResource(AYMR.strings.pref_audio_pitch_correction_title),
+                            style = AppleTypography.subheadline,
+                        )
                         Text(
                             text = stringResource(AYMR.strings.pref_audio_pitch_correction_summary),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppleTypography.footnote,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
@@ -156,18 +187,24 @@ fun PlaybackSpeedSheet(
                 modifier = Modifier
                     .padding(horizontal = MaterialTheme.padding.medium),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(
+                ApplePillButton(
                     modifier = Modifier.weight(1f),
-                    onClick = { preferences.playerSpeed().set(speed) },
+                    onClick = {
+                        haptics.confirm()
+                        preferences.playerSpeed().set(speed)
+                    },
                 ) {
                     Text(text = stringResource(AYMR.strings.player_sheets_speed_make_default))
                 }
                 FilledIconButton(
                     onClick = {
+                        haptics.lightImpact()
                         preferences.playerSpeed().delete()
                         onSpeedChange(1f)
                     },
+                    modifier = Modifier.applePressable(0.90f),
                 ) {
                     Icon(imageVector = Icons.Default.RestartAlt, contentDescription = null)
                 }

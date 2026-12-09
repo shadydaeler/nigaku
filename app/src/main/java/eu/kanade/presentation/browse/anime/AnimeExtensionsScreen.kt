@@ -1,7 +1,10 @@
 package eu.kanade.presentation.browse.anime
 
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,20 +12,17 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,20 +32,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.browse.BaseBrowseItem
+import eu.kanade.presentation.browse.BrowseGroupedRowContainer
+import eu.kanade.presentation.browse.BrowseTintedCapsuleButton
 import eu.kanade.presentation.browse.anime.components.AnimeExtensionIcon
 import eu.kanade.presentation.browse.components.ExtensionPill
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.browse.manga.ExtensionHeader
 import eu.kanade.presentation.browse.manga.ExtensionInstallErrorDialog
+import eu.kanade.presentation.browse.manga.ExtensionProgressRing
 import eu.kanade.presentation.browse.manga.ExtensionSplitButton
 import eu.kanade.presentation.browse.manga.ExtensionTrustDialog
+import eu.kanade.presentation.browse.rememberBrowseTabBottomPadding
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.util.rememberRequestPackageInstallsPermissionState
 import eu.kanade.tachiyomi.extension.InstallStep
@@ -64,10 +69,19 @@ import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.Info
 import mihon.icons.materialsymbols.rounded.Refresh
 import mihon.icons.materialsymbols.rounded.Settings
-import mihon.icons.materialsymbols.rounded.VerifiedUser
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -94,48 +108,56 @@ fun AnimeExtensionScreen(
     onRefresh: () -> Unit,
 ) {
     val navigator = LocalNavigator.current
+    val appleColors = LocalAppleColors.current
 
-    PullRefresh(
-        refreshing = state.isRefreshing,
-        onRefresh = onRefresh,
-        enabled = !state.isLoading,
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(appleColors.groupedBackground),
     ) {
-        when {
-            state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
+        PullRefresh(
+            refreshing = state.isRefreshing,
+            onRefresh = onRefresh,
+            enabled = !state.isLoading,
+            indicatorPadding = contentPadding,
+        ) {
+            when {
+                state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
 
-            state.isEmpty -> {
-                val msg = if (!searchQuery.isNullOrEmpty()) {
-                    MR.strings.no_results_found
-                } else {
-                    MR.strings.empty_screen
-                }
-                EmptyScreen(
-                    stringRes = msg,
-                    modifier = Modifier.padding(contentPadding),
-                    actions = listOf(
-                        EmptyScreenAction(
-                            stringRes = MR.strings.extensionStores,
-                            icon = MaterialSymbols.Rounded.Settings,
-                            onClick = { navigator.push(ExtensionStoresRoute(isManga = false)) },
+                state.isEmpty -> {
+                    val msg = if (!searchQuery.isNullOrEmpty()) {
+                        MR.strings.no_results_found
+                    } else {
+                        MR.strings.empty_screen
+                    }
+                    EmptyScreen(
+                        stringRes = msg,
+                        modifier = Modifier.padding(contentPadding),
+                        actions = listOf(
+                            EmptyScreenAction(
+                                stringRes = MR.strings.extensionStores,
+                                icon = MaterialSymbols.Rounded.Settings,
+                                onClick = { navigator.push(ExtensionStoresRoute(isManga = false)) },
+                            ),
                         ),
-                    ),
-                )
-            }
+                    )
+                }
 
-            else -> {
-                AnimeExtensionContent(
-                    state = state,
-                    contentPadding = contentPadding,
-                    onLongClickItem = onLongClickItem,
-                    onClickItemCancel = onClickItemCancel,
-                    onOpenWebView = onOpenWebView,
-                    onInstallExtension = onInstallExtension,
-                    onUninstallExtension = onUninstallExtension,
-                    onUpdateExtension = onUpdateExtension,
-                    onTrustExtension = onTrustExtension,
-                    onOpenExtension = onOpenExtension,
-                    onClickUpdateAll = onClickUpdateAll,
-                )
+                else -> {
+                    AnimeExtensionContent(
+                        state = state,
+                        contentPadding = contentPadding,
+                        onLongClickItem = onLongClickItem,
+                        onClickItemCancel = onClickItemCancel,
+                        onOpenWebView = onOpenWebView,
+                        onInstallExtension = onInstallExtension,
+                        onUninstallExtension = onUninstallExtension,
+                        onUpdateExtension = onUpdateExtension,
+                        onTrustExtension = onTrustExtension,
+                        onOpenExtension = onOpenExtension,
+                        onClickUpdateAll = onClickUpdateAll,
+                    )
+                }
             }
         }
     }
@@ -159,9 +181,12 @@ private fun AnimeExtensionContent(
     var notLoadedState by remember { mutableStateOf<AnimeExtension.NotLoaded?>(null) }
     var installErrorState by remember { mutableStateOf<InstallStep.Error?>(null) }
     val installGranted = rememberRequestPackageInstallsPermissionState(initialValue = true)
+    val extraBottomPadding = rememberBrowseTabBottomPadding()
 
     FastScrollLazyColumn(
-        contentPadding = contentPadding + topSmallPaddingValues,
+        contentPadding = contentPadding +
+            topSmallPaddingValues +
+            PaddingValues(bottom = extraBottomPadding),
     ) {
         if (!installGranted && state.installer?.requiresSystemPermission == true) {
             item(key = "extension-permissions-warning") {
@@ -184,12 +209,14 @@ private fun AnimeExtensionContent(
                         val action: @Composable RowScope.() -> Unit =
                             if (header.textRes == MR.strings.ext_updates_pending) {
                                 {
-                                    Button(onClick = { onClickUpdateAll() }) {
+                                    ApplePillButton(
+                                        onClick = { onClickUpdateAll() },
+                                        modifier = Modifier.defaultMinSize(minHeight = 32.dp),
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    ) {
                                         Text(
                                             text = stringResource(MR.strings.ext_update_all),
-                                            style = LocalTextStyle.current.copy(
-                                                color = MaterialTheme.colorScheme.onPrimary,
-                                            ),
+                                            style = AppleTypography.footnote.copy(fontWeight = FontWeight.SemiBold),
                                         )
                                     }
                                 }
@@ -212,67 +239,73 @@ private fun AnimeExtensionContent(
                 }
             }
 
-            items(
+            itemsIndexed(
                 items = items,
-                contentType = { "item" },
-                key = { item ->
+                contentType = { _, _ -> "item" },
+                key = { _, item ->
                     when (item.extension) {
                         is AnimeExtension.NotLoaded -> "extension-not-loaded-${item.hashCode()}"
                         is AnimeExtension.Loaded -> "extension-loaded-${item.hashCode()}"
                         is AnimeExtension.Available -> "extension-available-${item.hashCode()}"
                     }
                 },
-            ) { item ->
-                AnimeExtensionItem(
-                    item = item,
+            ) { index, item ->
+                BrowseGroupedRowContainer(
+                    isFirst = index == 0,
+                    isLast = index == items.lastIndex,
+                    dividerStartIndent = 64.dp,
                     modifier = Modifier.animateItem(),
-                    onClickItem = {
-                        when (it) {
-                            is AnimeExtension.Available -> onInstallExtension(it)
+                ) {
+                    AnimeExtensionItem(
+                        item = item,
+                        onClickItem = {
+                            when (it) {
+                                is AnimeExtension.Available -> onInstallExtension(it)
 
-                            is AnimeExtension.Loaded -> onOpenExtension(it)
+                                is AnimeExtension.Loaded -> onOpenExtension(it)
 
-                            is AnimeExtension.NotLoaded -> {
-                                notLoadedState = it
-                            }
-                        }
-                    },
-                    onLongClickItem = onLongClickItem,
-                    onClickItemSecondaryAction = {
-                        when (it) {
-                            is AnimeExtension.Available -> onOpenWebView(it)
-
-                            is AnimeExtension.Loaded -> onOpenExtension(it)
-
-                            is AnimeExtension.NotLoaded -> {
-                                notLoadedState = it
-                            }
-                        }
-                    },
-                    onClickItemCancel = onClickItemCancel,
-                    onClickItemError = { installErrorState = it },
-                    onClickItemAction = {
-                        when (it) {
-                            is AnimeExtension.Available -> onInstallExtension(it)
-
-                            is AnimeExtension.Loaded -> {
-                                if (it.hasUpdate) {
-                                    onUpdateExtension(it)
-                                } else {
-                                    onOpenExtension(it)
-                                }
-                            }
-
-                            is AnimeExtension.NotLoaded -> {
-                                if (it.hasUpdate) {
-                                    onUpdateExtension(it)
-                                } else {
+                                is AnimeExtension.NotLoaded -> {
                                     notLoadedState = it
                                 }
                             }
-                        }
-                    },
-                )
+                        },
+                        onLongClickItem = onLongClickItem,
+                        onClickItemSecondaryAction = {
+                            when (it) {
+                                is AnimeExtension.Available -> onOpenWebView(it)
+
+                                is AnimeExtension.Loaded -> onOpenExtension(it)
+
+                                is AnimeExtension.NotLoaded -> {
+                                    notLoadedState = it
+                                }
+                            }
+                        },
+                        onClickItemCancel = onClickItemCancel,
+                        onClickItemError = { installErrorState = it },
+                        onClickItemAction = {
+                            when (it) {
+                                is AnimeExtension.Available -> onInstallExtension(it)
+
+                                is AnimeExtension.Loaded -> {
+                                    if (it.hasUpdate) {
+                                        onUpdateExtension(it)
+                                    } else {
+                                        onOpenExtension(it)
+                                    }
+                                }
+
+                                is AnimeExtension.NotLoaded -> {
+                                    if (it.hasUpdate) {
+                                        onUpdateExtension(it)
+                                    } else {
+                                        notLoadedState = it
+                                    }
+                                }
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -361,13 +394,14 @@ private fun AnimeExtensionItemContent(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier.padding(start = MaterialTheme.padding.medium),
+        modifier = modifier.padding(horizontal = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = extension.name,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.callout.copy(fontWeight = FontWeight.SemiBold),
         )
 
         if (store != null) {
@@ -375,7 +409,7 @@ private fun AnimeExtensionItemContent(
                 text = store.name,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
+                style = AppleTypography.footnote,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -390,20 +424,19 @@ private fun AnimeExtensionItemIcon(
     installStep: InstallStep,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     Box(
-        modifier = modifier.size(48.dp),
+        modifier = modifier.size(40.dp),
         contentAlignment = Alignment.Center,
     ) {
         val idle = installStep.isCompleted()
         if (!idle) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(48.dp),
-                strokeWidth = 2.dp,
-            )
+            ExtensionProgressRing(modifier = Modifier.size(40.dp))
         }
 
         val padding by animateDpAsState(
-            targetValue = if (idle) 0.dp else 8.dp,
+            targetValue = if (idle) 0.dp else 7.dp,
+            animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.25f, damping = 1.0f),
             label = "iconPadding",
         )
         AnimeExtensionIcon(
@@ -425,10 +458,11 @@ private fun AnimeExtensionItemMetadata(
     installStep: InstallStep,
     modifier: Modifier = Modifier,
 ) {
+    val appleColors = LocalAppleColors.current
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall / 2),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         val facts = listOfNotNull(
@@ -443,7 +477,7 @@ private fun AnimeExtensionItemMetadata(
                 text = facts.joinToString(" \u2022 "),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
+                style = AppleTypography.footnote,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -454,13 +488,13 @@ private fun AnimeExtensionItemMetadata(
                 InstallStep.Downloading -> MR.strings.ext_downloading
                 InstallStep.Installing -> MR.strings.ext_installing
                 else -> null
-            }?.let { it to MaterialTheme.colorScheme.primary },
+            }?.let { it to appleColors.accent },
             when {
                 extension is AnimeExtension.NotLoaded ->
-                    extension.reason.labelRes?.let { it to MaterialTheme.colorScheme.error }
+                    extension.reason.labelRes?.let { it to appleColors.destructive }
 
                 extension is AnimeExtension.Loaded && extension.isObsolete ->
-                    MR.strings.ext_obsolete to MaterialTheme.colorScheme.error
+                    MR.strings.ext_obsolete to appleColors.destructive
 
                 else -> null
             },
@@ -485,6 +519,8 @@ private fun AnimeExtensionItemActions(
     onClickItemAction: (AnimeExtension) -> Unit = {},
     onClickItemSecondaryAction: (AnimeExtension) -> Unit = {},
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     val isUntrusted = (extension as? AnimeExtension.NotLoaded)?.reason is AnimeExtension.NotLoaded.Reason.Untrusted
     val secondaryAction = when (extension) {
         is AnimeExtension.Available -> extension.sources.takeIf { it.isNotEmpty() }
@@ -502,16 +538,30 @@ private fun AnimeExtensionItemActions(
 
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when {
             !installStep.isCompleted() -> {
-                IconButton(onClick = { onClickItemCancel(extension) }) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.Close,
-                        contentDescription = stringResource(MR.strings.action_cancel),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    AppleActivitySpinner(
+                        modifier = Modifier.size(18.dp),
+                        color = appleColors.accent,
                     )
+                    IconButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onClickItemCancel(extension)
+                        },
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_cancel),
+                        )
+                    }
                 }
             }
 
@@ -524,6 +574,7 @@ private fun AnimeExtensionItemActions(
                         stringResource(MR.strings.ext_install_error_details) to { onClickItemError(installStep) },
                         secondaryAction,
                     ),
+                    label = stringResource(MR.strings.action_retry),
                 )
             }
 
@@ -533,6 +584,7 @@ private fun AnimeExtensionItemActions(
                     contentDescription = stringResource(MR.strings.ext_install),
                     onClick = { onClickItemAction(extension) },
                     menuItems = listOfNotNull(secondaryAction),
+                    label = stringResource(MR.strings.ext_install),
                 )
             }
 
@@ -542,28 +594,57 @@ private fun AnimeExtensionItemActions(
                     contentDescription = stringResource(MR.strings.ext_update),
                     onClick = { onClickItemAction(extension) },
                     menuItems = listOfNotNull(secondaryAction),
+                    label = stringResource(MR.strings.ext_update),
                 )
             }
 
             extension is AnimeExtension.Loaded -> {
-                FilledTonalIconButton(onClick = { onClickItemSecondaryAction(extension) }) {
+                val interactionSource = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .applePressable(pressedScale = 0.92f, interactionSource = interactionSource)
+                        .clip(AppleShapes.Capsule)
+                        .background(appleColors.tertiaryGroupedBackground, AppleShapes.Capsule)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = {
+                                haptics.lightImpact()
+                                onClickItemSecondaryAction(extension)
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Settings,
                         contentDescription = stringResource(MR.strings.action_settings),
+                        tint = appleColors.accent,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
 
             extension is AnimeExtension.NotLoaded -> {
-                IconButton(onClick = { onClickItemSecondaryAction(extension) }) {
-                    Icon(
-                        imageVector = if (isUntrusted) {
-                            MaterialSymbols.Rounded.VerifiedUser
-                        } else {
-                            MaterialSymbols.Rounded.Info
-                        },
-                        contentDescription = secondaryAction?.first,
+                if (isUntrusted) {
+                    BrowseTintedCapsuleButton(
+                        text = stringResource(MR.strings.ext_trust),
+                        onClick = { onClickItemSecondaryAction(extension) },
+                        contentColor = appleColors.destructive,
                     )
+                } else {
+                    IconButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onClickItemSecondaryAction(extension)
+                        },
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Info,
+                            contentDescription = secondaryAction?.first,
+                            tint = appleColors.destructive,
+                        )
+                    }
                 }
             }
         }
@@ -598,111 +679,139 @@ private val AnimeExtension.NotLoaded.Reason.descriptionRes: StringResource
         is AnimeExtension.NotLoaded.Reason.Failed -> MR.strings.ext_load_failed_message
     }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AnimeExtensionNotLoadedDialog(
     reason: AnimeExtension.NotLoaded.Reason,
     onClickUninstall: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    AlertDialog(
-        title = {
-            Text(text = stringResource(MR.strings.ext_not_loaded_dialog))
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
-                Text(text = stringResource(reason.descriptionRes))
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
-                if (reason is AnimeExtension.NotLoaded.Reason.Failed) {
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        AlertDialogContent(
+            title = {
+                Text(text = stringResource(MR.strings.ext_not_loaded_dialog))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
                     Text(
-                        text = reason.message,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(reason.descriptionRes),
+                        style = AppleTypography.footnote,
                     )
 
-                    val context = LocalContext.current
-                    TextButton(
-                        onClick = {
-                            context.copyToClipboard(
-                                label = context.stringResource(MR.strings.ext_copy_stacktrace),
-                                content = reason.stackTrace,
-                            )
-                        },
-                        contentPadding = PaddingValues(0.dp),
-                    ) {
-                        Text(text = stringResource(MR.strings.ext_copy_stacktrace))
+                    if (reason is AnimeExtension.NotLoaded.Reason.Failed) {
+                        Text(
+                            text = reason.message,
+                            style = AppleTypography.caption1,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+
+                        val context = LocalContext.current
+                        TextButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                context.copyToClipboard(
+                                    label = context.stringResource(MR.strings.ext_copy_stacktrace),
+                                    content = reason.stackTrace,
+                                )
+                            },
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
+                            Text(text = stringResource(MR.strings.ext_copy_stacktrace))
+                        }
                     }
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onClickUninstall) {
-                Text(text = stringResource(MR.strings.ext_uninstall))
-            }
-        },
-        onDismissRequest = onDismissRequest,
-    )
+            },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onClickUninstall()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.destructive),
+                    ) {
+                        Text(text = stringResource(MR.strings.ext_uninstall))
+                    }
+                    TextButton(
+                        onClick = onDismissRequest,
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_ok),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 
 /**
  * Confirms uninstalling a privately installed extension, laid out like the system package installer's prompt.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PrivateAnimeExtensionUninstallDialog(
     extension: AnimeExtension,
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    AlertDialog(
-        modifier = Modifier
-            .padding(horizontal = 32.dp)
-            .fillMaxWidth(),
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-        title = {
-            Text(text = stringResource(MR.strings.ext_confirm_uninstall))
-        },
-        text = {
-            Row(
-                modifier = Modifier.padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AnimeExtensionIcon(
-                    extension = extension,
-                    modifier = Modifier.size(40.dp),
-                )
-                Text(
-                    text = extension.name,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirm()
-                    onDismissRequest()
-                },
-            ) {
-                Text(text = stringResource(MR.strings.ext_uninstall))
-            }
-        },
-        dismissButton = {
-            OutlinedButton(
-                onClick = onDismissRequest,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ),
-            ) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-        onDismissRequest = onDismissRequest,
-    )
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        AlertDialogContent(
+            title = {
+                Text(text = stringResource(MR.strings.ext_confirm_uninstall))
+            },
+            text = {
+                Row(
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AnimeExtensionIcon(
+                        extension = extension,
+                        modifier = Modifier.size(40.dp),
+                    )
+                    Text(
+                        text = extension.name,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = AppleTypography.callout.copy(fontWeight = FontWeight.Medium),
+                    )
+                }
+            },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            haptics.confirm()
+                            onConfirm()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.destructive),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.ext_uninstall),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }

@@ -1,7 +1,12 @@
 package eu.kanade.presentation.library
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -9,13 +14,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Delete
 import tachiyomi.core.common.preference.CheckboxState
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.LabeledCheckbox
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.i18n.stringResource
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeleteLibraryEntryDialog(
     containsLocalEntry: Boolean,
@@ -23,6 +36,9 @@ fun DeleteLibraryEntryDialog(
     onConfirm: (Boolean, Boolean) -> Unit,
     isManga: Boolean,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     var list by remember {
         mutableStateOf(
             buildList<CheckboxState.State<StringResource>> {
@@ -35,47 +51,76 @@ fun DeleteLibraryEntryDialog(
             },
         )
     }
-    AlertDialog(
+
+    BasicAlertDialog(
         onDismissRequest = onDismissRequest,
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = list.any { it.isChecked },
-                onClick = {
-                    onDismissRequest()
-                    onConfirm(
-                        list[0].isChecked,
-                        list.getOrElse(1) { CheckboxState.State.None(0) }.isChecked,
-                    )
-                },
-            ) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-        title = {
-            Text(text = stringResource(MR.strings.action_remove))
-        },
-        text = {
-            Column {
-                list.forEach { state ->
-                    LabeledCheckbox(
-                        label = stringResource(state.value),
-                        checked = state.isChecked,
-                        onCheckedChange = {
-                            val index = list.indexOf(state)
-                            if (index != -1) {
-                                val mutableList = list.toMutableList()
-                                mutableList[index] = state.next() as CheckboxState.State<StringResource>
-                                list = mutableList.toList()
-                            }
-                        },
-                    )
+    ) {
+        AlertDialogContent(
+            icon = {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Delete,
+                    contentDescription = null,
+                    tint = appleColors.destructive,
+                )
+            },
+            title = {
+                Text(text = stringResource(MR.strings.action_remove))
+            },
+            text = {
+                Column {
+                    list.forEach { state ->
+                        LabeledCheckbox(
+                            label = stringResource(state.value),
+                            checked = state.isChecked,
+                            onCheckedChange = {
+                                val index = list.indexOf(state)
+                                if (index != -1) {
+                                    val mutableList = list.toMutableList()
+                                    mutableList[index] = state.next() as CheckboxState.State<StringResource>
+                                    list = mutableList.toList()
+                                }
+                            },
+                        )
+                    }
                 }
-            }
-        },
-    )
+            },
+            buttons = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = appleColors.accent,
+                        ),
+                    ) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                    TextButton(
+                        enabled = list.any { it.isChecked },
+                        onClick = {
+                            haptics.confirm()
+                            onDismissRequest()
+                            onConfirm(
+                                list[0].isChecked,
+                                list.getOrElse(1) { CheckboxState.State.None(0) }.isChecked,
+                            )
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = appleColors.destructive,
+                            disabledContentColor = appleColors.destructive.copy(alpha = 0.38f),
+                        ),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_ok),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }

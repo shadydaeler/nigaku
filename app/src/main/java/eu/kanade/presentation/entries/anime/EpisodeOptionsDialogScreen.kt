@@ -10,6 +10,7 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,11 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Input
-import androidx.compose.material.icons.automirrored.outlined.NavigateNext
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Cast
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,17 +37,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -98,6 +94,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.app.di.appGraph
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.withIOContext
@@ -110,9 +110,16 @@ import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.cancellation.CancellationException
@@ -486,17 +493,16 @@ fun EpisodeOptionsDialog(
     ) {
         Text(
             text = episodeTitle,
-            modifier = Modifier.padding(horizontal = TabbedDialogPaddings.Horizontal),
-            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 20.dp),
             maxLines = 1,
-            style = MaterialTheme.typography.titleSmall,
+            style = AppleTypography.headline,
         )
 
         Text(
             text = stringResource(AYMR.strings.choose_video_quality),
-            modifier = Modifier.padding(horizontal = TabbedDialogPaddings.Horizontal),
-            fontStyle = FontStyle.Italic,
-            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(horizontal = 20.dp),
+            style = AppleTypography.footnote,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         val onError: () -> Unit = {
@@ -509,7 +515,14 @@ fun EpisodeOptionsDialog(
         }
 
         if (resultList == null || episode == null || anime == null || currentVideo == null) {
-            LoadingScreen()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 36.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppleActivitySpinner(color = LocalAppleColors.current.accent)
+            }
         } else {
             val hosterStateList = resultList.getOrNull()
             if (!hosterStateList.isNullOrEmpty()) {
@@ -566,14 +579,23 @@ private fun VideoList(
         enter = slideInHorizontally(),
         exit = slideOutHorizontally(),
     ) {
-        Column {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             if (currentVideo.videoUrl.isNotEmpty() && !showAllQualities) {
-                ClickableRow(
-                    text = currentVideo.videoTitle,
-                    icon = null,
-                    onClick = { onShowAllQualities(true) },
-                    showDropdownArrow = true,
-                )
+                AppleGroupedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppleShapes.Medium,
+                    containerColor = LocalAppleColors.current.tertiaryGroupedBackground,
+                ) {
+                    ClickableRow(
+                        text = currentVideo.videoTitle,
+                        icon = null,
+                        onClick = { onShowAllQualities(true) },
+                        showDropdownArrow = true,
+                    )
+                }
 
                 val downloadEpisode: (Boolean) -> Unit = {
                     downloadManager.downloadEpisodes(
@@ -716,21 +738,29 @@ private fun QualityOptions(
 ) {
     val closeMenu = onDismissRequest
 
-    Column {
+    AppleGroupedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppleShapes.Medium,
+        containerColor = LocalAppleColors.current.tertiaryGroupedBackground,
+    ) {
         ClickableRow(
             text = stringResource(MR.strings.copy),
-            icon = Icons.Outlined.ContentCopy,
+            icon = MaterialSymbols.Rounded.ContentCopy,
             onClick = { onCopyClicked() },
         )
 
+        AppleInsetDivider(startIndent = 48.dp)
+
         ClickableRow(
             text = stringResource(AYMR.strings.action_start_download_internally),
-            icon = Icons.Outlined.Download,
+            icon = MaterialSymbols.Rounded.Download,
             onClick = {
                 onDownloadClicked()
                 closeMenu()
             },
         )
+
+        AppleInsetDivider(startIndent = 48.dp)
 
         ClickableRow(
             text = stringResource(AYMR.strings.action_start_download_externally),
@@ -741,6 +771,8 @@ private fun QualityOptions(
             },
         )
 
+        AppleInsetDivider(startIndent = 48.dp)
+
         ClickableRow(
             text = stringResource(AYMR.strings.action_play_externally),
             icon = Icons.AutoMirrored.Outlined.OpenInNew,
@@ -750,6 +782,8 @@ private fun QualityOptions(
             },
         )
 
+        AppleInsetDivider(startIndent = 48.dp)
+
         ClickableRow(
             text = stringResource(AYMR.strings.action_play_internally),
             icon = Icons.AutoMirrored.Outlined.Input,
@@ -757,8 +791,10 @@ private fun QualityOptions(
                 onIntPlayerClicked()
                 closeMenu()
             },
-
         )
+
+        AppleInsetDivider(startIndent = 48.dp)
+
         ClickableRow(
             text = stringResource(TLMR.strings.action_cast), // Texto para la nueva opción
             icon = Icons.Outlined.Cast, // Icono para la nueva opción
@@ -777,38 +813,51 @@ private fun ClickableRow(
     onClick: () -> Unit,
     showDropdownArrow: Boolean = false,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
     Row(
         modifier = Modifier
-            .padding(horizontal = TabbedDialogPaddings.Horizontal)
-            .clickable(role = Role.DropdownList, onClick = onClick)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .applePressable(
+                pressedScale = 0.985f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                role = Role.DropdownList,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        var textPadding = MaterialTheme.padding.medium
-
         if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurface,
+                tint = appleColors.accent,
             )
 
-            Spacer(Modifier.width(MaterialTheme.padding.small))
-
-            textPadding = MaterialTheme.padding.small
+            Spacer(Modifier.width(12.dp))
         }
         Text(
             text = text,
-            modifier = Modifier.padding(vertical = textPadding),
-            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+            style = AppleTypography.callout,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         if (showDropdownArrow) {
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.NavigateNext,
+                imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
                 contentDescription = null,
-                modifier = Modifier,
-                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
         }
     }

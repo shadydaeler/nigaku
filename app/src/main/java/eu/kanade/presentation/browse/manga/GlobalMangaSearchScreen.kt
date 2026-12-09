@@ -5,6 +5,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.GlobalSearchErrorResultItem
 import eu.kanade.presentation.browse.GlobalSearchLoadingResultItem
 import eu.kanade.presentation.browse.GlobalSearchResultItem
@@ -16,7 +17,9 @@ import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSearchViewMo
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun GlobalMangaSearchScreen(
@@ -32,6 +35,7 @@ fun GlobalMangaSearchScreen(
     onLongClickItem: (Manga) -> Unit,
 ) {
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             GlobalMangaSearchToolbar(
                 searchQuery = state.searchQuery,
@@ -70,7 +74,7 @@ internal fun GlobalSearchContent(
     fromSourceId: Long? = null,
 ) {
     LazyColumn(
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + PaddingValues(bottom = 16.dp),
     ) {
         items.forEach { (source, result) ->
             item(key = source.id) {
@@ -79,6 +83,7 @@ internal fun GlobalSearchContent(
                         "▶ ${source.name}".takeIf { source.id == fromSourceId }
                     } ?: source.name,
                     subtitle = LocaleHelper.getLocalizedDisplayName(source.lang),
+                    resultCount = (result as? MangaSearchItemResult.Success)?.result?.size,
                     onClick = { onClickSource(source) },
                     modifier = Modifier.animateItem(),
                 ) {

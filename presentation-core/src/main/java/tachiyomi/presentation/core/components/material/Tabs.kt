@@ -1,13 +1,14 @@
 package tachiyomi.presentation.core.components.material
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.offset
-import androidx.compose.ui.unit.sp
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.Pill
 
 @Composable
@@ -15,7 +16,8 @@ fun TabText(
     text: String,
     badgeCount: Int? = null,
 ) {
-    val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
+    val appleColors = LocalAppleColors.current
+    val pillAlpha = if (appleColors.isDark) 0.14f else 0.08f
 
     Layout(
         content = {
@@ -28,7 +30,7 @@ fun TabText(
                 Pill(
                     text = "$badgeCount",
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = pillAlpha),
-                    fontSize = 10.sp,
+                    style = AppleTypography.caption2.tabular(),
                 )
             }
         },

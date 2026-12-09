@@ -1,10 +1,13 @@
 package eu.kanade.presentation.entries.components
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -14,6 +17,13 @@ import androidx.compose.ui.semantics.Role
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
+import mihon.core.navigation.LocalAnimatedVisibilityScope
+import mihon.core.navigation.LocalSharedTransitionScope
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 enum class ItemCover(val ratio: Float) {
     Square(1f / 1f),
@@ -26,29 +36,61 @@ enum class ItemCover(val ratio: Float) {
         data: Any?,
         modifier: Modifier = Modifier,
         contentDescription: String = "",
-        shape: Shape = MaterialTheme.shapes.extraSmall,
+        shape: Shape = if (this == Square) AppleShapes.Small else AppleShapes.Medium,
         onClick: (() -> Unit)? = null,
+        sharedElementKey: String? = null,
     ) {
+        val haptics = currentAppleHaptics()
+        val interactionSource = remember { MutableInteractionSource() }
+        val interactiveModifier = if (onClick != null) {
+            Modifier
+                .applePressable(
+                    pressedScale = 0.96f,
+                    interactionSource = interactionSource,
+                )
+                .clickable(
+                    role = Role.Button,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = {
+                        haptics.lightImpact()
+                        onClick()
+                    },
+                )
+        } else {
+            Modifier
+        }
+
         AsyncImage(
             model = data,
             placeholder = ColorPainter(CoverPlaceholderColor),
             error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
             contentDescription = contentDescription,
             modifier = modifier
+                .appleSharedCover(sharedElementKey)
                 .aspectRatio(ratio)
                 .clip(shape)
-                .then(
-                    if (onClick != null) {
-                        Modifier.clickable(
-                            role = Role.Button,
-                            onClick = onClick,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ),
+                .then(interactiveModifier),
             contentScale = ContentScale.Crop,
         )
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+fun Modifier.appleSharedCover(key: String?): Modifier = composed {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val sharedTransitionScope = LocalSharedTransitionScope.current
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    if (reduceMotion || key == null || sharedTransitionScope == null || animatedVisibilityScope == null) {
+        this
+    } else {
+        with(sharedTransitionScope) {
+            this@composed.sharedElement(
+                rememberSharedContentState(key = key),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ -> appleSpring(response = 0.38f, damping = 0.85f) },
+            )
+        }
     }
 }
 

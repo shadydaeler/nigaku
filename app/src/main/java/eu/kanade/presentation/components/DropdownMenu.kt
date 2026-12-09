@@ -1,6 +1,9 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.sizeIn
@@ -8,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,12 +26,18 @@ import mihon.icons.materialsymbols.automirroredrounded.ArrowRight
 import mihon.icons.materialsymbols.rounded.RadioButtonChecked
 import mihon.icons.materialsymbols.rounded.RadioButtonUnchecked
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 import androidx.compose.material3.DropdownMenu as ComposeDropdownMenu
 
 /**
- * DropdownMenu but overlaps anchor and has width constraints to better
- * match non-Compose implementation.
+ * AppleContextMenu-styled DropdownMenu that overlaps anchor and has width constraints
+ * to better match non-Compose implementation.
  */
 @Composable
 fun DropdownMenu(
@@ -39,6 +49,27 @@ fun DropdownMenu(
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val isDark = isSystemInDarkTheme()
+
+    val baseContainer = if (appleColors.isDark == isDark) {
+        appleColors.secondaryGroupedBackground
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+    val containerAlpha = when {
+        accessibility.increaseContrast -> 0.99f
+        accessibility.reduceTransparency -> 0.98f
+        else -> 0.94f
+    }
+    val borderStroke = BorderStroke(
+        width = if (accessibility.increaseContrast) 1.dp else 0.5.dp,
+        color = appleColors.separator.copy(
+            alpha = if (accessibility.increaseContrast) 0.85f else 0.45f,
+        ),
+    )
+
     ComposeDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -46,6 +77,11 @@ fun DropdownMenu(
         offset = offset,
         scrollState = scrollState,
         properties = properties,
+        shape = AppleShapes.Medium,
+        containerColor = baseContainer.copy(alpha = containerAlpha),
+        tonalElevation = 0.dp,
+        shadowElevation = 10.dp,
+        border = borderStroke,
         content = content,
     )
 }
@@ -57,24 +93,45 @@ fun RadioMenuItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val checkedTint = if (appleColors.isDark == isSystemInDarkTheme()) {
+        appleColors.accent
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+
     DropdownMenuItem(
-        text = text,
-        onClick = onClick,
+        text = {
+            ProvideTextStyle(value = AppleTypography.callout) {
+                text()
+            }
+        },
+        onClick = {
+            haptics.segmentTick()
+            onClick()
+        },
         trailingIcon = {
             if (isChecked) {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.RadioButtonChecked,
                     contentDescription = stringResource(MR.strings.selected),
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = checkedTint,
                 )
             } else {
                 Icon(
                     imageVector = MaterialSymbols.Rounded.RadioButtonUnchecked,
                     contentDescription = stringResource(MR.strings.not_selected),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 )
             }
         },
-        modifier = modifier,
+        interactionSource = interactionSource,
+        modifier = modifier.applePressable(
+            pressedScale = 0.97f,
+            interactionSource = interactionSource,
+        ),
     )
 }
 
@@ -86,17 +143,32 @@ fun NestedMenuItem(
 ) {
     var nestedExpanded by remember { mutableStateOf(false) }
     val closeMenu = { nestedExpanded = false }
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
 
     Box {
         DropdownMenuItem(
-            text = text,
-            onClick = { nestedExpanded = true },
+            text = {
+                ProvideTextStyle(value = AppleTypography.callout) {
+                    text()
+                }
+            },
+            onClick = {
+                haptics.lightImpact()
+                nestedExpanded = true
+            },
             trailingIcon = {
                 Icon(
                     imageVector = MaterialSymbols.AutoMirroredRounded.ArrowRight,
                     contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
+            interactionSource = interactionSource,
+            modifier = Modifier.applePressable(
+                pressedScale = 0.97f,
+                interactionSource = interactionSource,
+            ),
         )
 
         DropdownMenu(

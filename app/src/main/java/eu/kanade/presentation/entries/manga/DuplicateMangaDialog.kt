@@ -1,33 +1,29 @@
 package eu.kanade.presentation.entries.manga
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AdaptiveSheet
-import eu.kanade.presentation.components.TabbedDialogPaddings
-import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -38,7 +34,12 @@ fun DuplicateMangaDialog(
     onMigrate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val minHeight = LocalPreferenceMinHeight.current
+    val appleColors = LocalAppleColors.current
+    val cardColor = if (appleColors.isDark) {
+        appleColors.tertiaryGroupedBackground
+    } else {
+        appleColors.groupedBackground
+    }
 
     AdaptiveSheet(
         modifier = modifier,
@@ -46,81 +47,81 @@ fun DuplicateMangaDialog(
     ) {
         Column(
             modifier = Modifier
-                .padding(
-                    vertical = TabbedDialogPaddings.Vertical,
-                    horizontal = TabbedDialogPaddings.Horizontal,
-                )
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .fillMaxWidth(),
         ) {
             Text(
-                modifier = Modifier.padding(TitlePadding),
+                modifier = Modifier.padding(horizontal = 4.dp),
                 text = stringResource(MR.strings.are_you_sure),
-                style = MaterialTheme.typography.headlineMedium,
+                style = AppleTypography.title2,
             )
+
+            Spacer(Modifier.height(6.dp))
 
             Text(
+                modifier = Modifier.padding(horizontal = 4.dp),
                 text = stringResource(MR.strings.confirm_add_duplicate_manga),
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.subheadline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Spacer(Modifier.height(PaddingSize))
+            Spacer(Modifier.height(16.dp))
 
-            TextPreferenceWidget(
-                title = stringResource(MR.strings.action_show_manga),
-                icon = Icons.Outlined.Book,
-                onPreferenceClick = {
-                    onDismissRequest()
-                    onOpenManga()
-                },
-            )
-
-            HorizontalDivider()
-
-            TextPreferenceWidget(
-                title = stringResource(MR.strings.action_migrate_duplicate),
-                icon = Icons.Outlined.SwapVert,
-                onPreferenceClick = {
-                    onDismissRequest()
-                    onMigrate()
-                },
-            )
-
-            HorizontalDivider()
-
-            TextPreferenceWidget(
-                title = stringResource(MR.strings.action_add_anyway),
-                icon = Icons.Outlined.Add,
-                onPreferenceClick = {
-                    onDismissRequest()
-                    onConfirm()
-                },
-            )
-
-            Row(
-                modifier = Modifier
-                    .sizeIn(minHeight = minHeight)
-                    .clickable { onDismissRequest.invoke() }
-                    .padding(ButtonPadding)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+            AppleGroupedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppleShapes.Medium,
+                containerColor = cardColor,
             ) {
-                OutlinedButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        modifier = Modifier
-                            .padding(vertical = 8.dp),
-                        text = stringResource(MR.strings.action_cancel),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = 16.sp,
-                    )
-                }
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.action_show_manga),
+                    icon = Icons.Outlined.Book,
+                    iconContainerColor = appleColors.accent,
+                    onPreferenceClick = {
+                        onDismissRequest()
+                        onOpenManga()
+                    },
+                )
+
+                AppleInsetDivider(startIndent = 56.dp)
+
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.action_migrate_duplicate),
+                    icon = Icons.Outlined.SwapVert,
+                    iconContainerColor = appleColors.accent,
+                    onPreferenceClick = {
+                        onDismissRequest()
+                        onMigrate()
+                    },
+                )
+
+                AppleInsetDivider(startIndent = 56.dp)
+
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.action_add_anyway),
+                    icon = Icons.Outlined.Add,
+                    iconContainerColor = appleColors.accent,
+                    onPreferenceClick = {
+                        onDismissRequest()
+                        onConfirm()
+                    },
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            ApplePillButton(
+                onClick = onDismissRequest,
+                containerColor = cardColor,
+                contentColor = appleColors.accent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(MR.strings.action_cancel),
+                    style = AppleTypography.headline.copy(fontWeight = FontWeight.SemiBold),
+                )
             }
         }
     }
 }
-
-private val PaddingSize = 16.dp
-
-private val ButtonPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
-private val TitlePadding = PaddingValues(bottom = 16.dp, top = 8.dp)

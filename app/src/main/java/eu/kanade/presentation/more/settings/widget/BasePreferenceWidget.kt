@@ -8,13 +8,17 @@ import androidx.compose.animation.core.repeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +38,11 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import kotlinx.coroutines.delay
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -45,23 +54,48 @@ internal fun BasePreferenceWidget(
     onClick: (() -> Unit)? = null,
     widget: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
+    showDisclosure: Boolean = onClick != null && widget == null,
+    hapticOnClick: Boolean = true,
 ) {
     val contentAlpha = if (enabled) 1f else DisabledAlpha
     val highlighted = LocalPreferenceHighlighted.current
     val minHeight = LocalPreferenceMinHeight.current
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressedOverlayColor = if (isPressed && enabled && onClick != null) {
+        appleColors.separator.copy(alpha = 0.18f)
+    } else {
+        Color.Transparent
+    }
+
     Row(
         modifier = modifier
             .highlightBackground(highlighted)
+            .background(pressedOverlayColor)
             .sizeIn(minHeight = minHeight)
-            .clickable(enabled = enabled && onClick != null, onClick = { onClick?.invoke() })
+            .clickable(
+                enabled = enabled && onClick != null,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    if (hapticOnClick) {
+                        haptics.lightImpact()
+                    }
+                    onClick?.invoke()
+                },
+            )
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Box(
                 modifier = Modifier
-                    .padding(start = PrefsHorizontalPadding, end = 8.dp)
+                    .padding(start = PrefsHorizontalPadding)
+                    .sizeIn(minWidth = 28.dp, minHeight = 28.dp)
                     .alpha(contentAlpha),
+                contentAlignment = Alignment.Center,
                 content = { icon() },
             )
         }
@@ -73,12 +107,15 @@ internal fun BasePreferenceWidget(
         ) {
             if (!title.isNullOrBlank()) {
                 Text(
-                    modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
+                    modifier = Modifier.padding(
+                        start = if (icon != null) 12.dp else PrefsHorizontalPadding,
+                        end = PrefsHorizontalPadding,
+                    ),
                     text = title,
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 2,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontSize = TitleFontSize,
+                    style = AppleTypography.body,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             subcomponent?.invoke(this)
@@ -88,11 +125,22 @@ internal fun BasePreferenceWidget(
                 modifier = Modifier.padding(end = PrefsHorizontalPadding),
                 content = { widget() },
             )
+        } else if (showDisclosure) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .size(20.dp)
+                    .alpha(contentAlpha),
+            )
         }
     }
 }
 
 internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier = composed {
+    val appleColors = LocalAppleColors.current
     var highlightFlag by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (highlighted) {
@@ -103,7 +151,7 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier = comp
     }
     val highlight by animateColorAsState(
         targetValue = if (highlightFlag) {
-            MaterialTheme.colorScheme.surfaceTint.copy(alpha = .12f)
+            appleColors.accent.copy(alpha = 0.14f)
         } else {
             Color.Transparent
         },
@@ -127,6 +175,6 @@ internal fun Modifier.highlightBackground(highlighted: Boolean): Modifier = comp
 
 internal val TrailingWidgetBuffer = 16.dp
 internal val PrefsHorizontalPadding = 16.dp
-internal val PrefsVerticalPadding = 16.dp
-internal val TitleFontSize = 16.sp
+internal val PrefsVerticalPadding = 12.dp
+internal val TitleFontSize = 17.sp
 internal val DisabledAlpha = 0.38f

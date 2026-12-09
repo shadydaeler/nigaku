@@ -20,8 +20,10 @@ package eu.kanade.presentation.player.components
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,9 +36,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,7 +49,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 
 @SuppressLint("UnrememberedMutableState")
@@ -56,12 +67,19 @@ fun ExpandableCard(
     onExpand: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     colors: CardColors = CardDefaults.cardColors(),
-    shape: Shape = CardDefaults.shape,
+    shape: Shape = AppleShapes.Large,
     border: BorderStroke? = null,
     elevation: CardElevation = CardDefaults.cardElevation(),
     content: @Composable () -> Unit,
 ) {
-    val rotationState by animateFloatAsState(if (isExpanded) 0f else 180f, label = "card_rotation")
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val rotationState by animateFloatAsState(
+        targetValue = if (isExpanded) 0f else 180f,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.28f, damping = 0.88f),
+        label = "card_rotation",
+    )
     Card(
         modifier = modifier.animateContentSize(),
         colors = colors,
@@ -71,15 +89,32 @@ fun ExpandableCard(
     ) {
         Row(
             modifier = Modifier
-                .clickable(onClick = { onExpand(!isExpanded) })
+                .applePressable(
+                    pressedScale = 0.98f,
+                    interactionSource = interactionSource,
+                )
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = {
+                        haptics.segmentTick()
+                        onExpand(!isExpanded)
+                    },
+                )
                 .padding(start = MaterialTheme.padding.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            title(isExpanded)
+            CompositionLocalProvider(LocalTextStyle provides AppleTypography.headline) {
+                title(isExpanded)
+            }
             Spacer(Modifier.weight(1f))
             IconButton(
                 modifier = Modifier.rotate(rotationState),
-                onClick = { onExpand(!isExpanded) },
+                onClick = {
+                    haptics.segmentTick()
+                    onExpand(!isExpanded)
+                },
             ) {
                 Icon(Icons.Default.ArrowDropDown, null)
             }

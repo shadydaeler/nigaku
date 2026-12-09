@@ -15,10 +15,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.screen.player.editor.FileCreationResult
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -47,13 +52,19 @@ fun FileCreateDialog(
     }
 
     val focusRequester = remember { FocusRequester() }
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
+        containerColor = appleColors.secondaryGroupedBackground,
+        tonalElevation = 0.dp,
         confirmButton = {
             TextButton(
                 enabled = result is FileCreationResult.Success,
                 onClick = {
+                    haptics.confirm()
                     onConfirm(fileName.text)
                     onDismissRequest()
                 },
@@ -77,6 +88,7 @@ fun FileCreateDialog(
                         AYMR.strings.editor_edit_file
                     },
                 ),
+                style = AppleTypography.headline,
             )
         },
         text = {
@@ -84,6 +96,7 @@ fun FileCreateDialog(
                 modifier = Modifier.focusRequester(focusRequester),
                 value = fileName,
                 onValueChange = { fileName = it },
+                shape = AppleShapes.Small,
                 label = { Text(text = stringResource(AYMR.strings.editor_filename)) },
                 supportingText = {
                     when (result) {
@@ -113,14 +126,24 @@ fun FileDeleteDialog(
     onDismissRequest: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
+        containerColor = appleColors.secondaryGroupedBackground,
+        tonalElevation = 0.dp,
         confirmButton = {
             TextButton(onClick = {
+                haptics.reject()
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(
+                    text = stringResource(MR.strings.action_ok),
+                    color = appleColors.destructive,
+                )
             }
         },
         dismissButton = {
@@ -129,10 +152,16 @@ fun FileDeleteDialog(
             }
         },
         title = {
-            Text(text = stringResource(AYMR.strings.editor_delete_file))
+            Text(
+                text = stringResource(AYMR.strings.editor_delete_file),
+                style = AppleTypography.headline,
+            )
         },
         text = {
-            Text(text = stringResource(AYMR.strings.editor_delete_file_confirmation, name))
+            Text(
+                text = stringResource(AYMR.strings.editor_delete_file_confirmation, name),
+                style = AppleTypography.body,
+            )
         },
     )
 }
@@ -142,14 +171,24 @@ fun UnsavedChangesDialog(
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
+        containerColor = appleColors.secondaryGroupedBackground,
+        tonalElevation = 0.dp,
         confirmButton = {
             TextButton(onClick = {
+                haptics.reject()
                 onConfirm()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(
+                    text = stringResource(MR.strings.action_ok),
+                    color = appleColors.destructive,
+                )
             }
         },
         dismissButton = {
@@ -158,10 +197,16 @@ fun UnsavedChangesDialog(
             }
         },
         title = {
-            Text(text = stringResource(MR.strings.label_warning))
+            Text(
+                text = stringResource(MR.strings.label_warning),
+                style = AppleTypography.headline,
+            )
         },
         text = {
-            Text(text = stringResource(AYMR.strings.editor_unsaved_progress))
+            Text(
+                text = stringResource(AYMR.strings.editor_unsaved_progress),
+                style = AppleTypography.body,
+            )
         },
     )
 }

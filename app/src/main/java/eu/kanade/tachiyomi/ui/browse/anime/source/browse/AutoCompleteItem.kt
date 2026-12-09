@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -38,6 +36,9 @@ import androidx.compose.ui.util.fastForEach
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Close
+import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 
@@ -89,6 +90,7 @@ fun AutoCompleteItem(
             state.forEach {
                 InputChip(
                     selected = false,
+                    shape = AppleShapes.Capsule,
                     onClick = {
                         onChange(state - it)
                     },
@@ -101,7 +103,7 @@ fun AutoCompleteItem(
                         )
                     },
                     trailingIcon = {
-                        Icon(Icons.Default.Close, contentDescription = it)
+                        Icon(MaterialSymbols.Rounded.Close, contentDescription = it)
                     },
                     colors = InputChipDefaults.inputChipColors(
                         containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),

@@ -15,6 +15,7 @@ import eu.kanade.presentation.components.SuggestionChip
 import eu.kanade.presentation.components.SuggestionChipDefaults
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.domain.source.anime.model.EXHSavedSearch
+import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 
 @Composable
@@ -39,11 +40,12 @@ fun SavedSearchItem(
             // KMK -->
             text = onSavedSearchPressDesc,
             // KMK <--
-            style = MaterialTheme.typography.bodySmall,
+            style = AppleTypography.footnote,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         FlowRow(
             modifier = Modifier.padding(end = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             savedSearches.forEach {
                 SuggestionChip(

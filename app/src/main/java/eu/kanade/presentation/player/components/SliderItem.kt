@@ -33,12 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
@@ -52,7 +53,7 @@ fun SliderItem(
     min: Int = 0,
     icon: @Composable () -> Unit = {},
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = currentAppleHaptics()
 
     Row(
         modifier = modifier
@@ -68,9 +69,13 @@ fun SliderItem(
         Column(modifier = Modifier.weight(0.5f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.subheadline,
             )
-            Text(valueText)
+            Text(
+                text = valueText,
+                style = AppleTypography.caption1.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Slider(
@@ -79,7 +84,7 @@ fun SliderItem(
                 val newValue = it.toInt()
                 if (newValue != value) {
                     onChange(newValue)
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptics.segmentTick()
                 }
             },
             modifier = Modifier.weight(1.5f),
@@ -101,7 +106,7 @@ fun SliderItem(
     min: Float = 0f,
     icon: @Composable () -> Unit = {},
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = currentAppleHaptics()
 
     Row(
         modifier = modifier
@@ -117,9 +122,13 @@ fun SliderItem(
         Column(modifier = Modifier.weight(0.5f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.subheadline,
             )
-            Text(valueText)
+            Text(
+                text = valueText,
+                style = AppleTypography.caption1.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Slider(
@@ -128,7 +137,7 @@ fun SliderItem(
                 val newValue = it
                 if (newValue != value) {
                     onChange(newValue)
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptics.segmentTick()
                 }
             },
             modifier = Modifier.weight(1.5f),
@@ -149,7 +158,7 @@ fun VerticalSliderItem(
     min: Int = 0,
     icon: @Composable () -> Unit = {},
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = currentAppleHaptics()
 
     Column(
         modifier = modifier
@@ -167,7 +176,7 @@ fun VerticalSliderItem(
             min = min,
             max = max,
             onValueChange = {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.segmentTick()
                 onChange(it)
             },
             modifier = Modifier.weight(1f),
@@ -175,9 +184,13 @@ fun VerticalSliderItem(
         Column {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.subheadline,
             )
-            Text(valueText)
+            Text(
+                text = valueText,
+                style = AppleTypography.caption1.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

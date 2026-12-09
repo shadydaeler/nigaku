@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.manga.migration.search
 
 import androidx.compose.material3.Icon
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -34,6 +33,9 @@ import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -62,8 +64,10 @@ fun MangaSourceSearchScreen(
     }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptics = currentAppleHaptics()
 
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             SearchToolbar(
                 searchQuery = state.toolbarQuery ?: "",
@@ -74,10 +78,13 @@ fun MangaSourceSearchScreen(
             )
         },
         floatingActionButton = {
-            SmallExtendedFloatingActionButton(
+            ExtendedFloatingActionButton(
                 text = { Text(text = stringResource(MR.strings.action_filter)) },
                 icon = { Icon(MaterialSymbols.Rounded.FilterList, contentDescription = null) },
-                onClick = viewModel::openFilterSheet,
+                onClick = {
+                    haptics.lightImpact()
+                    viewModel.openFilterSheet()
+                },
                 modifier = Modifier.animateFloatingActionButton(
                     visible = state.filters.isNotEmpty(),
                     alignment = Alignment.BottomEnd,

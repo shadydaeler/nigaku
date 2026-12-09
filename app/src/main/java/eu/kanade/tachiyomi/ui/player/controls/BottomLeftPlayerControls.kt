@@ -18,11 +18,14 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.ScreenRotation
@@ -34,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
 import eu.kanade.tachiyomi.ui.player.Sheets
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
@@ -41,6 +45,11 @@ import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
 import eu.kanade.tachiyomi.ui.player.controls.components.PlaybackSpeedDropdown
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -55,40 +64,65 @@ fun BottomLeftPlayerControls(
 ) {
     val context = LocalContext.current
     val playerPreferences = remember { context.appGraph.playerPreferences }
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        ControlsButton(
-            Icons.Default.LockOpen,
-            onClick = onLockControls,
-        )
-        ControlsButton(
-            icon = Icons.Default.ScreenRotation,
-            onClick = onCycleRotation,
-        )
-        var speedMenuExpanded by remember { mutableStateOf(false) }
-        Box {
+        Row(
+            modifier = Modifier
+                .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f)
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             ControlsButton(
-                text = stringResource(AYMR.strings.player_speed, playbackSpeed),
-                onClick = { speedMenuExpanded = true },
-                onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                icon = Icons.Default.LockOpen,
+                onClick = onLockControls,
+                horizontalSpacing = 10.dp,
             )
-            PlaybackSpeedDropdown(
-                expanded = speedMenuExpanded,
-                speed = playbackSpeed,
-                onSpeedChange = {
-                    onPlaybackSpeedChange(it)
-                    playerPreferences.playerSpeed().set(it)
-                },
-                onDismissRequest = { speedMenuExpanded = false },
+            ControlsButton(
+                icon = Icons.Default.ScreenRotation,
+                onClick = onCycleRotation,
+                horizontalSpacing = 10.dp,
             )
+            var speedMenuExpanded by remember { mutableStateOf(false) }
+            Box {
+                ControlsButton(
+                    text = stringResource(AYMR.strings.player_speed, playbackSpeed),
+                    onClick = { speedMenuExpanded = true },
+                    onLongClick = { onOpenSheet(Sheets.PlaybackSpeed) },
+                )
+                PlaybackSpeedDropdown(
+                    expanded = speedMenuExpanded,
+                    speed = playbackSpeed,
+                    onSpeedChange = {
+                        onPlaybackSpeedChange(it)
+                        playerPreferences.playerSpeed().set(it)
+                    },
+                    onDismissRequest = { speedMenuExpanded = false },
+                )
+            }
         }
         AnimatedVisibility(
             currentChapter != null && playerPreferences.showCurrentChapter().get(),
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(
+                if (reduceMotion) {
+                    tween(AppleMotion.ReducedMotionFadeDurationMs)
+                } else {
+                    appleSpring(0.32f, 0.90f)
+                },
+            ),
+            exit = fadeOut(
+                if (reduceMotion) {
+                    tween(AppleMotion.ReducedMotionFadeDurationMs)
+                } else {
+                    appleSpring(0.32f, 0.90f)
+                },
+            ),
         ) {
             CurrentChapter(
                 chapter = currentChapter!!,
