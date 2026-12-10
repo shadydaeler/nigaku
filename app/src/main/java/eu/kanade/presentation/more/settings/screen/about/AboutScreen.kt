@@ -200,7 +200,7 @@ fun AboutScreen() {
                     LinkIcon(
                         label = "GitHub",
                         icon = SimpleIcons.Github,
-                        url = "https://github.com/Animetailapp/Animetail",
+                        url = "https://github.com/shadydaeler/nigaku",
                     )
                 }
             }

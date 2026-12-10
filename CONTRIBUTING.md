@@ -1,8 +1,8 @@
-Looking to report an issue/bug or make a feature request? Please refer to the [README file](https://github.com/dark25/animetail2#issues-feature-requests-and-contributing).
+Looking to report an issue/bug or make a feature request? Please refer to the [README file](https://github.com/shadydaeler/nigaku#issues-feature-requests-and-contributing).
 
 ---
 
-Thanks for your interest in contributing to Animetail!
+Thanks for your interest in contributing to Nigaku!
 
 
 # Code contributions
@@ -13,7 +13,7 @@ Pull requests are welcome!
 
 AI coding agents working in this repository should start with [`AGENTS.md`](./AGENTS.md) and follow the [AI-assisted contribution workflow](./docs/AI_WORKFLOW.md). UI work should also follow the [Nigaku design direction](./docs/APPLE_DESIGN_PRINCIPLES.md); the Apple design migration plan is a proposal to validate against current code, not a description of already implemented behavior.
 
-If you're interested in taking on [an open issue](https://github.com/dark25/animetail2/issues), please comment on it so others are aware.
+If you're interested in taking on [an open issue](https://github.com/shadydaeler/nigaku/issues), please comment on it so others are aware.
 You do not need to ask for permission nor an assignment.
 
 ## Prerequisites
@@ -39,7 +39,7 @@ Translations are done externally via Weblate. See [our website](https://aniyomi.
 
 # Forks
 
-Forks are allowed so long as they abide by [the project's LICENSE](https://github.com/Dark25/animetail2/blob/master/LICENSE).
+Forks are allowed so long as they abide by [the project's LICENSE](https://github.com/shadydaeler/nigaku/blob/master/LICENSE).
 
 When creating a fork, remember to:
 
@@ -47,9 +47,9 @@ When creating a fork, remember to:
     - Change the app name
     - Change the app icon
 
-    - Change or disable the [app update checker](https://github.com/Dark25/animetail2/blob/master/app/src/master/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt)
+    - Change or disable the [app update checker](https://github.com/shadydaeler/nigaku/blob/master/app/src/main/java/eu/kanade/tachiyomi/data/updater/AppUpdateChecker.kt)
 - To avoid installation conflicts:
-    - Change the `applicationId` in [`build.gradle.kts`](https://github.com/Dark25/animetail2/blob/master/app/build.gradle.kts)
+    - Change the `applicationId` in [`build.gradle.kts`](https://github.com/shadydaeler/nigaku/blob/master/app/build.gradle.kts)
 - To avoid having your data polluting the main app's analytics and crash report services:
-    - If you want to use Firebase analytics, replace [`google-services.json`](https://github.com/Dark25/animetail2/blob/master/app/src/standard/google-services.json) with your own
-    - If you want to use ACRA crash reporting, replace the `ACRA_URI` endpoint in [`build.gradle.kts`](https://github.com/Dark25/animetail2/blob/master/app/build.gradle.kts) with your own
+    - If you want to use Firebase analytics, replace [`google-services.json`](https://github.com/shadydaeler/nigaku/blob/master/app/google-services.json) with your own
+    - If you want to use ACRA crash reporting, replace the `ACRA_URI` endpoint in [`build.gradle.kts`](https://github.com/shadydaeler/nigaku/blob/master/app/build.gradle.kts) with your own

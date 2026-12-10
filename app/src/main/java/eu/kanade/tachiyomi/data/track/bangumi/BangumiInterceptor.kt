@@ -37,7 +37,7 @@ class BangumiInterceptor(
         return originalRequest.newBuilder()
             .header(
                 "User-Agent",
-                "Animetailapp/Animetail/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/Animetailapp/Animetail)",
+                "shadydaeler/nigaku/v${BuildConfig.VERSION_NAME} (Android) (https://github.com/shadydaeler/nigaku)",
             )
             .addHeader("Authorization", "Bearer ${currAuth.accessToken}")
             .build()
