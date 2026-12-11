@@ -11,8 +11,6 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -119,7 +117,6 @@ import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.DownloadQueueRoute
-import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.Navigator
@@ -128,7 +125,6 @@ import mihon.core.navigation.rememberNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
 import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
-import mihon.icons.materialsymbols.rounded.Search
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -320,32 +316,6 @@ fun HomeScreen() {
     val hazeState = rememberAppleHazeState()
     var sidebarExpanded by rememberSaveable { mutableStateOf(true) }
 
-    val currentTab = tabNavigator.current
-    val showSearchOrb = when (currentTab) {
-        TopLevelRoute.Home,
-        TopLevelRoute.AnimeLibrary,
-        TopLevelRoute.MangaLibrary,
-        TopLevelRoute.History,
-        TopLevelRoute.Browse,
-        -> true
-
-        else -> false
-    }
-    val onSearchOrbClick = {
-        when (currentTab) {
-            TopLevelRoute.AnimeLibrary -> resultEventBus.sendResult(AnimeLibrarySearchEvent(""))
-
-            TopLevelRoute.MangaLibrary -> resultEventBus.sendResult(MangaLibrarySearchEvent(""))
-
-            TopLevelRoute.Home,
-            TopLevelRoute.Browse,
-            TopLevelRoute.History,
-            -> navigator.push(GlobalAnimeSearchRoute())
-
-            else -> Unit
-        }
-    }
-
     CompositionLocalProvider(LocalAppleHazeState provides hazeState) {
         Row(modifier = Modifier.fillMaxSize()) {
             if (tabletUi) {
@@ -407,8 +377,6 @@ fun HomeScreen() {
                                     tabs = enabledTabs,
                                     tabNavigator = tabNavigator,
                                     alwaysShowLabel = alwaysShowLabel,
-                                    showSearchOrb = showSearchOrb,
-                                    onSearchClick = onSearchOrbClick,
                                 )
                             }
                         }
@@ -514,8 +482,6 @@ private fun FloatingGlassTabBar(
     tabs: List<TopLevelRoute>,
     tabNavigator: Navigator,
     alwaysShowLabel: Boolean,
-    showSearchOrb: Boolean,
-    onSearchClick: () -> Unit,
 ) {
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val density = LocalDensity.current
@@ -587,31 +553,6 @@ private fun FloatingGlassTabBar(
                         )
                     }
                 }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = showSearchOrb,
-            enter = if (reduceMotion) {
-                fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
-            } else {
-                scaleIn(appleSpring(0.28f, 0.85f)) + fadeIn()
-            },
-            exit = if (reduceMotion) {
-                fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
-            } else {
-                scaleOut(appleSpring(0.25f, 1.0f)) + fadeOut()
-            },
-        ) {
-            AppleGlassIconButton(
-                onClick = onSearchClick,
-                size = 48.dp,
-            ) {
-                Icon(
-                    imageVector = MaterialSymbols.Rounded.Search,
-                    contentDescription = stringResource(MR.strings.action_search),
-                    modifier = Modifier.size(22.dp),
-                )
             }
         }
     }
