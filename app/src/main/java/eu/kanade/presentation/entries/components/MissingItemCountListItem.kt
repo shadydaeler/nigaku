@@ -11,33 +11,45 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
-import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 fun MissingItemCountListItem(
     count: Int,
     modifier: Modifier = Modifier,
 ) {
+    val appleColors = LocalAppleColors.current
     Row(
         modifier = modifier
             .padding(
-                horizontal = MaterialTheme.padding.medium,
+                horizontal = 20.dp,
                 vertical = MaterialTheme.padding.small,
-            )
-            .secondaryItemAlpha(),
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
     ) {
-        HorizontalDivider(modifier = Modifier.weight(1f))
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            thickness = 0.5.dp,
+            color = appleColors.separator,
+        )
         Text(
             text = pluralStringResource(AYMR.plurals.missing_items, count = count, count),
-            style = MaterialTheme.typography.labelMedium,
+            style = AppleTypography.caption1.tabular(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
         )
-        HorizontalDivider(modifier = Modifier.weight(1f))
+        HorizontalDivider(
+            modifier = Modifier.weight(1f),
+            thickness = 0.5.dp,
+            color = appleColors.separator,
+        )
     }
 }
 

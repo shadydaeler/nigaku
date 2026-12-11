@@ -1,20 +1,25 @@
 package eu.kanade.presentation.browse
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -28,7 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
@@ -46,7 +53,13 @@ import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.domain.source.anime.model.SavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
@@ -80,62 +93,88 @@ fun FeedScreen(
     // KMK <--
     onRefresh: () -> Unit,
     getAnimeState: @Composable (Anime) -> State<Anime>,
+    onClickGlobalSearch: (() -> Unit)? = null,
 ) {
-    when {
-        state.isLoading -> LoadingScreen()
+    val appleColors = LocalAppleColors.current
+    val extraBottomPadding = rememberBrowseTabBottomPadding()
 
-        state.isEmpty -> EmptyScreen(
-            stringRes = TLMR.strings.feed_tab_empty,
-            modifier = Modifier.padding(contentPadding),
-        )
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(appleColors.groupedBackground),
+    ) {
+        when {
+            state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
 
-        else -> {
-            var refreshing by remember { mutableStateOf(false) }
-            LaunchedEffect(refreshing) {
-                if (refreshing) {
-                    delay(1.seconds)
-                    refreshing = false
+            state.isEmpty -> EmptyScreen(
+                stringRes = TLMR.strings.feed_tab_empty,
+                modifier = Modifier.padding(contentPadding),
+            )
+
+            else -> {
+                var refreshing by remember { mutableStateOf(false) }
+                LaunchedEffect(refreshing) {
+                    if (refreshing) {
+                        delay(1.seconds)
+                        refreshing = false
+                    }
                 }
-            }
-            PullRefresh(
-                refreshing = refreshing && state.isLoadingItems,
-                onRefresh = {
-                    refreshing = true
-                    onRefresh()
-                },
-                enabled = !state.isLoadingItems,
-            ) {
-                ScrollbarLazyColumn(
-                    contentPadding = contentPadding + topSmallPaddingValues,
-                    modifier = Modifier.fillMaxSize(),
+                PullRefresh(
+                    refreshing = refreshing && state.isLoadingItems,
+                    onRefresh = {
+                        refreshing = true
+                        onRefresh()
+                    },
+                    enabled = !state.isLoadingItems,
+                    indicatorPadding = contentPadding,
                 ) {
-                    // KMK -->
-                    val feeds = state.items.orEmpty()
-                    itemsIndexed(
-                        items = feeds,
-                        key = { _, it -> "feed-${it.feed.id}" },
-                    ) { index, item ->
-                        // KMK <--
-                        GlobalSearchResultItem(
-                            title = item.title,
-                            subtitle = item.subtitle,
-                            onClick = {
-                                if (item.savedSearch != null && item.source != null) {
-                                    onClickSavedSearch(item.savedSearch, item.source)
-                                } else if (item.source != null) {
-                                    onClickSource(item.source)
-                                }
-                            },
-                            modifier = Modifier.animateItem(),
-                        ) {
-                            FeedItem(
-                                item = item,
-                                getMangaState = { getAnimeState(it) },
-                                onClickManga = onClickManga,
-                                // KMK -->
-                                onLongClickManga = onLongClickManga,
-                                // KMK <--
-                            )
+                    ScrollbarLazyColumn(
+                        contentPadding = contentPadding +
+                            topSmallPaddingValues +
+                            PaddingValues(bottom = extraBottomPadding),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        if (onClickGlobalSearch != null) {
+                            item(key = "feed-spotlight-search") {
+                                BrowseSpotlightSearchPill(
+                                    placeholder = stringResource(MR.strings.action_global_search),
+                                    onClick = onClickGlobalSearch,
+                                )
+                            }
+                        }
+
+                        // KMK -->
+                        val feeds = state.items.orEmpty()
+                        itemsIndexed(
+                            items = feeds,
+                            key = { _, it -> "feed-${it.feed.id}" },
+                        ) { index, item ->
+                            // KMK <--
+                            GlobalSearchResultItem(
+                                title = item.title,
+                                subtitle = item.subtitle,
+                                resultCount = item.results?.size,
+                                onClick = {
+                                    if (item.savedSearch != null && item.source != null) {
+                                        onClickSavedSearch(item.savedSearch, item.source)
+                                    } else if (item.source != null) {
+                                        onClickSource(item.source)
+                                    }
+                                },
+                                onLongClick = {
+                                    onLongClickFeed(item, index > 0, index < feeds.lastIndex)
+                                },
+                                modifier = Modifier.animateItem(),
+                            ) {
+                                FeedItem(
+                                    item = item,
+                                    getMangaState = { getAnimeState(it) },
+                                    onClickManga = onClickManga,
+                                    // KMK -->
+                                    onLongClickManga = onLongClickManga,
+                                    // KMK <--
+                                )
+                            }
                         }
                     }
                 }
@@ -175,12 +214,15 @@ fun FeedItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedAddDialog(
     sources: ImmutableList<AnimeCatalogueSource>,
     onDismiss: () -> Unit,
     onClickAdd: (AnimeCatalogueSource?) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     // KMK -->
     var query by remember { mutableStateOf("") }
     val sourceList = sources
@@ -206,39 +248,66 @@ fun FeedAddDialog(
                     isStub = false,
                 )
                 AnimeSourceIcon(source = source)
-                Spacer(modifier = Modifier.width(MaterialTheme.padding.extraSmall))
-                Text(text = it.getNameForAnimeInfo(sourcePreferences))
+                Spacer(modifier = Modifier.width(MaterialTheme.padding.small))
+                Text(
+                    text = it.getNameForAnimeInfo(sourcePreferences),
+                    style = AppleTypography.callout,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     // KMK <--
     var selected by remember { mutableStateOf<Int?>(null) }
-    AlertDialog(
-        title = {
-            Text(text = stringResource(TLMR.strings.feed))
-        },
-        text = {
-            // KMK -->
-            RadioSelectorSearchable(
-                options = composeOptions,
-                queryString = query,
-                onChangeSearchQuery = {
-                    query = it ?: ""
-                },
-                // KMK <--
-                selected = selected,
-            ) {
-                selected = it
-            }
-        },
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { onClickAdd(selected?.let { sourceList[it] }) }) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-    )
+
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        AlertDialogContent(
+            title = {
+                Text(text = stringResource(TLMR.strings.feed))
+            },
+            text = {
+                // KMK -->
+                RadioSelectorSearchable(
+                    options = composeOptions,
+                    queryString = query,
+                    onChangeSearchQuery = {
+                        query = it ?: ""
+                    },
+                    // KMK <--
+                    selected = selected,
+                ) {
+                    selected = it
+                }
+            },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            haptics.confirm()
+                            onClickAdd(selected?.let { sourceList[it] })
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_ok),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedAddSearchDialog(
     source: AnimeCatalogueSource,
@@ -246,47 +315,69 @@ fun FeedAddSearchDialog(
     onDismiss: () -> Unit,
     onClickAdd: (AnimeCatalogueSource, SavedSearch?) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     var selected by remember { mutableStateOf<Int?>(null) }
-    AlertDialog(
-        title = {
-            Text(text = source.name)
-        },
-        text = {
-            val context = LocalContext.current
-            val savedSearchStrings = remember {
-                savedSearches.map {
-                    it?.name
-                        // KMK -->
-                        ?: if (source.supportsLatest) {
-                            // KMK <--
-                            context.stringResource(MR.strings.latest)
+
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        AlertDialogContent(
+            title = {
+                Text(text = source.name)
+            },
+            text = {
+                val context = LocalContext.current
+                val savedSearchStrings = remember {
+                    savedSearches.map {
+                        it?.name
                             // KMK -->
-                        } else {
-                            context.stringResource(MR.strings.popular)
-                        }
-                    // KMK <--
-                }.toImmutableList()
-            }
-            RadioSelectorSearchable(
-                options = savedSearches,
-                optionStrings = savedSearchStrings,
-                selected = selected,
-            ) {
-                selected = it
-            }
-        },
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = { onClickAdd(source, selected?.let { savedSearches[it] }) },
-                // KMK -->
-                enabled = selected != null,
-                // KMK <--
-            ) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-    )
+                            ?: if (source.supportsLatest) {
+                                // KMK <--
+                                context.stringResource(MR.strings.latest)
+                                // KMK -->
+                            } else {
+                                context.stringResource(MR.strings.popular)
+                            }
+                        // KMK <--
+                    }.toImmutableList()
+                }
+                RadioSelectorSearchable(
+                    options = savedSearches,
+                    optionStrings = savedSearchStrings,
+                    selected = selected,
+                ) {
+                    selected = it
+                }
+            },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            haptics.confirm()
+                            onClickAdd(source, selected?.let { savedSearches[it] })
+                        },
+                        // KMK -->
+                        enabled = selected != null,
+                        // KMK <--
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_ok),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -296,18 +387,38 @@ fun <T> RadioSelectorSearchable(
     selected: Int?,
     onSelectOption: (Int) -> Unit = {},
 ) {
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    val haptics = currentAppleHaptics()
+    Column(
+        modifier = Modifier
+            .heightIn(max = 360.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
         optionStrings.forEachIndexed { index, option ->
+            val interactionSource = remember { MutableInteractionSource() }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .clickable { onSelectOption(index) },
+                    .clip(AppleShapes.Small)
+                    .applePressable(pressedScale = 0.98f, interactionSource = interactionSource)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = {
+                            haptics.segmentTick()
+                            onSelectOption(index)
+                        },
+                    )
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected == index, onClick = null)
-                Spacer(Modifier.width(MaterialTheme.padding.extraSmall))
-                Text(option, maxLines = 1)
+                Spacer(Modifier.width(MaterialTheme.padding.small))
+                Text(
+                    text = option,
+                    maxLines = 1,
+                    style = AppleTypography.callout,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }
@@ -322,21 +433,36 @@ fun RadioSelectorSearchable(
     selected: Int?,
     onSelectOption: (Int) -> Unit = {},
 ) {
+    val haptics = currentAppleHaptics()
     BackHandler(enabled = !queryString.isNullOrBlank()) {
         onChangeSearchQuery?.invoke("")
     }
 
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    Column(
+        modifier = Modifier
+            .heightIn(max = 360.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
         options.forEachIndexed { index, option ->
+            val interactionSource = remember { MutableInteractionSource() }
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .clickable { onSelectOption(index) },
+                    .clip(AppleShapes.Small)
+                    .applePressable(pressedScale = 0.98f, interactionSource = interactionSource)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = {
+                            haptics.segmentTick()
+                            onSelectOption(index)
+                        },
+                    )
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected == index, onClick = null)
-                Spacer(Modifier.width(MaterialTheme.padding.extraSmall))
+                Spacer(Modifier.width(MaterialTheme.padding.small))
                 option()
             }
         }

@@ -1,13 +1,14 @@
 package eu.kanade.presentation.browse.anime.components
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.FilterList
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -17,6 +18,7 @@ fun BrowseSourceFloatingActionButton(
     onFabClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
     ExtendedFloatingActionButton(
         modifier = modifier,
         text = {
@@ -28,7 +30,10 @@ fun BrowseSourceFloatingActionButton(
                 },
             )
         },
-        icon = { Icon(Icons.Outlined.FilterList, contentDescription = "") },
-        onClick = onFabClick,
+        icon = { Icon(MaterialSymbols.Rounded.FilterList, contentDescription = null) },
+        onClick = {
+            haptics.lightImpact()
+            onFabClick()
+        },
     )
 }

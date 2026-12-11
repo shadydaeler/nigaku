@@ -3,10 +3,12 @@ package mihon.feature.migration.list
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,18 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.CopyAll
-import androidx.compose.material.icons.outlined.Done
-import androidx.compose.material.icons.outlined.DoneAll
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -45,6 +39,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -57,14 +53,28 @@ import eu.kanade.tachiyomi.R
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import mihon.feature.migration.list.models.MigratingAnime
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.materialsymbols.rounded.CopyAll
+import mihon.icons.materialsymbols.rounded.Done
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.MoreVert
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.plus
 
@@ -80,7 +90,11 @@ fun AnimeMigrationListScreenContent(
     onCopy: (Long) -> Unit,
     openMigrationDialog: (Boolean) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = if (items.isNotEmpty()) {
@@ -93,14 +107,28 @@ fun AnimeMigrationListScreenContent(
                         persistentListOf(
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationListScreen_copyActionLabel),
-                                icon = if (items.size == 1) Icons.Outlined.ContentCopy else Icons.Outlined.CopyAll,
-                                onClick = { openMigrationDialog(true) },
+                                icon = if (items.size == 1) {
+                                    MaterialSymbols.Rounded.ContentCopy
+                                } else {
+                                    MaterialSymbols.Rounded.CopyAll
+                                },
+                                onClick = {
+                                    haptics.lightImpact()
+                                    openMigrationDialog(true)
+                                },
                                 enabled = migrationComplete,
                             ),
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationListScreen_migrateActionLabel),
-                                icon = if (items.size == 1) Icons.Outlined.Done else Icons.Outlined.DoneAll,
-                                onClick = { openMigrationDialog(false) },
+                                icon = if (items.size == 1) {
+                                    MaterialSymbols.Rounded.Done
+                                } else {
+                                    MaterialSymbols.Rounded.DoneAll
+                                },
+                                onClick = {
+                                    haptics.lightImpact()
+                                    openMigrationDialog(false)
+                                },
                                 enabled = migrationComplete,
                             ),
                         ),
@@ -111,53 +139,61 @@ fun AnimeMigrationListScreenContent(
         },
     ) { contentPadding ->
         FastScrollLazyColumn(
-            contentPadding = contentPadding + topSmallPaddingValues,
+            contentPadding = contentPadding + PaddingValues(top = 8.dp, bottom = 16.dp),
         ) {
             items(
                 items = items,
                 key = { it.anime.id },
             ) { item ->
                 val result by item.searchResult.collectAsState()
-                Row(
+                AppleGroupedCard(
                     modifier = Modifier
                         .animateItem()
                         .fillMaxWidth()
-                        .padding(horizontal = MaterialTheme.padding.medium, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                    shape = AppleShapes.Medium,
                 ) {
-                    AnimeMigrationListItem(
-                        modifier = Modifier.weight(1f),
-                        anime = item.anime,
-                        source = item.source,
-                        episodeCount = item.episodeCount,
-                        latestEpisode = item.latestEpisode,
-                        onClick = { onItemClick(item.anime) },
-                    )
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.weight(0.1f),
-                    )
-
-                    AnimeMigrationListItemResult(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .align(Alignment.Top)
-                            .fillMaxHeight(),
-                        result = result,
-                        onItemClick = onItemClick,
-                    )
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AnimeMigrationListItem(
+                            modifier = Modifier.weight(1f),
+                            anime = item.anime,
+                            source = item.source,
+                            episodeCount = item.episodeCount,
+                            latestEpisode = item.latestEpisode,
+                            onClick = { onItemClick(item.anime) },
+                        )
 
-                    AnimeMigrationListItemAction(
-                        modifier = Modifier.weight(0.2f),
-                        result = result,
-                        onSearchManually = { onSearchManually(item) },
-                        onSkip = { onSkip(item.anime.id) },
-                        onMigrate = { onMigrate(item.anime.id) },
-                        onCopy = { onCopy(item.anime.id) },
-                    )
+                        Icon(
+                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(0.12f),
+                        )
+
+                        AnimeMigrationListItemResult(
+                            modifier = Modifier
+                                .weight(1f)
+                                .align(Alignment.Top)
+                                .fillMaxHeight(),
+                            result = result,
+                            onItemClick = onItemClick,
+                        )
+
+                        AnimeMigrationListItemAction(
+                            modifier = Modifier.weight(0.18f),
+                            result = result,
+                            onSearchManually = { onSearchManually(item) },
+                            onSkip = { onSkip(item.anime.id) },
+                            onMigrate = { onMigrate(item.anime.id) },
+                            onCopy = { onCopy(item.anime.id) },
+                        )
+                    }
                 }
             }
         }
@@ -173,12 +209,25 @@ fun AnimeMigrationListItem(
     latestEpisode: Double?,
     onClick: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
     Column(
         modifier = modifier
             .widthIn(max = 150.dp)
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.small)
-            .clickable(onClick = onClick)
+            .clip(AppleShapes.Small)
+            .applePressable(pressedScale = 0.97f, interactionSource = interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
             .padding(4.dp),
     ) {
         Box(
@@ -189,14 +238,15 @@ fun AnimeMigrationListItem(
             AnimeCover.Book(
                 modifier = Modifier.fillMaxWidth(),
                 data = anime,
+                shape = AppleShapes.Small,
             )
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                    .clip(RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp))
                     .background(
                         Brush.verticalGradient(
                             0f to Color.Transparent,
-                            1f to MaterialTheme.colorScheme.background,
+                            1f to appleColors.secondaryGroupedBackground.copy(alpha = 0.92f),
                         ),
                     )
                     .fillMaxHeight(0.4f)
@@ -210,23 +260,23 @@ fun AnimeMigrationListItem(
                 text = anime.title,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 2,
-                style = MaterialTheme.typography.labelMedium,
+                style = AppleTypography.caption1.copy(fontWeight = FontWeight.Medium),
             )
-            BadgeGroup(modifier = Modifier.padding(4.dp)) {
+            BadgeGroup(modifier = Modifier.padding(6.dp)) {
                 Badge(text = "$episodeCount")
             }
         }
 
         Column(
             modifier = Modifier
-                .padding(MaterialTheme.padding.extraSmall),
+                .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = source,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                style = MaterialTheme.typography.titleSmall,
+                style = AppleTypography.caption1.copy(fontWeight = FontWeight.SemiBold),
             )
             val formattedLatestEpisodes = remember(latestEpisode) {
                 latestEpisode?.let(::formatEpisodeNumber)
@@ -238,7 +288,8 @@ fun AnimeMigrationListItem(
                 ),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.caption2.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -250,6 +301,8 @@ fun AnimeMigrationListItemResult(
     result: MigratingAnime.SearchResult,
     onItemClick: (Anime) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+
     Box(modifier.height(IntrinsicSize.Min)) {
         when (result) {
             MigratingAnime.SearchResult.Searching -> {
@@ -260,7 +313,10 @@ fun AnimeMigrationListItemResult(
                         .aspectRatio(AnimeCover.Book.ratio),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    AppleActivitySpinner(
+                        modifier = Modifier.size(26.dp),
+                        color = appleColors.accent,
+                    )
                 }
             }
 
@@ -277,13 +333,14 @@ fun AnimeMigrationListItemResult(
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(AnimeCover.Book.ratio)
-                            .clip(MaterialTheme.shapes.extraSmall),
+                            .clip(AppleShapes.Small),
                         contentScale = ContentScale.Crop,
                     )
                     Text(
                         text = stringResource(MR.strings.migrationListScreen_noMatchFoundText),
-                        modifier = Modifier.padding(MaterialTheme.padding.extraSmall),
-                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(4.dp),
+                        style = AppleTypography.caption1,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -313,21 +370,33 @@ private fun AnimeMigrationListItemAction(
 ) {
     var menuExpanded by rememberSaveable { mutableStateOf(false) }
     val closeMenu = { menuExpanded = false }
+    val haptics = currentAppleHaptics()
+
     Box(modifier) {
         when (result) {
             MigratingAnime.SearchResult.Searching -> {
-                IconButton(onClick = onSkip) {
+                IconButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        onSkip()
+                    },
+                ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = MaterialSymbols.Rounded.Close,
                         contentDescription = null,
                     )
                 }
             }
 
             MigratingAnime.SearchResult.NotFound, is MigratingAnime.SearchResult.Success -> {
-                IconButton(onClick = { menuExpanded = true }) {
+                IconButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        menuExpanded = true
+                    },
+                ) {
                     Icon(
-                        imageVector = Icons.Outlined.MoreVert,
+                        imageVector = MaterialSymbols.Rounded.MoreVert,
                         contentDescription = null,
                     )
                 }

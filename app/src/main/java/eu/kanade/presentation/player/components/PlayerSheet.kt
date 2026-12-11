@@ -30,18 +30,21 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,7 +62,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
@@ -68,9 +70,47 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import tachiyomi.presentation.core.apple.AppleGrabberHandle
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleDarkColors
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import kotlin.math.roundToInt
 
-private val sheetAnimationSpec = tween<Float>(350)
+@Composable
+fun PlayerDarkOverlayTheme(
+    content: @Composable () -> Unit,
+) {
+    val currentAppleColors = LocalAppleColors.current
+    val darkAppleColors = remember(currentAppleColors.accent, currentAppleColors.isAmoled) {
+        appleDarkColors(accent = currentAppleColors.accent, isAmoled = currentAppleColors.isAmoled)
+    }
+    val darkScheme = MaterialTheme.colorScheme.copy(
+        primary = darkAppleColors.accent,
+        surface = Color(0xFF141416),
+        surfaceVariant = Color(0xFF2C2C2E),
+        surfaceContainer = Color(0xFF1C1C1E),
+        surfaceContainerHigh = Color(0xFF242426),
+        surfaceContainerHighest = Color(0xFF2C2C2E),
+        surfaceContainerLow = Color(0xFF161618),
+        onSurface = Color.White,
+        onSurfaceVariant = Color(0xFFAEAEB2),
+        outline = Color(0xFF545458),
+        outlineVariant = darkAppleColors.separator,
+    )
+    MaterialTheme(colorScheme = darkScheme) {
+        CompositionLocalProvider(
+            LocalAppleColors provides darkAppleColors,
+            LocalContentColor provides Color.White,
+        ) {
+            content()
+        }
+    }
+}
 
 @Composable
 fun PlayerSheet(
@@ -81,7 +121,15 @@ fun PlayerSheet(
     content: @Composable () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val haptics = currentAppleHaptics()
+    val sheetAnimationSpec = remember(reduceMotion) {
+        if (reduceMotion) {
+            tween<Float>(AppleMotion.ReducedMotionFadeDurationMs)
+        } else {
+            appleSpring(response = 0.32f, damping = 0.90f)
+        }
+    }
     val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
     val maxWidth = if (LocalConfiguration.current.orientation == ORIENTATION_LANDSCAPE) {
         720.dp
@@ -113,6 +161,7 @@ fun PlayerSheet(
 
     val internalOnDismissRequest = {
         if (anchoredDraggableState.currentValue == 0) {
+            haptics.lightImpact()
             scope.launch {
                 backgroundAlpha = 0f
                 anchoredDraggableState.animateTo(1)
@@ -137,7 +186,7 @@ fun PlayerSheet(
             },
         contentAlignment = Alignment.BottomCenter,
     ) {
-        Surface(
+        Box(
             modifier = Modifier
                 .sizeIn(maxWidth = maxWidth, maxHeight = maxHeight)
                 .clickable(
@@ -169,20 +218,30 @@ fun PlayerSheet(
                 .windowInsetsPadding(
                     WindowInsets.systemBars
                         .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                ),
-            shape = MaterialTheme.shapes.extraLarge.copy(bottomEnd = ZeroCornerSize, bottomStart = ZeroCornerSize),
-            tonalElevation = tonalElevation,
-            content = {
+                )
+                .appleSmokedGlass(shape = AppleShapes.Sheet, alpha = 0.86f),
+        ) {
+            PlayerDarkOverlayTheme {
                 BackHandler(
                     enabled = anchoredDraggableState.targetValue == 0,
                     onBack = internalOnDismissRequest,
                 )
-                content()
-            },
-        )
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp, bottom = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AppleGrabberHandle()
+                    }
+                    content()
+                }
+            }
+        }
 
         LaunchedEffect(true) {
-            backgroundAlpha = 0.5f
+            backgroundAlpha = 0.45f
         }
 
         LaunchedEffect(anchoredDraggableState) {

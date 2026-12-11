@@ -40,7 +40,9 @@ fun UpdatesMangaCover(
             Image(
                 provider = ImageProvider(R.drawable.appwidget_cover_error),
                 contentDescription = null,
-                modifier = GlanceModifier.fillMaxSize(),
+                modifier = GlanceModifier
+                    .fillMaxSize()
+                    .appWidgetInnerRadius(),
                 contentScale = ContentScale.Crop,
             )
         }

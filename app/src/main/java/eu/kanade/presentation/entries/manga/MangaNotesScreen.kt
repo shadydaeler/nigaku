@@ -10,6 +10,7 @@ import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.entries.manga.components.MangaNotesTextArea
 import eu.kanade.tachiyomi.ui.entries.manga.notes.MangaNotesScreen
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -19,7 +20,9 @@ fun MangaNotesScreen(
     navigateUp: () -> Unit,
     onUpdate: (String) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { topBarScrollBehavior ->
             AppBar(
                 titleContent = {

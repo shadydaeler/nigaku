@@ -3,9 +3,13 @@ package eu.kanade.presentation.entries.anime
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,19 +22,18 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -50,7 +53,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -64,7 +69,6 @@ import aniyomi.domain.anime.SeasonAnime
 import aniyomi.domain.anime.SeasonDisplayMode
 import eu.kanade.domain.entries.anime.model.episodesFiltered
 import eu.kanade.domain.entries.anime.model.seasonsFiltered
-import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.browse.anime.RelatedAnimeTitle
 import eu.kanade.presentation.components.relativeDateTimeText
 import eu.kanade.presentation.entries.DownloadAction
@@ -88,17 +92,18 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.FetchType
 import eu.kanade.tachiyomi.animesource.model.SAnime
-import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
-import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeSeasonItem
 import eu.kanade.tachiyomi.ui.entries.anime.AnimeViewModel
 import eu.kanade.tachiyomi.ui.entries.anime.EpisodeList
+import eu.kanade.tachiyomi.util.episode.getNextUnseen
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeSourcePreferencesRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
@@ -109,17 +114,22 @@ import tachiyomi.domain.source.anime.model.StubAnimeSource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
 import tachiyomi.presentation.core.components.TwoPanelBox
-import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
-import tachiyomi.presentation.core.util.shouldExpandFAB
 import tachiyomi.source.local.entries.anime.isLocal
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 @Composable
@@ -466,10 +476,38 @@ private fun AnimeScreenSmallImpl(
     val hideMissingChapters by libraryPreferences.hideMissingChapters.collectAsState()
     val showCast by uiPreferences.showCast.collectAsState()
 
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val hasUnseenEpisodes = remember(episodes) {
+        episodes.fastAny { !it.episode.seen }
+    }
+    val nextUnseenEpisode = remember(state.episodes, state.anime, state.downloadedOnly) {
+        state.episodes.getNextUnseen(state.anime, state.downloadedOnly)
+    }
+    val isWatching = remember(state.episodes) {
+        state.episodes.fastAny { it.episode.seen || it.episode.lastSecondSeen > 0L }
+    }
+    val heroCtaLabel = when {
+        isWatching && nextUnseenEpisode != null && nextUnseenEpisode.episodeNumber >= 0 -> {
+            "${stringResource(MR.strings.action_resume)} Ep. ${formatEpisodeNumber(nextUnseenEpisode.episodeNumber)}"
+        }
+
+        isWatching -> stringResource(MR.strings.action_resume)
+
+        else -> stringResource(MR.strings.action_watch_now)
+    }
+    val showHeroCta = hasUnseenEpisodes && state.anime.fetchType == FetchType.Episodes
+    val isHeroCtaVisible by remember(showHeroCta) {
+        derivedStateOf {
+            !showHeroCta || itemListState.layoutInfo.visibleItemsInfo.any { it.key == EntryScreenItem.HERO_CTA }
+        }
+    }
+
     BoxWithConstraints {
         val density = LocalDensity.current
         val containerHeightPx = with(density) { this@BoxWithConstraints.maxHeight.roundToPx() }
         Scaffold(
+            containerColor = appleColors.groupedBackground,
             topBar = {
                 val selectedEpisodeCount: Int = remember(episodes) {
                     episodes.count { it.selected }
@@ -543,34 +581,41 @@ private fun AnimeScreenSmallImpl(
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             floatingActionButton = {
-                val isFABVisible = remember(episodes) {
-                    episodes.fastAny { !it.episode.seen } && !isAnySelected
-                }
+                val isFABVisible = hasUnseenEpisodes && !isAnySelected && !isHeroCtaVisible
                 AnimatedVisibility(
                     visible = isFABVisible,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
+                    enter = if (reduceMotion) {
+                        fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                    } else {
+                        fadeIn(tween(160)) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                animationSpec = appleSpring(response = 0.32f, damping = 0.85f),
+                            ) +
+                            slideInVertically(
+                                animationSpec = appleSpring(response = 0.32f, damping = 0.85f),
+                                initialOffsetY = { it / 2 },
+                            )
+                    },
+                    exit = if (reduceMotion) {
+                        fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                    } else {
+                        fadeOut(tween(120)) +
+                            scaleOut(targetScale = 0.85f) +
+                            slideOutVertically(targetOffsetY = { it / 2 })
+                    },
                 ) {
-                    ExtendedFloatingActionButton(
-                        text = {
-                            val isWatching = remember(state.episodes) {
-                                state.episodes.fastAny { it.episode.seen }
-                            }
-                            Text(
-                                text = stringResource(
-                                    if (isWatching) MR.strings.action_resume else MR.strings.action_start,
-                                ),
-                            )
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Filled.PlayArrow,
-                                contentDescription = null,
-                            )
-                        },
+                    ApplePillButton(
                         onClick = onContinueWatching,
-                        expanded = itemListState.shouldExpandFAB(),
-                    )
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(text = heroCtaLabel)
+                    }
                 }
             },
         ) { contentPadding ->
@@ -609,6 +654,29 @@ private fun AnimeScreenSmallImpl(
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                         )
                         // Cast is shown below the genres/tags. Moved to a separate item after DESCRIPTION_WITH_TAG.
+                    }
+
+                    if (showHeroCta) {
+                        item(
+                            key = EntryScreenItem.HERO_CTA,
+                            contentType = EntryScreenItem.HERO_CTA,
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            ApplePillButton(
+                                onClick = onContinueWatching,
+                                modifier = Modifier
+                                    .ignorePadding(offsetGridPaddingPx)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Text(text = heroCtaLabel)
+                            }
+                        }
                     }
 
                     item(
@@ -680,7 +748,12 @@ private fun AnimeScreenSmallImpl(
                                 item(
                                     key = "divider_related_animes_top",
                                     span = { GridItemSpan(maxLineSpan) },
-                                ) { HorizontalDivider() }
+                                ) {
+                                    AppleInsetDivider(
+                                        startIndent = 16.dp,
+                                        modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                                    )
+                                }
                                 item(
                                     key = EntryScreenItem.RELATED_ANIMES,
                                     contentType = EntryScreenItem.RELATED_ANIMES,
@@ -709,7 +782,12 @@ private fun AnimeScreenSmallImpl(
                                 item(
                                     key = "divider_related_animes_bottom",
                                     span = { GridItemSpan(maxLineSpan) },
-                                ) { HorizontalDivider() }
+                                ) {
+                                    AppleInsetDivider(
+                                        startIndent = 16.dp,
+                                        modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                                    )
+                                }
                             }
                         } else if (!showRelatedAnimesInOverflow) {
                             item(
@@ -957,10 +1035,40 @@ fun AnimeScreenLargeImpl(
     val showRelatedAnimesInOverflow by uiPreferences.relatedAnimesInOverflow.collectAsState()
     val showCast by uiPreferences.showCast.collectAsState()
 
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val leftScrollState = rememberScrollState()
+    var heroCtaBottomPx by remember { mutableIntStateOf(0) }
+    val hasUnseenEpisodes = remember(episodes) {
+        episodes.fastAny { !it.episode.seen }
+    }
+    val nextUnseenEpisode = remember(state.episodes, state.anime, state.downloadedOnly) {
+        state.episodes.getNextUnseen(state.anime, state.downloadedOnly)
+    }
+    val isWatching = remember(state.episodes) {
+        state.episodes.fastAny { it.episode.seen || it.episode.lastSecondSeen > 0L }
+    }
+    val heroCtaLabel = when {
+        isWatching && nextUnseenEpisode != null && nextUnseenEpisode.episodeNumber >= 0 -> {
+            "${stringResource(MR.strings.action_resume)} Ep. ${formatEpisodeNumber(nextUnseenEpisode.episodeNumber)}"
+        }
+
+        isWatching -> stringResource(MR.strings.action_resume)
+
+        else -> stringResource(MR.strings.action_watch_now)
+    }
+    val showHeroCta = hasUnseenEpisodes && state.anime.fetchType == FetchType.Episodes
+    val isHeroCtaVisible by remember(showHeroCta) {
+        derivedStateOf {
+            !showHeroCta || heroCtaBottomPx == 0 || leftScrollState.value < heroCtaBottomPx
+        }
+    }
+
     BoxWithConstraints {
         val density = LocalDensity.current
         val containerHeightPx = with(density) { this@BoxWithConstraints.maxHeight.roundToPx() }
         Scaffold(
+            containerColor = appleColors.groupedBackground,
             topBar = {
                 val selectedChapterCount = remember(episodes) {
                     episodes.count { it.selected }
@@ -1025,29 +1133,41 @@ fun AnimeScreenLargeImpl(
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             floatingActionButton = {
-                val isFABVisible = remember(episodes) {
-                    episodes.fastAny { !it.episode.seen } && !isAnySelected
-                }
+                val isFABVisible = hasUnseenEpisodes && !isAnySelected && !isHeroCtaVisible
                 AnimatedVisibility(
                     visible = isFABVisible,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    ExtendedFloatingActionButton(
-                        text = {
-                            val isWatching = remember(state.episodes) {
-                                state.episodes.fastAny { it.episode.seen }
-                            }
-                            Text(
-                                text = stringResource(
-                                    if (isWatching) MR.strings.action_resume else MR.strings.action_start,
-                                ),
+                    enter = if (reduceMotion) {
+                        fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                    } else {
+                        fadeIn(tween(160)) +
+                            scaleIn(
+                                initialScale = 0.85f,
+                                animationSpec = appleSpring(response = 0.32f, damping = 0.85f),
+                            ) +
+                            slideInVertically(
+                                animationSpec = appleSpring(response = 0.32f, damping = 0.85f),
+                                initialOffsetY = { it / 2 },
                             )
-                        },
-                        icon = { Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null) },
+                    },
+                    exit = if (reduceMotion) {
+                        fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                    } else {
+                        fadeOut(tween(120)) +
+                            scaleOut(targetScale = 0.85f) +
+                            slideOutVertically(targetOffsetY = { it / 2 })
+                    },
+                ) {
+                    ApplePillButton(
                         onClick = onContinueWatching,
-                        expanded = itemListState.shouldExpandFAB(),
-                    )
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(text = heroCtaLabel)
+                    }
                 }
             },
         ) { contentPadding ->
@@ -1069,7 +1189,7 @@ fun AnimeScreenLargeImpl(
                     startContent = {
                         Column(
                             modifier = Modifier
-                                .verticalScroll(rememberScrollState())
+                                .verticalScroll(leftScrollState)
                                 .padding(bottom = contentPadding.calculateBottomPadding()),
                         ) {
                             AnimeInfoBox(
@@ -1081,6 +1201,25 @@ fun AnimeScreenLargeImpl(
                                 onCoverClick = onCoverClicked,
                                 doSearch = onSearch,
                             )
+                            if (showHeroCta) {
+                                ApplePillButton(
+                                    onClick = onContinueWatching,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                                        .onGloballyPositioned { coords ->
+                                            heroCtaBottomPx =
+                                                (coords.positionInParent().y + coords.size.height).roundToInt()
+                                        },
+                                ) {
+                                    Icon(
+                                        imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(text = heroCtaLabel)
+                                }
+                            }
                             AnimeActionRow(
                                 favorite = state.anime.favorite,
                                 trackingCount = state.trackingCount,
@@ -1169,7 +1308,12 @@ fun AnimeScreenLargeImpl(
                                         item(
                                             key = "divider_related_animes_large",
                                             span = { GridItemSpan(maxLineSpan) },
-                                        ) { HorizontalDivider() }
+                                        ) {
+                                            AppleInsetDivider(
+                                                startIndent = 16.dp,
+                                                modifier = Modifier.ignorePadding(offsetGridPaddingPx),
+                                            )
+                                        }
                                     }
                                 } else if (!showRelatedAnimesInOverflow) {
                                     item(
@@ -1399,17 +1543,17 @@ private fun LazyGridScope.sharedEpisodeItems(
     onEpisodeSwipe: (EpisodeList.Item, LibraryPreferences.EpisodeSwipeAction) -> Unit,
     itemModifier: Modifier = Modifier,
 ) {
-    items(
+    itemsIndexed(
         items = episodes,
-        key = { episodeItem ->
+        key = { _, episodeItem ->
             when (episodeItem) {
                 is EpisodeList.MissingCount -> "missing-count-${episodeItem.id}"
                 is EpisodeList.Item -> "episode-${episodeItem.id}"
             }
         },
-        contentType = { EntryScreenItem.ITEM },
-        span = { GridItemSpan(maxLineSpan) },
-    ) { episodeItem ->
+        contentType = { _, _ -> EntryScreenItem.ITEM },
+        span = { _, _ -> GridItemSpan(maxLineSpan) },
+    ) { index, episodeItem ->
         val haptic = LocalHapticFeedback.current
 
         when (episodeItem) {
@@ -1423,6 +1567,8 @@ private fun LazyGridScope.sharedEpisodeItems(
             }
 
             is EpisodeList.Item -> {
+                val isFirstInGroup = index == 0 || episodes[index - 1] !is EpisodeList.Item
+                val isLastInGroup = index == episodes.lastIndex || episodes[index + 1] !is EpisodeList.Item
                 // AM (FILE_SIZE) -->
                 val isEpisodeDownloaded = episodeItem.downloadState == AnimeDownload.State.DOWNLOADED
                 // Keyed on the download state: a deleted or re-downloaded episode has a different file
@@ -1507,6 +1653,8 @@ private fun LazyGridScope.sharedEpisodeItems(
                         onEpisodeSwipe(episodeItem, it)
                     },
                     modifier = itemModifier,
+                    isFirstInGroup = isFirstInGroup,
+                    isLastInGroup = isLastInGroup,
                     // AM (FILE_SIZE) -->
                     fileSize = fileSizeAsync,
                     // <-- AM (FILE_SIZE)

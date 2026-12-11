@@ -16,16 +16,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.R
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 
 @Composable
 fun DoubleTapSeekTriangles(isForward: Boolean) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val animationDuration = 750L
 
-    val alpha1 = remember { Animatable(0f) }
-    val alpha2 = remember { Animatable(0f) }
-    val alpha3 = remember { Animatable(0f) }
+    val alpha1 = remember { Animatable(if (reduceMotion) 0.9f else 0f) }
+    val alpha2 = remember { Animatable(if (reduceMotion) 0.9f else 0f) }
+    val alpha3 = remember { Animatable(if (reduceMotion) 0.9f else 0f) }
 
-    LaunchedEffect(animationDuration) {
+    LaunchedEffect(animationDuration, reduceMotion) {
+        if (reduceMotion) {
+            alpha1.snapTo(0.9f)
+            alpha2.snapTo(0.9f)
+            alpha3.snapTo(0.9f)
+            return@LaunchedEffect
+        }
         while (true) {
             alpha1.animateTo(1f, animationSpec = tween((animationDuration / 5).toInt()))
             alpha2.animateTo(1f, animationSpec = tween((animationDuration / 5).toInt()))

@@ -1,16 +1,17 @@
 package eu.kanade.tachiyomi.ui.download.anime
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.kanade.presentation.download.AnimeDownloadQueueSummaryCard
 import eu.kanade.presentation.download.DownloadQueueList
@@ -28,6 +30,10 @@ import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -39,14 +45,23 @@ fun AnimeDownloadQueueScreen(
     downloadList: List<DownloadQueueSection>,
     nestedScrollConnection: NestedScrollConnection,
 ) {
+    val appleColors = LocalAppleColors.current
+
     if (downloadList.isEmpty()) {
         EmptyScreen(
             stringRes = MR.strings.information_no_downloads,
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(appleColors.groupedBackground)
+                .padding(contentPadding),
         )
     } else {
         val queueProgress by viewModel.queueProgress.collectAsStateWithLifecycle()
-        Column {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(appleColors.groupedBackground),
+        ) {
             queueProgress.summary?.let { AnimeDownloadQueueSummaryCard(it) }
             DownloadQueueList(
                 sections = downloadList,
@@ -87,12 +102,13 @@ private fun OtherVideosDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
         title = { Text(stringResource(TLMR.strings.action_retry_with_other_video)) },
         text = {
             val videos = otherVideos.videos
             when {
                 videos == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    AppleActivitySpinner()
                 }
 
                 videos.isEmpty() -> Text(otherVideos.error ?: stringResource(TLMR.strings.download_no_other_videos))
@@ -100,7 +116,7 @@ private fun OtherVideosDialog(
                 else -> Column {
                     Text(
                         text = otherVideos.download.episode.name,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppleTypography.subheadline,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -109,11 +125,11 @@ private fun OtherVideosDialog(
                         items(videos) { video ->
                             Text(
                                 text = video.label,
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = AppleTypography.body,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onSelect(video) }
-                                    .padding(vertical = MaterialTheme.padding.medium),
+                                    .padding(vertical = 12.dp),
                             )
                         }
                     }

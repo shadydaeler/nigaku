@@ -2,6 +2,7 @@ package eu.kanade.presentation.entries.manga.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -50,13 +52,22 @@ import mihon.icons.materialsymbols.rounded.FormatItalic
 import mihon.icons.materialsymbols.rounded.FormatListNumbered
 import mihon.icons.materialsymbols.rounded.FormatUnderlined
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
 private const val MAX_LENGTH = 250
 private const val MAX_LENGTH_WARN = MAX_LENGTH * 0.9
-private val NotesToolbarHeight = 56.dp
+private val NotesToolbarHeight = 68.dp
 
 @Composable
 fun MangaNotesTextArea(
@@ -66,7 +77,8 @@ fun MangaNotesTextArea(
 ) {
     val scope = rememberCoroutineScope()
     val richTextState = rememberRichTextState()
-    val primaryColor = MaterialTheme.colorScheme.primary
+    val appleColors = LocalAppleColors.current
+    val accentColor = appleColors.accent
 
     DisposableEffect(scope, richTextState) {
         snapshotFlow { richTextState.annotatedString }
@@ -85,8 +97,8 @@ fun MangaNotesTextArea(
         richTextState.config.unorderedListIndent = 4
         richTextState.config.orderedListIndent = 20
     }
-    LaunchedEffect(primaryColor) {
-        richTextState.config.linkColor = primaryColor
+    LaunchedEffect(accentColor) {
+        richTextState.config.linkColor = accentColor
     }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(focusRequester) {
@@ -96,41 +108,54 @@ fun MangaNotesTextArea(
 
     Box(
         modifier = modifier
-            .padding(horizontal = MaterialTheme.padding.small)
+            .background(appleColors.groupedBackground)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .fillMaxSize(),
     ) {
-        RichTextEditor(
-            state = richTextState,
-            textStyle = MaterialTheme.typography.bodyLarge,
-            maxLength = MAX_LENGTH,
-            placeholder = {
-                Text(text = stringResource(MR.strings.notes_placeholder))
-            },
-            colors = richTextEditorColors(
-                containerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-            ),
-            contentPadding = PaddingValues(
-                horizontal = MaterialTheme.padding.medium,
-            ),
+        AppleGroupedCard(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = NotesToolbarHeight)
-                .focusRequester(focusRequester),
-        )
+                .padding(bottom = NotesToolbarHeight),
+            shape = AppleShapes.Large,
+        ) {
+            RichTextEditor(
+                state = richTextState,
+                textStyle = AppleTypography.body.copy(color = MaterialTheme.colorScheme.onSurface),
+                maxLength = MAX_LENGTH,
+                placeholder = {
+                    Text(
+                        text = stringResource(MR.strings.notes_placeholder),
+                        style = AppleTypography.body,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                colors = richTextEditorColors(
+                    containerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .focusRequester(focusRequester),
+            )
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(vertical = MaterialTheme.padding.small),
+                .appleGlass(
+                    tier = AppleGlassTier.Bar,
+                    shape = AppleShapes.Large,
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
             LazyRow(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f),
             ) {
                 item {
                     MangaNotesTextAreaButton(
@@ -159,9 +184,10 @@ fun MangaNotesTextArea(
                 }
                 item {
                     VerticalDivider(
+                        color = appleColors.separator,
                         modifier = Modifier
                             .padding(horizontal = MaterialTheme.padding.extraSmall)
-                            .height(MaterialTheme.padding.large),
+                            .height(20.dp),
                     )
                 }
                 item {
@@ -182,15 +208,17 @@ fun MangaNotesTextArea(
 
             Box(
                 contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(start = 8.dp),
             ) {
                 Text(
                     text = (MAX_LENGTH - textLength).toString(),
+                    style = AppleTypography.caption1.tabular(),
                     color = if (textLength > MAX_LENGTH_WARN) {
-                        MaterialTheme.colorScheme.error
+                        appleColors.destructive
                     } else {
-                        Color.Unspecified
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     },
-                    modifier = Modifier.padding(MaterialTheme.padding.extraSmall),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
                 )
             }
         }
@@ -204,29 +232,39 @@ fun MangaNotesTextAreaButton(
     isSelected: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .size(36.dp)
+            .applePressable(
+                pressedScale = 0.90f,
+                interactionSource = interactionSource,
+            )
+            .clip(AppleShapes.Small)
+            .background(
+                color = if (isSelected) appleColors.accent else Color.Transparent,
+                shape = AppleShapes.Small,
+            )
             .clickable(
-                onClick = onClick,
+                onClick = {
+                    haptics.segmentTick()
+                    onClick()
+                },
                 enabled = true,
                 role = Role.Button,
+                interactionSource = interactionSource,
+                indication = null,
             ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = icon.name,
-            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .background(
-                    color = if (isSelected) {
-                        MaterialTheme.colorScheme.onBackground
-                    } else {
-                        Color.Transparent
-                    },
-                )
-                .padding(MaterialTheme.padding.extraSmall),
+            tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

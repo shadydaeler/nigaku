@@ -9,13 +9,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.BaseBrowseItem
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.anime.model.AnimeSource
-import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.util.secondaryItemAlpha
+import tachiyomi.presentation.core.apple.AppleTypography
 
 @Composable
 fun BaseAnimeSourceItem(
@@ -42,28 +42,28 @@ fun BaseAnimeSourceItem(
 }
 
 private val defaultIcon: @Composable RowScope.(AnimeSource) -> Unit = { source ->
-    AnimeSourceIcon(source = source, modifier = Modifier.size(48.dp))
+    AnimeSourceIcon(source = source, modifier = Modifier.size(40.dp))
 }
 
 private val defaultContent: @Composable RowScope.(AnimeSource, String?) -> Unit = { source, sourceLangString ->
     Column(
         modifier = Modifier
-            .padding(horizontal = MaterialTheme.padding.medium)
+            .padding(horizontal = 12.dp)
             .weight(1f),
     ) {
         Text(
             text = source.name,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.callout.copy(fontWeight = FontWeight.Medium),
         )
         if (sourceLangString != null) {
             Text(
-                modifier = Modifier.secondaryItemAlpha(),
                 text = sourceLangString,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
+                style = AppleTypography.footnote,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

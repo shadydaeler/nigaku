@@ -1,23 +1,40 @@
 package eu.kanade.presentation.more.settings.screen.debug
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,12 +47,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.icerock.moko.resources.StringResource
@@ -68,9 +92,24 @@ import mihon.core.navigation.LocalNavigator
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ArrowDownward
 import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.materialsymbols.rounded.DeleteSweep
 import mihon.icons.materialsymbols.rounded.Share
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGlassIconButton
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -83,6 +122,9 @@ fun LogViewerScreen() {
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
     val viewModel = metroViewModel<LogViewerViewModel>()
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val haptics = currentAppleHaptics()
 
     val entries by viewModel.visibleEntries.collectAsState()
     val filter by viewModel.filter.collectAsState()
@@ -101,6 +143,7 @@ fun LogViewerScreen() {
     }
 
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             SearchToolbar(
                 titleContent = { AppBarTitle(stringResource(TLMR.strings.pref_log_viewer)) },
@@ -131,43 +174,131 @@ fun LogViewerScreen() {
                 scrollBehavior = scrollBehavior,
             )
         },
-        floatingActionButton = {
-            if (!followTail && entries.isNotEmpty()) {
-                SmallFloatingActionButton(
-                    onClick = {
-                        followTail = true
-                        scope.launch { listState.scrollToItem(entries.lastIndex) }
+    ) { contentPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = contentPadding.calculateTopPadding()),
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(LogViewerFilter.entries) { option ->
+                        LogFilterPillChip(
+                            label = stringResource(option.label),
+                            selected = filter == option,
+                            onClick = {
+                                if (filter != option) {
+                                    haptics.segmentTick()
+                                    viewModel.setFilter(option)
+                                }
+                            },
+                        )
+                    }
+                }
+                if (entries.isEmpty()) {
+                    EmptyScreen(stringRes = TLMR.strings.log_viewer_empty, modifier = Modifier.fillMaxSize())
+                } else {
+                    LogEntryList(
+                        entries = entries,
+                        listState = listState,
+                        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 84.dp),
+                    )
+                }
+            }
+
+            // Floating translucent glass action pill (Copy / Share / Clear) + optional scroll-to-bottom button
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .appleGlass(
+                            tier = AppleGlassTier.Capsule,
+                            shape = AppleShapes.Capsule,
+                        )
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlassActionPillItem(
+                        icon = MaterialSymbols.Rounded.ContentCopy,
+                        label = stringResource(MR.strings.action_copy_to_clipboard),
+                        enabled = entries.isNotEmpty(),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        onClick = {
+                            haptics.contextClick()
+                            context.copyToClipboard(LOG_CLIP_LABEL, entries.toClipText())
+                        },
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(20.dp)
+                            .background(appleColors.separator),
+                    )
+                    GlassActionPillItem(
+                        icon = MaterialSymbols.Rounded.Share,
+                        label = stringResource(MR.strings.action_share),
+                        enabled = entries.isNotEmpty(),
+                        tint = appleColors.accent,
+                        onClick = {
+                            haptics.lightImpact()
+                            viewModel.share()
+                        },
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(20.dp)
+                            .background(appleColors.separator),
+                    )
+                    GlassActionPillItem(
+                        icon = MaterialSymbols.Rounded.DeleteSweep,
+                        label = stringResource(TLMR.strings.log_viewer_action_clear),
+                        enabled = entries.isNotEmpty(),
+                        tint = appleColors.destructive,
+                        onClick = {
+                            haptics.contextClick()
+                            showClearDialog = true
+                        },
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = !followTail && entries.isNotEmpty(),
+                    enter = if (accessibility.reduceMotion) {
+                        fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                    } else {
+                        fadeIn(tween(150)) + scaleIn(initialScale = 0.85f)
+                    },
+                    exit = if (accessibility.reduceMotion) {
+                        fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                    } else {
+                        fadeOut(tween(120)) + scaleOut(targetScale = 0.85f)
                     },
                 ) {
-                    Icon(
-                        imageVector = MaterialSymbols.Rounded.ArrowDownward,
-                        contentDescription = stringResource(TLMR.strings.log_viewer_scroll_to_bottom),
-                    )
+                    AppleGlassIconButton(
+                        onClick = {
+                            followTail = true
+                            scope.launch { listState.scrollToItem(entries.lastIndex) }
+                        },
+                        size = 44.dp,
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                            contentDescription = stringResource(TLMR.strings.log_viewer_scroll_to_bottom),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
-            }
-        },
-    ) { contentPadding ->
-        Column(modifier = Modifier.padding(top = contentPadding.calculateTopPadding())) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(LogViewerFilter.entries) { option ->
-                    FilterChip(
-                        selected = filter == option,
-                        onClick = { viewModel.setFilter(option) },
-                        label = { Text(stringResource(option.label)) },
-                    )
-                }
-            }
-            if (entries.isEmpty()) {
-                EmptyScreen(stringRes = TLMR.strings.log_viewer_empty, modifier = Modifier.fillMaxSize())
-            } else {
-                LogEntryList(
-                    entries = entries,
-                    listState = listState,
-                    contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-                )
             }
         }
     }
@@ -175,17 +306,24 @@ fun LogViewerScreen() {
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
+            shape = AppleShapes.Dialog,
+            containerColor = appleColors.secondaryGroupedBackground,
+            tonalElevation = 0.dp,
             title = { Text(stringResource(TLMR.strings.log_viewer_action_clear)) },
             text = { Text(stringResource(TLMR.strings.log_viewer_clear_confirm)) },
             confirmButton = {
                 TextButton(
                     onClick = {
+                        haptics.reject()
                         showClearDialog = false
                         followTail = true
                         viewModel.clearLog()
                     },
                 ) {
-                    Text(stringResource(MR.strings.action_ok))
+                    Text(
+                        text = stringResource(MR.strings.action_ok),
+                        color = appleColors.destructive,
+                    )
                 }
             },
             dismissButton = {
@@ -198,37 +336,212 @@ fun LogViewerScreen() {
 }
 
 @Composable
+private fun LogFilterPillChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val interactionSource = remember { MutableInteractionSource() }
+
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) appleColors.accent else appleColors.secondaryGroupedBackground,
+        animationSpec = if (accessibility.reduceMotion) {
+            tween(AppleMotion.ReducedMotionFadeDurationMs)
+        } else {
+            appleSpring(response = 0.25f, damping = 1.0f)
+        },
+        label = "logFilterPillBg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        animationSpec = tween(150),
+        label = "logFilterPillText",
+    )
+
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 36.dp)
+            .applePressable(
+                pressedScale = 0.95f,
+                interactionSource = interactionSource,
+            )
+            .clip(AppleShapes.Capsule)
+            .background(bgColor, AppleShapes.Capsule)
+            .then(
+                if (accessibility.increaseContrast && !selected) {
+                    Modifier.border(1.dp, appleColors.separator, AppleShapes.Capsule)
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(
+                role = Role.Tab,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = AppleTypography.subheadline.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = contentColor,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun GlassActionPillItem(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 44.dp, minHeight = 40.dp)
+            .applePressable(
+                pressedScale = 0.92f,
+                enabled = enabled,
+                interactionSource = interactionSource,
+            )
+            .clip(AppleShapes.Capsule)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .alpha(if (enabled) 1f else 0.38f)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
 private fun LogEntryList(
     entries: List<AppLogEntry>,
     listState: LazyListState,
     contentPadding: PaddingValues,
 ) {
+    val appleColors = LocalAppleColors.current
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val errorColor = MaterialTheme.colorScheme.error
     val warnColor = if (isDark) WARN_COLOR_DARK else WARN_COLOR_LIGHT
+
     LazyColumn(
         state = listState,
-        contentPadding = contentPadding + PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        contentPadding = contentPadding + PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(entries, key = { it.id }) { entry ->
-            SelectionContainer {
-                Text(
-                    text = entry.text,
-                    color = when (entry.priority) {
-                        'E', 'A' -> errorColor
-                        'W' -> warnColor
-                        else -> Color.Unspecified
-                    },
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
+        itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
+            val parsed = remember(entry.id, entry.text) { parseLogTimestampAndBody(entry.text) }
+            val accentColor = when (entry.priority) {
+                'E', 'A' -> errorColor
+                'W' -> warnColor
+                else -> appleColors.accent
+            }
+            val bodyColor = when (entry.priority) {
+                'E', 'A' -> errorColor
+                'W' -> warnColor
+                else -> MaterialTheme.colorScheme.onSurface
+            }
+
+            AppleGroupedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppleShapes.Medium,
+            ) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                )
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "#${index + 1}",
+                        style = AppleTypography.caption1.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (parsed.timestamp != null) {
+                        Text(
+                            text = parsed.timestamp,
+                            style = AppleTypography.caption1.tabular().copy(fontFamily = FontFamily.Monospace),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Box(modifier = Modifier.weight(1f))
+                    }
+                    entry.priority?.let { priority ->
+                        Box(
+                            modifier = Modifier
+                                .clip(AppleShapes.Capsule)
+                                .background(accentColor.copy(alpha = 0.14f), AppleShapes.Capsule)
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        ) {
+                            Text(
+                                text = priority.toString(),
+                                style = AppleTypography.caption2.tabular().copy(fontFamily = FontFamily.Monospace),
+                                color = accentColor,
+                            )
+                        }
+                    }
+                }
+                AppleInsetDivider(startIndent = 12.dp)
+                SelectionContainer {
+                    Text(
+                        text = parsed.body,
+                        color = bodyColor,
+                        fontFamily = FontFamily.Monospace,
+                        style = AppleTypography.footnote.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
             }
         }
     }
+}
+
+private data class ParsedLogLine(
+    val timestamp: String?,
+    val body: String,
+)
+
+private val LOG_TIMESTAMP_REGEX = Regex(
+    """^(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3})\s+(.*)$""",
+    setOf(RegexOption.DOT_MATCHES_ALL),
+)
+
+private fun parseLogTimestampAndBody(text: String): ParsedLogLine {
+    val match = LOG_TIMESTAMP_REGEX.matchEntire(text) ?: return ParsedLogLine(timestamp = null, body = text)
+    return ParsedLogLine(
+        timestamp = match.groupValues[1],
+        body = match.groupValues[2],
+    )
 }
 
 @Inject

@@ -43,6 +43,7 @@ directionalViewPager = "1.0.0"
 firebase-bom = "35.2.0"
 firebase-crashlytics = "3.0.8"
 google-services = "4.6.0"
+haze = "2.2.0"
 image-decoder = "18"
 injekt = "1.16.1"
 jsoup = "1.24.1"
@@ -157,6 +158,8 @@ google-api-client-oauth = { module = "com.google.oauth-client:google-oauth-clien
 google-api-services-drive = { module = "com.google.apis:google-api-services-drive", version = "v3-rev197-1.25.0" }
 google-services-gradle = { module = "com.google.gms:google-services", version.ref = "google-services" }
 gradleversionsx = { module = "com.github.ben-manes:gradle-versions-plugin", version = "0.51.0" }
+haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "haze" }
+haze-core = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 image-decoder = { module = "ca.mpreg:imagedecoder", version.ref = "image-decoder" }
 insetter = { module = "dev.chrisbanes.insetter:insetter", version = "0.6.1" }
 injekt = { module = "uy.kohesive.injekt:injekt-core", version.ref = "injekt" }

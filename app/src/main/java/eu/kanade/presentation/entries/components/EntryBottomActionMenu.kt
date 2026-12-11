@@ -2,39 +2,42 @@ package eu.kanade.presentation.entries.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.NewLabel
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,13 +46,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
 import eu.kanade.presentation.entries.DownloadAction
 import eu.kanade.tachiyomi.R
@@ -67,10 +75,19 @@ import mihon.icons.materialsymbols.rounded.DoneAll
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.RemoveDone
-import mihon.icons.materialsymbols.rounded.SwapCalls
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.seconds
 
@@ -92,21 +109,41 @@ fun EntryBottomActionMenu(
     onInternalClicked: (() -> Unit)? = null,
     onSetDateClicked: (() -> Unit)? = null,
 ) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(expandFrom = Alignment.Bottom),
-        exit = shrinkVertically(shrinkTowards = Alignment.Bottom),
+        enter = if (reduceMotion) {
+            fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+        } else {
+            slideInVertically(
+                animationSpec = appleSpring<IntOffset>(response = 0.32f, damping = 0.85f),
+                initialOffsetY = { it },
+            ) + fadeIn(tween(150))
+        },
+        exit = if (reduceMotion) {
+            fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+        } else {
+            slideOutVertically(
+                animationSpec = appleSpring<IntOffset>(response = 0.28f, damping = 1.0f),
+                targetOffsetY = { it },
+            ) + fadeOut(tween(120))
+        },
     ) {
         val scope = rememberCoroutineScope()
         val context = LocalContext.current
         val playerPreferences = remember(context) { context.appGraph.playerPreferences }
-        Surface(
-            modifier = modifier,
-            shape = MaterialTheme.shapes.large.copy(
-                bottomEnd = ZeroCornerSize,
-                bottomStart = ZeroCornerSize,
-            ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        val appleColors = LocalAppleColors.current
+        val haptics = currentAppleHaptics()
+
+        Box(
+            modifier = modifier
+                .padding(
+                    WindowInsets.navigationBars
+                        .only(WindowInsetsSides.Bottom)
+                        .asPaddingValues(),
+                )
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
         ) {
             val haptic = LocalHapticFeedback.current
             val confirm = remember {
@@ -115,6 +152,7 @@ fun EntryBottomActionMenu(
             var resetJob by remember { mutableStateOf<Job?>(null) }
             val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                haptics.confirm()
                 confirm.indices.forEach { i -> confirm[i] = i == toConfirmIndex }
                 resetJob?.cancel()
                 resetJob = scope.launch {
@@ -124,12 +162,13 @@ fun EntryBottomActionMenu(
             }
             Row(
                 modifier = Modifier
-                    .padding(
-                        WindowInsets.navigationBars
-                            .only(WindowInsetsSides.Bottom)
-                            .asPaddingValues(),
+                    .fillMaxWidth()
+                    .appleGlass(
+                        tier = AppleGlassTier.Bar,
+                        shape = AppleShapes.Large,
                     )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBookmarkClicked != null) {
                     val bookmark = if (isManga) MR.strings.action_bookmark else AYMR.strings.action_bookmark_episode
@@ -221,6 +260,7 @@ fun EntryBottomActionMenu(
                         title = stringResource(MR.strings.action_delete),
                         icon = MaterialSymbols.Rounded.Delete,
                         toConfirm = confirm[8],
+                        isDestructive = true,
                         onLongClick = { onLongClickItem(8) },
                         onClick = onDeleteClicked,
                     )
@@ -264,42 +304,77 @@ private fun RowScope.Button(
     toConfirm: Boolean,
     onLongClick: () -> Unit,
     onClick: () -> Unit,
+    isDestructive: Boolean = false,
     content: (@Composable () -> Unit)? = null,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val interactionSource = remember { MutableInteractionSource() }
+
     val animatedWeight by animateFloatAsState(
         targetValue = if (toConfirm) 2f else 1f,
-        label = "weight",
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.28f, damping = 0.90f),
+        label = "bottomMenuActionWeight",
     )
+    val contentTint = when {
+        isDestructive -> appleColors.destructive
+        toConfirm -> appleColors.accent
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+
     Column(
         modifier = Modifier
-            .size(48.dp)
+            .defaultMinSize(minHeight = 48.dp)
             .weight(animatedWeight)
+            .clip(AppleShapes.Medium)
+            .applePressable(
+                pressedScale = 0.92f,
+                interactionSource = interactionSource,
+            )
             .combinedClickable(
-                interactionSource = null,
-                indication = ripple(bounded = false),
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
                 onLongClick = onLongClick,
-                onClick = onClick,
-            ),
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
+            .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = title,
-        )
-        AnimatedVisibility(
-            visible = toConfirm,
-            enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-            exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(),
-        ) {
-            Text(
-                text = title,
-                overflow = TextOverflow.Visible,
-                maxLines = 1,
-                style = MaterialTheme.typography.labelSmall,
+        CompositionLocalProvider(LocalContentColor provides contentTint) {
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = contentTint,
             )
+            AnimatedVisibility(
+                visible = toConfirm,
+                enter = if (reduceMotion) {
+                    fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    expandVertically(expandFrom = Alignment.Top) + fadeIn(tween(140))
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut(tween(120))
+                },
+            ) {
+                Text(
+                    text = title,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    style = AppleTypography.caption2.copy(fontWeight = FontWeight.SemiBold),
+                    color = contentTint,
+                )
+            }
+            content?.invoke()
         }
-        content?.invoke()
     }
 }
 
@@ -318,25 +393,46 @@ fun LibraryBottomActionMenu(
     isManga: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(animationSpec = tween(delayMillis = 300)),
-        exit = shrinkVertically(animationSpec = tween()),
+        enter = if (reduceMotion) {
+            fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+        } else {
+            slideInVertically(
+                animationSpec = appleSpring<IntOffset>(response = 0.32f, damping = 0.85f),
+                initialOffsetY = { it },
+            ) + fadeIn(tween(180))
+        },
+        exit = if (reduceMotion) {
+            fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+        } else {
+            slideOutVertically(
+                animationSpec = appleSpring<IntOffset>(response = 0.28f, damping = 1.0f),
+                targetOffsetY = { it },
+            ) + fadeOut(tween(120))
+        },
     ) {
         val scope = rememberCoroutineScope()
-        Surface(
-            modifier = modifier,
-            shape = MaterialTheme.shapes.large.copy(
-                bottomEnd = ZeroCornerSize,
-                bottomStart = ZeroCornerSize,
-            ),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        val haptics = currentAppleHaptics()
+        val appleColors = LocalAppleColors.current
+
+        Box(
+            modifier = modifier
+                .padding(
+                    WindowInsets.navigationBars
+                        .only(WindowInsetsSides.Bottom)
+                        .asPaddingValues(),
+                )
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
         ) {
             val haptic = LocalHapticFeedback.current
             val confirm = remember { mutableStateListOf(false, false, false, false, false, false, false) }
             var resetJob by remember { mutableStateOf<Job?>(null) }
             val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                haptics.confirm()
                 confirm.indices.forEach { i -> confirm[i] = i == toConfirmIndex }
                 resetJob?.cancel()
                 resetJob = scope.launch {
@@ -348,11 +444,13 @@ fun LibraryBottomActionMenu(
             var overflowExpanded by remember { mutableStateOf(false) }
             Row(
                 modifier = Modifier
-                    .windowInsetsPadding(
-                        WindowInsets.navigationBars
-                            .only(WindowInsetsSides.Bottom),
+                    .fillMaxWidth()
+                    .appleGlass(
+                        tier = AppleGlassTier.Bar,
+                        shape = AppleShapes.Large,
                     )
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Button(
                     title = stringResource(MR.strings.action_move_category),
@@ -386,10 +484,9 @@ fun LibraryBottomActionMenu(
                         onLongClick = { onLongClickItem(3) },
                         onClick = { downloadExpanded = !downloadExpanded },
                     ) {
-                        val onDismissRequest = { downloadExpanded = false }
                         EntryDownloadDropdownMenu(
                             expanded = downloadExpanded,
-                            onDismissRequest = onDismissRequest,
+                            onDismissRequest = { downloadExpanded = false },
                             onDownloadClicked = onDownloadClicked,
                             isManga = isManga,
                         )
@@ -408,29 +505,66 @@ fun LibraryBottomActionMenu(
                             onDismissRequest = { overflowExpanded = false },
                         ) {
                             if (onMigrateClicked != null) {
+                                val migrateInteraction = remember { MutableInteractionSource() }
                                 DropdownMenuItem(
-                                    text = { Text(text = stringResource(MR.strings.action_migrate)) },
+                                    text = {
+                                        Text(
+                                            text = stringResource(MR.strings.action_migrate),
+                                            style = AppleTypography.callout,
+                                        )
+                                    },
                                     onClick = {
+                                        haptics.lightImpact()
                                         onMigrateClicked()
                                         overflowExpanded = false
                                     },
+                                    interactionSource = migrateInteraction,
+                                    modifier = Modifier.applePressable(
+                                        pressedScale = 0.97f,
+                                        interactionSource = migrateInteraction,
+                                    ),
                                 )
                             }
+                            val deleteInteraction = remember { MutableInteractionSource() }
                             DropdownMenuItem(
-                                text = { Text(text = stringResource(MR.strings.action_delete)) },
+                                text = {
+                                    Text(
+                                        text = stringResource(MR.strings.action_delete),
+                                        style = AppleTypography.callout,
+                                        color = appleColors.destructive,
+                                    )
+                                },
                                 onClick = {
+                                    haptics.lightImpact()
                                     onDeleteClicked()
                                     overflowExpanded = false
                                 },
+                                interactionSource = deleteInteraction,
+                                modifier = Modifier.applePressable(
+                                    pressedScale = 0.97f,
+                                    interactionSource = deleteInteraction,
+                                ),
                             )
                             // SY -->
                             if (onClickResetInfo != null) {
+                                val resetInteraction = remember { MutableInteractionSource() }
                                 DropdownMenuItem(
-                                    text = { Text(text = stringResource(TLMR.strings.reset_info)) },
+                                    text = {
+                                        Text(
+                                            text = stringResource(TLMR.strings.reset_info),
+                                            style = AppleTypography.callout,
+                                        )
+                                    },
                                     onClick = {
+                                        haptics.lightImpact()
                                         onClickResetInfo()
                                         overflowExpanded = false
                                     },
+                                    interactionSource = resetInteraction,
+                                    modifier = Modifier.applePressable(
+                                        pressedScale = 0.97f,
+                                        interactionSource = resetInteraction,
+                                    ),
                                 )
                             }
                             // SY <--

@@ -37,8 +37,8 @@ fun GlobalSearchCardRow(
     }
 
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(titles) {
             val title by getAnime(it)
@@ -63,7 +63,7 @@ internal fun AnimeItem(
     // KMK -->
     isSelected: Boolean = false,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
+    Box(modifier = Modifier.width(104.dp)) {
         AnimeComfortableGridItem(
             title = title,
             titleMaxLines = 3,

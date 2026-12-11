@@ -1,17 +1,16 @@
 package eu.kanade.presentation.history.anime.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,28 +23,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.history.HistoryActionIconButton
+import eu.kanade.presentation.history.HistoryResumeOrbButton
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
 import mihon.app.di.appGraph
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Delete
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.concurrent.TimeUnit
-
-private val HistoryItemHeight = 96.dp
 
 @Composable
 fun AnimeHistoryItem(
@@ -57,33 +59,48 @@ fun AnimeHistoryItem(
     onClickFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
     Row(
         modifier = modifier
-            .clickable(onClick = onClickResume)
-            .height(HistoryItemHeight)
-            .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
-            ),
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 88.dp)
+            .applePressable(
+                pressedScale = 0.985f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.lightImpact()
+                    onClickResume()
+                },
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Book(
-            modifier = Modifier.fillMaxHeight(),
+            modifier = Modifier
+                .height(72.dp)
+                .applePressable(pressedScale = 0.92f),
             data = history.coverData,
+            shape = AppleShapes.Small,
             onClick = onClickCover,
         )
         Column(
             modifier = Modifier
                 .weight(1f)
-                .padding(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.small),
+                .padding(start = 12.dp, end = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
-            val textStyle = MaterialTheme.typography.bodyMedium
             Text(
                 text = history.title,
-                fontWeight = FontWeight.SemiBold,
+                style = AppleTypography.headline,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = textStyle,
             )
             val seenAt = remember(timeFormatter, history.seenAt) {
                 history.seenAt?.toTimestampString(timeFormatter) ?: ""
@@ -113,52 +130,51 @@ fun AnimeHistoryItem(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = if (history.episodeNumber > -1) {
+                    stringResource(
+                        AYMR.strings.recent_anime_time,
+                        formatEpisodeNumber(history.episodeNumber),
+                        seenAt,
+                    )
+                } else {
+                    seenAt
+                },
+                style = AppleTypography.subheadline.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (watchProgress != null) {
                 Text(
-                    text = if (history.episodeNumber > -1) {
-                        stringResource(
-                            AYMR.strings.recent_anime_time,
-                            formatEpisodeNumber(history.episodeNumber),
-                            seenAt,
-                        )
-                    } else {
-                        seenAt
-                    },
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = textStyle,
+                    text = watchProgress,
+                    style = AppleTypography.footnote.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-
-                if (watchProgress != null) {
-                    DotSeparatorText()
-                    Text(
-                        text = watchProgress,
-                        maxLines = 1,
-                        color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
         }
 
         if (!history.coverData.isAnimeFavorite) {
-            IconButton(onClick = onClickFavorite) {
-                Icon(
-                    imageVector = Icons.Outlined.FavoriteBorder,
-                    contentDescription = stringResource(MR.strings.add_to_library),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-
-        IconButton(onClick = onClickDelete) {
-            Icon(
-                imageVector = Icons.Outlined.Delete,
-                contentDescription = stringResource(MR.strings.action_delete),
-                tint = MaterialTheme.colorScheme.onSurface,
+            HistoryActionIconButton(
+                icon = Icons.Outlined.FavoriteBorder,
+                contentDescription = stringResource(MR.strings.add_to_library),
+                onClick = onClickFavorite,
             )
         }
+
+        HistoryResumeOrbButton(
+            contentDescription = stringResource(MR.strings.action_resume),
+            onClick = onClickResume,
+        )
+
+        HistoryActionIconButton(
+            icon = MaterialSymbols.Rounded.Delete,
+            contentDescription = stringResource(MR.strings.action_delete),
+            onClick = onClickDelete,
+        )
     }
 }
 

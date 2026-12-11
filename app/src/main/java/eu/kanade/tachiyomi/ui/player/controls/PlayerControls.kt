@@ -18,9 +18,8 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -57,6 +56,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
@@ -92,6 +92,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -163,9 +166,11 @@ fun PlayerControls(
         }
     }
 
+    val playerReduceMotion by playerPreferences.reduceMotion().collectAsState()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion || playerReduceMotion
     val transparentOverlay by animateFloatAsState(
-        if (controlsShown && !areControlsLocked) .8f else 0f,
-        animationSpec = playerControlsExitAnimationSpec(),
+        if (controlsShown && !areControlsLocked) 0.55f else 0f,
+        animationSpec = playerControlsExitAnimationSpec(reduceMotion),
         label = "controls_transparent_overlay",
     )
     GestureHandler(
@@ -227,7 +232,6 @@ fun PlayerControls(
                 val volume by viewModel.currentVolume.collectAsState()
                 val mpvVolume by viewModel.currentMPVVolume.collectAsState()
                 val swapVolumeAndBrightness by gesturePreferences.swapVolumeBrightness().collectAsState()
-                val reduceMotion by playerPreferences.reduceMotion().collectAsState()
 
                 LaunchedEffect(volume, mpvVolume, isVolumeSliderShown) {
                     delay(2000)
@@ -245,25 +249,25 @@ fun PlayerControls(
                     isBrightnessSliderShown,
                     enter =
                     if (!reduceMotion) {
-                        slideInHorizontally(playerControlsEnterAnimationSpec()) {
+                        slideInHorizontally(playerControlsEnterOffsetSpec(reduceMotion)) {
                             if (swapVolumeAndBrightness) -it else it
                         } +
                             fadeIn(
-                                playerControlsEnterAnimationSpec(),
+                                playerControlsEnterAnimationSpec(reduceMotion),
                             )
                     } else {
-                        fadeIn(playerControlsEnterAnimationSpec())
+                        fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     },
                     exit =
                     if (!reduceMotion) {
-                        slideOutHorizontally(playerControlsExitAnimationSpec()) {
+                        slideOutHorizontally(playerControlsExitOffsetSpec(reduceMotion)) {
                             if (swapVolumeAndBrightness) -it else it
                         } +
                             fadeOut(
-                                playerControlsExitAnimationSpec(),
+                                playerControlsExitAnimationSpec(reduceMotion),
                             )
                     } else {
-                        fadeOut(playerControlsExitAnimationSpec())
+                        fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     },
                     modifier = Modifier.constrainAs(brightnessSlider) {
                         if (swapVolumeAndBrightness) {
@@ -286,25 +290,25 @@ fun PlayerControls(
                     isVolumeSliderShown,
                     enter =
                     if (!reduceMotion) {
-                        slideInHorizontally(playerControlsEnterAnimationSpec()) {
+                        slideInHorizontally(playerControlsEnterOffsetSpec(reduceMotion)) {
                             if (swapVolumeAndBrightness) it else -it
                         } +
                             fadeIn(
-                                playerControlsEnterAnimationSpec(),
+                                playerControlsEnterAnimationSpec(reduceMotion),
                             )
                     } else {
-                        fadeIn(playerControlsEnterAnimationSpec())
+                        fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     },
                     exit =
                     if (!reduceMotion) {
-                        slideOutHorizontally(playerControlsExitAnimationSpec()) {
+                        slideOutHorizontally(playerControlsExitOffsetSpec(reduceMotion)) {
                             if (swapVolumeAndBrightness) it else -it
                         } +
                             fadeOut(
-                                playerControlsExitAnimationSpec(),
+                                playerControlsExitAnimationSpec(reduceMotion),
                             )
                     } else {
-                        fadeOut(playerControlsExitAnimationSpec())
+                        fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     },
                     modifier = Modifier.constrainAs(volumeSlider) {
                         if (swapVolumeAndBrightness) {
@@ -329,8 +333,8 @@ fun PlayerControls(
 
                 AnimatedVisibility(
                     isSpeedSliderShown,
-                    enter = fadeIn(playerControlsEnterAnimationSpec()),
-                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    enter = fadeIn(playerControlsEnterAnimationSpec(reduceMotion)),
+                    exit = fadeOut(playerControlsExitAnimationSpec(reduceMotion)),
                     // Beside the play/pause row rather than over it, as controls may be shown while swiping.
                     modifier = Modifier.constrainAs(speedSlider) {
                         linkTo(centerControls.end, parent.end)
@@ -355,8 +359,8 @@ fun PlayerControls(
                 }
                 AnimatedVisibility(
                     currentPlayerUpdate !is PlayerUpdates.None,
-                    enter = fadeIn(playerControlsEnterAnimationSpec()),
-                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    enter = fadeIn(playerControlsEnterAnimationSpec(reduceMotion)),
+                    exit = fadeOut(playerControlsExitAnimationSpec(reduceMotion)),
                     modifier = Modifier.constrainAs(playerUpdates) {
                         linkTo(parent.start, parent.end)
                         linkTo(parent.top, parent.bottom, bias = 0.2f)
@@ -380,16 +384,17 @@ fun PlayerControls(
 
                 AnimatedVisibility(
                     controlsShown && areControlsLocked,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
+                    enter = fadeIn(playerControlsEnterAnimationSpec(reduceMotion)),
+                    exit = fadeOut(playerControlsExitAnimationSpec(reduceMotion)),
                     modifier = Modifier.constrainAs(unlockControlsButton) {
                         top.linkTo(parent.top, spacing.medium)
                         start.linkTo(parent.start, spacing.medium)
                     },
                 ) {
                     ControlsButton(
-                        Icons.Filled.Lock,
+                        icon = Icons.Filled.Lock,
                         onClick = { viewModel.unlockControls() },
+                        smoked = true,
                     )
                 }
                 AnimatedVisibility(
@@ -397,8 +402,8 @@ fun PlayerControls(
                     ((controlsShown && !areControlsLocked) || gestureSeekAmount != null) ||
                         isLoading ||
                         isLoadingEpisode,
-                    enter = fadeIn(playerControlsEnterAnimationSpec()),
-                    exit = fadeOut(playerControlsExitAnimationSpec()),
+                    enter = fadeIn(playerControlsEnterAnimationSpec(reduceMotion)),
+                    exit = fadeOut(playerControlsExitAnimationSpec(reduceMotion)),
                     modifier = Modifier.constrainAs(centerControls) {
                         end.linkTo(parent.absoluteRight)
                         start.linkTo(parent.absoluteLeft)
@@ -420,24 +425,24 @@ fun PlayerControls(
                         paused = paused,
                         gestureSeekAmount = gestureSeekAmount,
                         onPlayPauseClick = viewModel::pauseUnpause,
-                        enter = fadeIn(playerControlsEnterAnimationSpec()),
-                        exit = fadeOut(playerControlsExitAnimationSpec()),
+                        enter = fadeIn(playerControlsEnterAnimationSpec(reduceMotion)),
+                        exit = fadeOut(playerControlsExitAnimationSpec(reduceMotion)),
                     )
                 }
 
                 AnimatedVisibility(
                     visible = (controlsShown || seekBarShown) && !areControlsLocked,
                     enter = if (!reduceMotion) {
-                        slideInVertically(playerControlsEnterAnimationSpec()) { it } +
-                            fadeIn(playerControlsEnterAnimationSpec())
+                        slideInVertically(playerControlsEnterOffsetSpec(reduceMotion)) { it } +
+                            fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     } else {
-                        fadeIn(playerControlsEnterAnimationSpec())
+                        fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     },
                     exit = if (!reduceMotion) {
-                        slideOutVertically(playerControlsExitAnimationSpec()) { it } +
-                            fadeOut(playerControlsExitAnimationSpec())
+                        slideOutVertically(playerControlsExitOffsetSpec(reduceMotion)) { it } +
+                            fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     } else {
-                        fadeOut(playerControlsExitAnimationSpec())
+                        fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     },
                     modifier = Modifier.constrainAs(seekbar) {
                         bottom.linkTo(parent.bottom, spacing.medium)
@@ -474,16 +479,16 @@ fun PlayerControls(
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked,
                     enter = if (!reduceMotion) {
-                        slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
-                            fadeIn(playerControlsEnterAnimationSpec())
+                        slideInHorizontally(playerControlsEnterOffsetSpec(reduceMotion)) { -it } +
+                            fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     } else {
-                        fadeIn(playerControlsEnterAnimationSpec())
+                        fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     },
                     exit = if (!reduceMotion) {
-                        slideOutHorizontally(playerControlsExitAnimationSpec()) { -it } +
-                            fadeOut(playerControlsExitAnimationSpec())
+                        slideOutHorizontally(playerControlsExitOffsetSpec(reduceMotion)) { -it } +
+                            fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     } else {
-                        fadeOut(playerControlsExitAnimationSpec())
+                        fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     },
                     modifier = Modifier.constrainAs(topLeftControls) {
                         top.linkTo(parent.top, spacing.medium)
@@ -505,16 +510,16 @@ fun PlayerControls(
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked,
                     enter = if (!reduceMotion) {
-                        slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
-                            fadeIn(playerControlsEnterAnimationSpec())
+                        slideInHorizontally(playerControlsEnterOffsetSpec(reduceMotion)) { it } +
+                            fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     } else {
-                        fadeIn(playerControlsEnterAnimationSpec())
+                        fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     },
                     exit = if (!reduceMotion) {
-                        slideOutHorizontally(playerControlsExitAnimationSpec()) { it } +
-                            fadeOut(playerControlsExitAnimationSpec())
+                        slideOutHorizontally(playerControlsExitOffsetSpec(reduceMotion)) { it } +
+                            fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     } else {
-                        fadeOut(playerControlsExitAnimationSpec())
+                        fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     },
                     modifier = Modifier.constrainAs(topRightControls) {
                         top.linkTo(parent.top, spacing.medium)
@@ -546,16 +551,16 @@ fun PlayerControls(
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked,
                     enter = if (!reduceMotion) {
-                        slideInHorizontally(playerControlsEnterAnimationSpec()) { it } +
-                            fadeIn(playerControlsEnterAnimationSpec())
+                        slideInHorizontally(playerControlsEnterOffsetSpec(reduceMotion)) { it } +
+                            fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     } else {
-                        fadeIn(playerControlsEnterAnimationSpec())
+                        fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     },
                     exit = if (!reduceMotion) {
-                        slideOutHorizontally(playerControlsExitAnimationSpec()) { it } +
-                            fadeOut(playerControlsExitAnimationSpec())
+                        slideOutHorizontally(playerControlsExitOffsetSpec(reduceMotion)) { it } +
+                            fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     } else {
-                        fadeOut(playerControlsExitAnimationSpec())
+                        fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     },
                     modifier = Modifier.constrainAs(bottomRightControls) {
                         bottom.linkTo(seekbar.top)
@@ -591,16 +596,16 @@ fun PlayerControls(
                 AnimatedVisibility(
                     controlsShown && !areControlsLocked,
                     enter = if (!reduceMotion) {
-                        slideInHorizontally(playerControlsEnterAnimationSpec()) { -it } +
-                            fadeIn(playerControlsEnterAnimationSpec())
+                        slideInHorizontally(playerControlsEnterOffsetSpec(reduceMotion)) { -it } +
+                            fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     } else {
-                        fadeIn(playerControlsEnterAnimationSpec())
+                        fadeIn(playerControlsEnterAnimationSpec(reduceMotion))
                     },
                     exit = if (!reduceMotion) {
-                        slideOutHorizontally(playerControlsExitAnimationSpec()) { -it } +
-                            fadeOut(playerControlsExitAnimationSpec())
+                        slideOutHorizontally(playerControlsExitOffsetSpec(reduceMotion)) { -it } +
+                            fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     } else {
-                        fadeOut(playerControlsExitAnimationSpec())
+                        fadeOut(playerControlsExitAnimationSpec(reduceMotion))
                     },
                     modifier = Modifier.constrainAs(bottomLeftControls) {
                         bottom.linkTo(seekbar.top)
@@ -760,12 +765,38 @@ fun PlayerControls(
     }
 }
 
-fun <T> playerControlsExitAnimationSpec(): FiniteAnimationSpec<T> = tween(
-    durationMillis = 300,
-    easing = FastOutSlowInEasing,
-)
+fun <T> playerControlsExitAnimationSpec(reduceMotion: Boolean = false): FiniteAnimationSpec<T> =
+    if (reduceMotion) {
+        tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+    } else {
+        appleSpring(response = 0.32f, damping = 0.90f)
+    }
 
-fun <T> playerControlsEnterAnimationSpec(): FiniteAnimationSpec<T> = tween(
-    durationMillis = 100,
-    easing = LinearOutSlowInEasing,
-)
+fun <T> playerControlsEnterAnimationSpec(reduceMotion: Boolean = false): FiniteAnimationSpec<T> =
+    if (reduceMotion) {
+        tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+    } else {
+        appleSpring(response = 0.32f, damping = 0.90f)
+    }
+
+private fun playerControlsExitOffsetSpec(reduceMotion: Boolean = false): FiniteAnimationSpec<IntOffset> =
+    if (reduceMotion) {
+        tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+    } else {
+        appleSpring(
+            response = 0.32f,
+            damping = 0.90f,
+            visibilityThreshold = IntOffset.VisibilityThreshold,
+        )
+    }
+
+private fun playerControlsEnterOffsetSpec(reduceMotion: Boolean = false): FiniteAnimationSpec<IntOffset> =
+    if (reduceMotion) {
+        tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+    } else {
+        appleSpring(
+            response = 0.32f,
+            damping = 0.90f,
+            visibilityThreshold = IntOffset.VisibilityThreshold,
+        )
+    }

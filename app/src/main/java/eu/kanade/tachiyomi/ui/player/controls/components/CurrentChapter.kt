@@ -19,34 +19,47 @@ package eu.kanade.tachiyomi.ui.player.controls.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
@@ -55,65 +68,85 @@ fun CurrentChapter(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {},
 ) {
+    val haptics = currentAppleHaptics()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val accent = LocalAppleColors.current.accent
+    val interactionSource = remember { MutableInteractionSource() }
+
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(25))
-            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.6F))
-            .clickable(onClick = onClick)
-            .padding(horizontal = MaterialTheme.padding.mediumSmall, vertical = MaterialTheme.padding.small),
+            .defaultMinSize(minHeight = 40.dp)
+            .applePressable(
+                pressedScale = 0.96f,
+                interactionSource = interactionSource,
+            )
+            .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
+            .padding(horizontal = 14.dp, vertical = MaterialTheme.padding.small),
+        contentAlignment = Alignment.Center,
     ) {
         AnimatedContent(
             targetState = chapter,
             transitionSpec = {
-                if (targetState.start > initialState.start) {
-                    (slideInVertically { height -> height } + fadeIn())
-                        .togetherWith(slideOutVertically { height -> -height } + fadeOut())
+                if (reduceMotion) {
+                    val fade = tween<Float>(AppleMotion.ReducedMotionFadeDurationMs)
+                    fadeIn(fade) togetherWith fadeOut(fade)
                 } else {
-                    (slideInVertically { height -> -height } + fadeIn())
-                        .togetherWith(slideOutVertically { height -> height } + fadeOut())
-                }.using(
-                    SizeTransform(clip = false),
-                )
+                    val slideSpec = appleSpring<androidx.compose.ui.unit.IntOffset>(response = 0.30f, damping = 0.90f)
+                    if (targetState.start > initialState.start) {
+                        (slideInVertically(slideSpec) { height -> height } + fadeIn())
+                            .togetherWith(slideOutVertically(slideSpec) { height -> -height } + fadeOut())
+                    } else {
+                        (slideInVertically(slideSpec) { height -> -height } + fadeIn())
+                            .togetherWith(slideOutVertically(slideSpec) { height -> height } + fadeOut())
+                    }.using(
+                        SizeTransform(clip = false),
+                    )
+                }
             },
             label = "Chapter",
         ) { currentChapter ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Bookmarks,
                     contentDescription = null,
-                    modifier = Modifier
-                        .padding(end = MaterialTheme.padding.extraSmall)
-                        .size(16.dp),
-                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(15.dp),
+                    tint = Color.White.copy(alpha = 0.85f),
                 )
                 Text(
                     text = Utils.prettyTime(currentChapter.start.toInt()),
-                    fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppleTypography.caption1.tabular().copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Clip,
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color = accent,
                 )
                 currentChapter.name.let {
                     Text(
                         text = Typography.bullet.toString(),
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppleTypography.caption1,
                         maxLines = 1,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = Color.White.copy(alpha = 0.60f),
                         overflow = TextOverflow.Clip,
                     )
                     Text(
                         text = it,
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppleTypography.footnote.copy(fontWeight = FontWeight.SemiBold),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        color = Color.White,
                     )
                 }
             }

@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,14 +33,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
-import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.TachiyomiTheme
@@ -48,11 +49,13 @@ import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.isDynamicColorAvailable
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
-import tachiyomi.core.common.preference.InMemoryPreferenceStore
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.secondaryItemAlpha
 
 @Composable
 internal fun AppThemePreferenceWidget(
@@ -84,23 +87,24 @@ private fun AppThemesList(
     }
     LazyRow(
         contentPadding = PaddingValues(horizontal = PrefsHorizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(
             items = appThemes,
             key = { it.name },
         ) { appTheme ->
+            val isSelected = currentTheme == appTheme
             Column(
                 modifier = Modifier
-                    .width(114.dp)
-                    .padding(top = 8.dp),
+                    .width(108.dp)
+                    .padding(top = 4.dp),
             ) {
                 TachiyomiTheme(
                     appTheme = appTheme,
                     amoled = amoled,
                 ) {
                     AppThemePreviewItem(
-                        selected = currentTheme == appTheme,
+                        selected = isSelected,
                         onClick = {
                             onItemClick(appTheme)
                             (context as? Activity)?.let { ActivityCompat.recreate(it) }
@@ -108,17 +112,23 @@ private fun AppThemesList(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
                     text = stringResource(appTheme.titleRes!!),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .secondaryItemAlpha(),
+                    modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     minLines = 2,
-                    style = MaterialTheme.typography.bodyMedium,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (isSelected) {
+                        LocalAppleColors.current.accent
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    style = AppleTypography.caption1.copy(
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
                 )
             }
         }
@@ -130,124 +140,221 @@ fun AppThemePreviewItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val outerShape = RoundedCornerShape(18.dp)
+    val innerShape = RoundedCornerShape(14.dp)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(9f / 16f)
+            .applePressable(pressedScale = 0.95f, interactionSource = interactionSource)
             .border(
-                width = 4.dp,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    DividerDefaults.color
-                },
-                shape = RoundedCornerShape(17.dp),
+                width = if (selected) 2.5.dp else 1.dp,
+                color = if (selected) appleColors.accent else appleColors.separator,
+                shape = outerShape,
             )
-            .padding(4.dp)
-            .clip(RoundedCornerShape(13.dp))
-            .background(MaterialTheme.colorScheme.background)
-            .clickable(onClick = onClick),
+            .padding(3.5.dp)
+            .clip(innerShape)
+            .background(appleColors.groupedBackground)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.segmentTick()
+                    onClick()
+                },
+            )
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // App Bar
+        // Top bar + Dynamic Island / active check badge
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(40.dp)
-                .padding(8.dp),
+                .height(22.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxHeight(0.8f)
-                    .weight(0.7f)
-                    .padding(end = 4.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        shape = MaterialTheme.shapes.small,
-                    ),
+                    .weight(1f)
+                    .padding(end = 6.dp)
+                    .height(10.dp)
+                    .clip(AppleShapes.Capsule)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f)),
             )
 
-            Box(
-                modifier = Modifier.weight(0.3f),
-                contentAlignment = Alignment.CenterEnd,
+            if (selected) {
+                Icon(
+                    imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                    contentDescription = stringResource(MR.strings.selected),
+                    tint = appleColors.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(16.dp)
+                        .border(1.dp, appleColors.separator, CircleShape),
+                )
+            }
+        }
+
+        // Mini inset grouped card with cover + vibrant accent button
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .background(appleColors.secondaryGroupedBackground)
+                .padding(6.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (selected) {
-                    Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
-                        contentDescription = stringResource(MR.strings.selected),
-                        tint = MaterialTheme.colorScheme.primary,
+                Box(
+                    modifier = Modifier
+                        .width(26.dp)
+                        .aspectRatio(ItemCover.Book.ratio)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(appleColors.tertiaryGroupedBackground)
+                        .border(0.5.dp, appleColors.separator, RoundedCornerShape(4.dp)),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(3.dp)
+                            .size(width = 16.dp, height = 8.dp)
+                            .clip(RoundedCornerShape(3.dp)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(1f)
+                                .background(MaterialTheme.colorScheme.tertiary),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .weight(1f)
+                                .background(MaterialTheme.colorScheme.secondary),
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.9f)
+                            .height(5.dp)
+                            .clip(AppleShapes.Capsule)
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)),
                     )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.65f)
+                            .height(4.dp)
+                            .clip(AppleShapes.Capsule)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
+                    )
+                    // Vibrant theme accent pill button
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(12.dp)
+                            .clip(AppleShapes.Capsule)
+                            .background(appleColors.accent),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(3.dp)
+                                .clip(AppleShapes.Capsule)
+                                .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)),
+                        )
+                    }
                 }
             }
         }
 
-        // Cover
-        Box(
+        // Secondary mini grouped row
+        Row(
             modifier = Modifier
-                .padding(start = 8.dp, top = 2.dp)
-                .background(
-                    color = DividerDefaults.color,
-                    shape = MaterialTheme.shapes.small,
-                )
-                .fillMaxWidth(0.5f)
-                .aspectRatio(ItemCover.Book.ratio),
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(7.dp))
+                .background(appleColors.secondaryGroupedBackground)
+                .padding(horizontal = 6.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .padding(4.dp)
-                    .size(width = 24.dp, height = 16.dp)
-                    .clip(RoundedCornerShape(5.dp)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(12.dp)
-                        .background(MaterialTheme.colorScheme.tertiary),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(12.dp)
-                        .background(MaterialTheme.colorScheme.secondary),
-                )
-            }
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(AppleShapes.Capsule)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.50f)),
+            )
+            Box(
+                modifier = Modifier
+                    .size(width = 16.dp, height = 9.dp)
+                    .clip(AppleShapes.Capsule)
+                    .background(appleColors.accent),
+            )
         }
 
-        // Bottom bar
+        // Floating bottom glass pill tab bar
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
-            contentAlignment = Alignment.BottomCenter,
+                .height(24.dp)
+                .clip(AppleShapes.Capsule)
+                .background(appleColors.glassSurface.copy(alpha = 0.90f))
+                .border(
+                    width = 0.75.dp,
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            appleColors.glassBorderTop,
+                            appleColors.glassBorderBottom,
+                        ),
+                    ),
+                    shape = AppleShapes.Capsule,
+                )
+                .padding(horizontal = 8.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
+                Box(
                     modifier = Modifier
-                        .height(32.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .size(width = 16.dp, height = 10.dp)
+                        .clip(AppleShapes.Capsule)
+                        .background(appleColors.accent.copy(alpha = 0.22f)),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(17.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.primary,
-                                shape = CircleShape,
-                            ),
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(appleColors.accent),
                     )
+                }
+                repeat(3) {
                     Box(
                         modifier = Modifier
-                            .padding(start = 8.dp)
-                            .alpha(0.6f)
-                            .height(17.dp)
-                            .weight(1f)
-                            .background(
-                                color = MaterialTheme.colorScheme.onSurface,
-                                shape = MaterialTheme.shapes.small,
-                            ),
+                            .size(5.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
                     )
                 }
             }

@@ -12,7 +12,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.NonRestartableComposable
@@ -28,6 +27,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.apple.applePressable
 import kotlin.math.ln
 
 /**
@@ -59,6 +59,11 @@ fun Surface(
         Box(
             modifier = modifier
                 .minimumInteractiveComponentSize()
+                .applePressable(
+                    pressedScale = 0.96f,
+                    enabled = enabled,
+                    interactionSource = interactionSource,
+                )
                 .surface(
                     shape = shape,
                     backgroundColor = surfaceColorAtElevation(
@@ -70,7 +75,7 @@ fun Surface(
                 )
                 .combinedClickable(
                     interactionSource = interactionSource,
-                    indication = ripple(),
+                    indication = null,
                     enabled = enabled,
                     role = Role.Button,
                     onLongClick = onLongClick,

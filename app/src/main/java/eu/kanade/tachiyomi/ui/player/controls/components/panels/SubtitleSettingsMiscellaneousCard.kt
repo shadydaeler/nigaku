@@ -43,19 +43,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.ExpandableCard
 import eu.kanade.presentation.player.components.SliderItem
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -63,20 +71,28 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val preferences = remember { context.appGraph.subtitlePreferences }
+    val haptics = currentAppleHaptics()
     var isExpanded by remember { mutableStateOf(true) }
     ExpandableCard(
         isExpanded,
         title = {
-            Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Icon(Icons.Default.Tune, null)
                 Text(stringResource(AYMR.strings.player_sheets_sub_misc_title))
             }
         },
         onExpand = { isExpanded = !isExpanded },
-        modifier.widthIn(max = CARDS_MAX_WIDTH),
+        modifier = modifier
+            .widthIn(max = CARDS_MAX_WIDTH)
+            .playerPanelGlass(),
+        shape = AppleShapes.Large,
         colors = panelCardsColors(),
     ) {
         Column {
+            AppleInsetDivider(startIndent = 0.dp)
             var overrideAssSubs by remember {
                 mutableStateOf(
                     SubtitleAssOverride.byValue(mpv.getPropertyString("sub-ass-override") ?: "no"),
@@ -87,30 +103,36 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .applePressable(0.98f)
                         .clickable(
                             onClick = {
+                                haptics.lightImpact()
                                 selectingOverrideAss = !selectingOverrideAss
                             },
                         )
                         .padding(MaterialTheme.padding.large),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Default.BorderStyle, null)
                     Column {
                         Text(
                             text = stringResource(AYMR.strings.player_sheets_sub_override_ass),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = AppleTypography.subheadline,
                         )
                         Text(
                             text = stringResource(overrideAssSubs.titleRes),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppleTypography.caption1,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 DropdownMenu(expanded = selectingOverrideAss, onDismissRequest = { selectingOverrideAss = false }) {
                     SubtitleAssOverride.entries.forEach { option ->
                         DropdownMenuItem(
-                            text = { Text(stringResource(option.titleRes)) },
+                            text = { Text(stringResource(option.titleRes), style = AppleTypography.subheadline) },
                             onClick = {
+                                haptics.segmentTick()
                                 overrideAssSubs = option
                                 preferences.overrideSubsASS().set(option)
                                 mpv.setPropertyString("sub-ass-override", option.value)
@@ -186,6 +208,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
             ) {
                 TextButton(
                     onClick = {
+                        haptics.lightImpact()
                         preferences.subtitlePos().deleteAndGet().let {
                             subPos = it
                             mpv.setPropertyInt("sub-pos", it)

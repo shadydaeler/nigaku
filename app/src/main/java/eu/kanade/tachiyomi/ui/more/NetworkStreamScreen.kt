@@ -2,16 +2,19 @@ package eu.kanade.tachiyomi.ui.more
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -27,15 +30,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.core.net.toUri
 import aniyomi.util.trimOrNull
 import eu.kanade.presentation.components.AppBar
@@ -44,12 +50,19 @@ import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest.NetworkHeader
 import kotlinx.coroutines.launch
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.secondaryItemAlpha
 import tachiyomi.core.common.i18n.stringResource as coreStringResource
 
 /**
@@ -65,6 +78,8 @@ fun NetworkStreamScreen() {
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     var url by rememberSaveable { mutableStateOf("") }
     var title by rememberSaveable { mutableStateOf("") }
@@ -81,6 +96,7 @@ fun NetworkStreamScreen() {
     val canPlay = isUrlValid && isSubtitleValid
 
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBarScrollBehavior = scrollBehavior,
         topBar = { behavior ->
             AppBar(
@@ -93,116 +109,171 @@ fun NetworkStreamScreen() {
     ) { contentPadding ->
         Column(
             modifier = Modifier
+                .fillMaxSize()
                 .padding(contentPadding)
+                .imePadding()
                 .verticalScroll(scrollState)
-                .padding(horizontal = MaterialTheme.padding.large, vertical = MaterialTheme.padding.medium),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            OutlinedTextField(
-                value = url,
-                onValueChange = { url = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_url_label)) },
-                placeholder = { Text(stringResource(TLMR.strings.network_stream_url_placeholder)) },
-                isError = url.isNotBlank() && !isUrlValid,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (url.isNotBlank() && !isUrlValid) {
-                Text(
-                    text = stringResource(TLMR.strings.network_stream_invalid_url),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = MaterialTheme.padding.extraSmall),
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                NetworkSectionHeader(title = stringResource(TLMR.strings.network_stream))
+                AppleGroupedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppleShapes.Medium,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = url,
+                            onValueChange = { url = it },
+                            shape = AppleShapes.Small,
+                            label = { Text(stringResource(TLMR.strings.network_stream_url_label)) },
+                            placeholder = { Text(stringResource(TLMR.strings.network_stream_url_placeholder)) },
+                            isError = url.isNotBlank() && !isUrlValid,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                imeAction = ImeAction.Next,
+                                keyboardType = KeyboardType.Uri,
+                            ),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (url.isNotBlank() && !isUrlValid) {
+                            Text(
+                                text = stringResource(TLMR.strings.network_stream_invalid_url),
+                                color = appleColors.destructive,
+                                style = AppleTypography.caption1,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+
+                    AppleInsetDivider(startIndent = 16.dp)
+
+                    OutlinedTextField(
+                        value = title,
+                        onValueChange = { title = it },
+                        shape = AppleShapes.Small,
+                        label = { Text(stringResource(TLMR.strings.network_stream_title_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                AppleGroupedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppleShapes.Medium,
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = subtitleUrl,
+                            onValueChange = { subtitleUrl = it },
+                            shape = AppleShapes.Small,
+                            label = { Text(stringResource(TLMR.strings.network_stream_subtitle_label)) },
+                            singleLine = true,
+                            isError = subtitleUrl.isNotBlank() && !isSubtitleValid,
+                            keyboardOptions = KeyboardOptions(
+                                imeAction = ImeAction.Next,
+                                keyboardType = KeyboardType.Uri,
+                            ),
+                            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (subtitleUrl.isNotBlank() && !isSubtitleValid) {
+                            Text(
+                                text = stringResource(TLMR.strings.network_stream_invalid_subtitle),
+                                color = appleColors.destructive,
+                                style = AppleTypography.caption1,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
 
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_title_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
+                    AppleInsetDivider(startIndent = 16.dp)
 
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = subtitleUrl,
-                onValueChange = { subtitleUrl = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_subtitle_label)) },
-                singleLine = true,
-                isError = subtitleUrl.isNotBlank() && !isSubtitleValid,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (subtitleUrl.isNotBlank() && !isSubtitleValid) {
-                Text(
-                    text = stringResource(TLMR.strings.network_stream_invalid_subtitle),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = MaterialTheme.padding.extraSmall),
-                )
+                    OutlinedTextField(
+                        value = subtitleLabel,
+                        onValueChange = { subtitleLabel = it },
+                        shape = AppleShapes.Small,
+                        label = { Text(stringResource(TLMR.strings.network_stream_subtitle_language_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                NetworkSectionHeader(title = stringResource(TLMR.strings.network_stream_headers_label))
+                AppleGroupedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppleShapes.Medium,
+                ) {
+                    OutlinedTextField(
+                        value = referer,
+                        onValueChange = { referer = it },
+                        shape = AppleShapes.Small,
+                        label = { Text(stringResource(TLMR.strings.network_stream_referer_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
+                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    )
 
-            OutlinedTextField(
-                value = subtitleLabel,
-                onValueChange = { subtitleLabel = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_subtitle_language_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
+                    AppleInsetDivider(startIndent = 16.dp)
 
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+                    OutlinedTextField(
+                        value = userAgent,
+                        onValueChange = { userAgent = it },
+                        shape = AppleShapes.Small,
+                        label = { Text(stringResource(TLMR.strings.network_stream_user_agent_label)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                    )
 
-            OutlinedTextField(
-                value = referer,
-                onValueChange = { referer = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_referer_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, keyboardType = KeyboardType.Uri),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
+                    AppleInsetDivider(startIndent = 16.dp)
 
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
+                    OutlinedTextField(
+                        value = headersRaw,
+                        onValueChange = { headersRaw = it },
+                        shape = AppleShapes.Small,
+                        label = { Text(stringResource(TLMR.strings.network_stream_headers_label)) },
+                        placeholder = { Text(stringResource(TLMR.strings.network_stream_headers_hint)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                            .height(140.dp),
+                        keyboardOptions = KeyboardOptions(
+                            imeAction = ImeAction.Default,
+                            keyboardType = KeyboardType.Text,
+                        ),
+                        textStyle = AppleTypography.footnote.copy(fontFamily = FontFamily.Monospace),
+                    )
+                }
+            }
 
-            OutlinedTextField(
-                value = userAgent,
-                onValueChange = { userAgent = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_user_agent_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
-
-            OutlinedTextField(
-                value = headersRaw,
-                onValueChange = { headersRaw = it },
-                label = { Text(stringResource(TLMR.strings.network_stream_headers_label)) },
-                placeholder = { Text(stringResource(TLMR.strings.network_stream_headers_hint)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default, keyboardType = KeyboardType.Text),
-                textStyle = MaterialTheme.typography.bodyMedium,
-            )
-
-            Spacer(modifier = Modifier.height(MaterialTheme.padding.large))
-
-            Button(
+            ApplePillButton(
                 onClick = {
                     focusManager.clearFocus()
                     keyboardController?.hide()
@@ -210,6 +281,7 @@ fun NetworkStreamScreen() {
                     val customHeaders = validationResult.fold(
                         onSuccess = { it.toMutableList() },
                         onFailure = { error ->
+                            haptics.reject()
                             val message = if (error is HeaderFormatException) {
                                 context.coreStringResource(
                                     TLMR.strings.network_stream_header_error,
@@ -221,7 +293,7 @@ fun NetworkStreamScreen() {
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(message)
                             }
-                            return@Button
+                            return@ApplePillButton
                         },
                     )
 
@@ -237,32 +309,37 @@ fun NetworkStreamScreen() {
                         headers = customHeaders,
                     )
 
+                    haptics.confirm()
                     context.startActivity(PlayerActivity.newStreamIntent(context, request))
                     navigator.pop()
                 },
                 enabled = canPlay,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                Icon(
+                    imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                )
                 Text(text = stringResource(TLMR.strings.network_stream_play))
             }
 
             Text(
                 text = stringResource(TLMR.strings.network_stream_summary),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = MaterialTheme.padding.small)
-                    .secondaryItemAlpha(),
+                style = AppleTypography.footnote,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
             )
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = MaterialTheme.padding.medium),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 TextButton(
                     onClick = {
+                        haptics.lightImpact()
                         url = ""
                         title = ""
                         subtitleUrl = ""
@@ -272,11 +349,28 @@ fun NetworkStreamScreen() {
                         headersRaw = ""
                     },
                 ) {
-                    Text(text = stringResource(TLMR.strings.network_stream_reset))
+                    Text(
+                        text = stringResource(TLMR.strings.network_stream_reset),
+                        style = AppleTypography.subheadline.copy(fontWeight = FontWeight.Medium),
+                        color = appleColors.destructive,
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun NetworkSectionHeader(title: String) {
+    Text(
+        text = title.uppercase(),
+        style = AppleTypography.footnote.copy(
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.04.em,
+        ),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
 }
 
 private fun String.isValidStreamUrl(): Boolean {

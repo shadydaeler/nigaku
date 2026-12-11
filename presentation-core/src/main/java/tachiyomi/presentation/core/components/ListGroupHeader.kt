@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
@@ -21,7 +22,6 @@ fun ListGroupHeader(
                 vertical = MaterialTheme.padding.small,
             ),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.SemiBold,
-        style = MaterialTheme.typography.bodyMedium,
+        style = AppleTypography.footnote.copy(fontWeight = FontWeight.SemiBold),
     )
 }

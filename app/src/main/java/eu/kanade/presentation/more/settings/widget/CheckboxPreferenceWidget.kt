@@ -5,6 +5,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 @Composable
 fun CheckboxPreferenceWidget(
@@ -16,6 +17,7 @@ fun CheckboxPreferenceWidget(
     enabled: Boolean = true,
     onCheckedChanged: (Boolean) -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
     TextPreferenceWidget(
         modifier = modifier,
         title = title,
@@ -30,6 +32,11 @@ fun CheckboxPreferenceWidget(
             )
         },
         enabled = enabled,
-        onPreferenceClick = { onCheckedChanged(!checked) },
+        hapticOnClick = false,
+        onPreferenceClick = {
+            val next = !checked
+            if (next) haptics.toggleOn() else haptics.toggleOff()
+            onCheckedChanged(next)
+        },
     )
 }

@@ -1,16 +1,35 @@
 package tachiyomi.presentation.core.components.material
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.apple.rubberband
 
 /**
  * @param refreshing Whether the layout is currently refreshing
@@ -29,6 +48,45 @@ fun PullRefresh(
     content: @Composable () -> Unit,
 ) {
     val state = rememberPullToRefreshState()
+    val haptics = currentAppleHaptics()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val density = LocalDensity.current
+
+    var thresholdHapticFired by remember { mutableStateOf(false) }
+    LaunchedEffect(state, refreshing) {
+        snapshotFlow { state.distanceFraction }
+            .collect { fraction ->
+                if (refreshing) return@collect
+                if (fraction >= 1f && !thresholdHapticFired) {
+                    haptics.gestureThreshold()
+                    thresholdHapticFired = true
+                } else if (fraction < 0.85f) {
+                    thresholdHapticFired = false
+                }
+            }
+    }
+
+    val distanceFraction = state.distanceFraction.coerceAtLeast(0f)
+    val isVisible = refreshing || distanceFraction > 0.01f
+    val indicatorAlpha by animateFloatAsState(
+        targetValue = if (isVisible) 1f else 0f,
+        animationSpec = if (reduceMotion) {
+            tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+        } else {
+            AppleMotion.SnappySpring
+        },
+        label = "pullRefreshAlpha",
+    )
+
+    val baseTravelPx = with(density) { 48.dp.toPx() }
+    val maxDimensionPx = with(density) { 96.dp.toPx() }
+    val targetFraction = if (refreshing) maxOf(distanceFraction, 1f) else distanceFraction
+    val rubberbandedOffsetPx = rubberband(
+        overshoot = targetFraction * baseTravelPx,
+        dimension = maxDimensionPx,
+        constant = 0.55f,
+    )
+
     Box(
         modifier = modifier
             .pullToRefresh(
@@ -40,14 +98,37 @@ fun PullRefresh(
     ) {
         content()
 
-        PullToRefreshDefaults.Indicator(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(indicatorPadding),
-            isRefreshing = refreshing,
-            state = state,
-            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (indicatorAlpha > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(indicatorPadding)
+                    .padding(top = 8.dp)
+                    .graphicsLayer {
+                        alpha = indicatorAlpha
+                        translationY = if (reduceMotion) 0f else rubberbandedOffsetPx
+                        val scale = if (reduceMotion || refreshing) {
+                            1f
+                        } else {
+                            0.75f + 0.25f * distanceFraction.coerceIn(0f, 1f)
+                        }
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .size(40.dp)
+                    .shadow(elevation = 4.dp, shape = AppleShapes.Capsule, clip = false)
+                    .appleGlass(
+                        tier = AppleGlassTier.Capsule,
+                        shape = AppleShapes.Capsule,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppleActivitySpinner(
+                    modifier = Modifier.size(22.dp),
+                    progress = if (refreshing) null else distanceFraction.coerceIn(0f, 1f),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
     }
 }

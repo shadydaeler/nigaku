@@ -10,24 +10,21 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -35,6 +32,13 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import `is`.xyz.mpv.Utils
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.abs
@@ -63,46 +67,66 @@ fun MiddlePlayerControls(
     exit: ExitTransition,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val clickEvent = LocalPlayerButtonsClickEvent.current
+
     Row(
-        modifier,
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.large),
     ) {
         AnimatedVisibility(
-            visible = controlsShown && !areControlsLocked,
+            visible = controlsShown && !areControlsLocked && gestureSeekAmount == null,
             enter = enter,
             exit = exit,
         ) {
-            if (gestureSeekAmount == null) {
-                ControlsButton(
-                    Icons.Filled.SkipPrevious,
-                    onClick = onSkipPrevious,
-                    iconSize = 48.dp,
-                    enabled = hasPrevious,
-                )
-            }
+            ControlsButton(
+                icon = Icons.Filled.SkipPrevious,
+                onClick = onSkipPrevious,
+                iconSize = 28.dp,
+                enabled = hasPrevious,
+                smoked = true,
+                smokedSize = 52.dp,
+            )
         }
 
         val icon = AnimatedImageVector.animatedVectorResource(R.drawable.anim_play_to_pause)
         val interaction = remember { MutableInteractionSource() }
         when {
             gestureSeekAmount != null -> {
-                Text(
-                    stringResource(
-                        AYMR.strings.player_gesture_seek_indicator,
-                        if (gestureSeekAmount.second >= 0) '+' else '-',
-                        Utils.prettyTime(abs(gestureSeekAmount.second)),
-                        Utils.prettyTime(gestureSeekAmount.first + gestureSeekAmount.second),
-                    ),
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        shadow = Shadow(Color.Black, blurRadius = 5f),
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                )
+                Box(
+                    modifier = Modifier
+                        .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.76f)
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(
+                            AYMR.strings.player_gesture_seek_indicator,
+                            if (gestureSeekAmount.second >= 0) '+' else '-',
+                            Utils.prettyTime(abs(gestureSeekAmount.second)),
+                            Utils.prettyTime(gestureSeekAmount.first + gestureSeekAmount.second),
+                        ),
+                        style = AppleTypography.title3.tabular().copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
-            (isLoading || isLoadingEpisode) && showLoadingCircle -> CircularProgressIndicator(Modifier.size(96.dp))
+            (isLoading || isLoadingEpisode) && showLoadingCircle -> {
+                Box(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.72f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppleActivitySpinner(
+                        color = Color.White,
+                        modifier = Modifier.size(34.dp),
+                    )
+                }
+            }
 
             else -> {
                 AnimatedVisibility(
@@ -110,36 +134,50 @@ fun MiddlePlayerControls(
                     enter = enter,
                     exit = exit,
                 ) {
-                    Image(
-                        painter = rememberAnimatedVectorPainter(icon, !paused),
+                    Box(
                         modifier = Modifier
-                            .size(96.dp)
-                            .clip(CircleShape)
-                            .clickable(
-                                interaction,
-                                ripple(),
-                                onClick = onPlayPauseClick,
+                            .size(76.dp)
+                            .applePressable(
+                                pressedScale = 0.88f,
+                                interactionSource = interaction,
                             )
-                            .padding(MaterialTheme.padding.medium),
-                        contentDescription = null,
-                    )
+                            .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.74f)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = {
+                                    haptics.lightImpact()
+                                    clickEvent()
+                                    onPlayPauseClick()
+                                },
+                            )
+                            .padding(18.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = rememberAnimatedVectorPainter(icon, !paused),
+                            modifier = Modifier.size(40.dp),
+                            contentDescription = null,
+                        )
+                    }
                 }
             }
         }
 
         AnimatedVisibility(
-            visible = controlsShown && !areControlsLocked,
+            visible = controlsShown && !areControlsLocked && gestureSeekAmount == null,
             enter = enter,
             exit = exit,
         ) {
-            if (gestureSeekAmount == null) {
-                ControlsButton(
-                    Icons.Filled.SkipNext,
-                    onClick = onSkipNext,
-                    iconSize = 48.dp,
-                    enabled = hasNext,
-                )
-            }
+            ControlsButton(
+                icon = Icons.Filled.SkipNext,
+                onClick = onSkipNext,
+                iconSize = 28.dp,
+                enabled = hasNext,
+                smoked = true,
+                smokedSize = 52.dp,
+            )
         }
     }
 }

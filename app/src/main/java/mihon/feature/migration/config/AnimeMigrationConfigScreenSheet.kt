@@ -10,18 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,13 +25,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
+import eu.kanade.presentation.browse.BrowseFilterPill
 import eu.kanade.presentation.components.AdaptiveSheet
 import mihon.app.di.appGraph
 import mihon.domain.migration.models.MigrationFlag
 import mihon.feature.common.utils.getLabel
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.materialsymbols.rounded.Warning
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleSwitch
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.theme.active
@@ -50,6 +55,7 @@ fun AnimeMigrationConfigScreenSheet(
     onStartMigration: (extraSearchQuery: String?) -> Unit,
 ) {
     val preferences = LocalContext.current.appGraph.sourcePreferences
+    val appleColors = LocalAppleColors.current
     var extraSearchQuery by rememberSaveable { mutableStateOf("") }
     val migrationFlagsBit by preferences.migrationFlags.collectAsState()
     val migrationFlags = remember(migrationFlagsBit) { MigrationFlag.fromBit(migrationFlagsBit) }
@@ -61,62 +67,61 @@ fun AnimeMigrationConfigScreenSheet(
                     .weight(1f, fill = false)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(top = MaterialTheme.padding.medium),
+                    .padding(top = 12.dp),
             ) {
                 Text(
                     text = stringResource(MR.strings.migrationConfigScreen_dataToMigrateHeader),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppleTypography.headline,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = MaterialTheme.padding.extraSmall)
-                        .padding(horizontal = MaterialTheme.padding.medium),
+                        .padding(top = 4.dp, start = 16.dp, end = 16.dp),
                 )
-                Spacer(modifier = Modifier.height(MaterialTheme.padding.extraSmall))
+                Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = MaterialTheme.padding.medium)
-                        .padding(bottom = MaterialTheme.padding.extraSmall),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     MigrationFlag.entries
                         .filterNot { it == MigrationFlag.REMOVE_DOWNLOAD }
                         .fastForEach { flag ->
                             val selected = flag in migrationFlags
-                            FilterChip(
+                            BrowseFilterPill(
+                                label = stringResource(flag.getLabel()),
                                 selected = selected,
                                 onClick = {
                                     val newFlags = if (selected) migrationFlags - flag else migrationFlags + flag
                                     preferences.migrationFlags.set(MigrationFlag.toBit(newFlags))
                                 },
-                                label = { Text(stringResource(flag.getLabel())) },
-                                leadingIcon = {
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Check,
-                                            contentDescription = null,
-                                        )
-                                    }
-                                },
+                                icon = if (selected) MaterialSymbols.Rounded.Check else null,
                             )
                         }
                 }
                 val removeDownloads = MigrationFlag.REMOVE_DOWNLOAD in migrationFlags
-                MigrationSheetSwitchItem(
-                    title = stringResource(MR.strings.migrationConfigScreen_removeDownloadsTitle),
-                    subtitle = null,
-                    checked = removeDownloads,
-                    onClick = {
-                        val newFlags = if (removeDownloads) {
-                            migrationFlags - MigrationFlag.REMOVE_DOWNLOAD
-                        } else {
-                            migrationFlags +
-                                MigrationFlag.REMOVE_DOWNLOAD
-                        }
-                        preferences.migrationFlags.set(MigrationFlag.toBit(newFlags))
-                    },
-                )
-                MigrationSheetDividerItem()
+                AppleGroupedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    containerColor = appleColors.tertiaryGroupedBackground,
+                ) {
+                    MigrationSheetSwitchItem(
+                        title = stringResource(MR.strings.migrationConfigScreen_removeDownloadsTitle),
+                        subtitle = null,
+                        checked = removeDownloads,
+                        onClick = {
+                            val newFlags = if (removeDownloads) {
+                                migrationFlags - MigrationFlag.REMOVE_DOWNLOAD
+                            } else {
+                                migrationFlags +
+                                    MigrationFlag.REMOVE_DOWNLOAD
+                            }
+                            preferences.migrationFlags.set(MigrationFlag.toBit(newFlags))
+                        },
+                    )
+                }
                 OutlinedTextField(
                     value = extraSearchQuery,
                     onValueChange = { extraSearchQuery = it },
@@ -127,24 +132,18 @@ fun AnimeMigrationConfigScreenSheet(
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(
-                            horizontal = MaterialTheme.padding.medium,
-                            vertical = MaterialTheme.padding.extraSmall,
-                        ),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
-            HorizontalDivider()
-            Button(
+            AppleInsetDivider(startIndent = 0.dp)
+            ApplePillButton(
                 onClick = {
                     val cleanedExtraSearchQuery = extraSearchQuery.trim().ifBlank { null }
                     onStartMigration(cleanedExtraSearchQuery)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = MaterialTheme.padding.medium,
-                        vertical = MaterialTheme.padding.small,
-                    ),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText))
             }
@@ -173,23 +172,41 @@ private fun MigrationSheetSwitchItem(
     checked: Boolean,
     onClick: () -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
+
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable {
+            if (!checked) haptics.toggleOn() else haptics.toggleOff()
+            onClick()
+        },
         trailingContent = {
-            Switch(
+            AppleSwitch(
                 checked = checked,
                 onCheckedChange = null,
             )
         },
-        supportingContent = subtitle?.let { { Text(text = subtitle) } },
+        supportingContent = subtitle?.let {
+            {
+                Text(
+                    text = subtitle,
+                    style = AppleTypography.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        content = { Text(text = title) },
+        content = {
+            Text(
+                text = title,
+                style = AppleTypography.callout,
+            )
+        },
     )
 }
 
 @Composable
 private fun MigrationSheetDividerItem() {
-    HorizontalDivider(modifier = Modifier.padding(vertical = MaterialTheme.padding.extraSmall))
+    AppleInsetDivider(modifier = Modifier.padding(vertical = MaterialTheme.padding.extraSmall))
 }
 
 @Composable
@@ -199,7 +216,7 @@ private fun MigrationSheetWarningItem(
     ListItem(
         leadingContent = {
             Icon(
-                imageVector = Icons.Outlined.Warning,
+                imageVector = MaterialSymbols.Rounded.Warning,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.active,
             )
@@ -208,7 +225,8 @@ private fun MigrationSheetWarningItem(
         content = {
             Text(
                 text = text,
-                color = MaterialTheme.colorScheme.error,
+                style = AppleTypography.footnote,
+                color = LocalAppleColors.current.destructive,
                 modifier = Modifier,
             )
         },

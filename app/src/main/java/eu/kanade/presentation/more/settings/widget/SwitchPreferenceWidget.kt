@@ -3,7 +3,6 @@ package eu.kanade.presentation.more.settings.widget
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -11,6 +10,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Preview
+import tachiyomi.presentation.core.apple.AppleSwitch
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 @Composable
 fun SwitchPreferenceWidget(
@@ -22,13 +23,14 @@ fun SwitchPreferenceWidget(
     enabled: Boolean = true,
     onCheckedChanged: (Boolean) -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
     TextPreferenceWidget(
         modifier = modifier,
         title = title,
         subtitle = subtitle,
         icon = icon,
         widget = {
-            Switch(
+            AppleSwitch(
                 checked = checked,
                 onCheckedChange = null,
                 enabled = enabled,
@@ -36,7 +38,12 @@ fun SwitchPreferenceWidget(
             )
         },
         enabled = enabled,
-        onPreferenceClick = { onCheckedChanged(!checked) },
+        hapticOnClick = false,
+        onPreferenceClick = {
+            val next = !checked
+            if (next) haptics.toggleOn() else haptics.toggleOff()
+            onCheckedChanged(next)
+        },
     )
 }
 

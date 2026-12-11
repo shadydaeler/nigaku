@@ -111,6 +111,12 @@ fun BrowseTab() {
 
     val state = rememberPagerState { tabs.size }
 
+    LaunchedEffect(tabs.size) {
+        if (tabs.isNotEmpty() && state.currentPage > tabs.lastIndex) {
+            state.scrollToPage(tabs.lastIndex)
+        }
+    }
+
     TabbedScreen(
         titleRes = MR.strings.browse,
         tabs = tabs,

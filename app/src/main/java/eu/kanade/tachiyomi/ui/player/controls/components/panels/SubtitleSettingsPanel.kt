@@ -53,6 +53,11 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import `is`.xyz.mpv.MPV
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -76,6 +81,7 @@ fun SubtitleSettingsPanel(
             }
         }
 
+        val haptics = currentAppleHaptics()
         val pagerState = rememberPagerState { 3 }
         if (orientation == ORIENTATION_PORTRAIT) {
             Column(
@@ -89,11 +95,19 @@ fun SubtitleSettingsPanel(
                     title = {
                         Text(
                             text = stringResource(AYMR.strings.player_sheets_subtitles_settings_title),
-                            style = MaterialTheme.typography.headlineMedium.copy(shadow = Shadow(blurRadius = 20f)),
+                            style = AppleTypography.title3.copy(shadow = Shadow(blurRadius = 20f)),
                         )
                     },
                     navigationIcon = {
-                        IconButton(onClick = onDismissRequest) {
+                        IconButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                onDismissRequest()
+                            },
+                            modifier = Modifier
+                                .applePressable(0.88f)
+                                .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f),
+                        ) {
                             Icon(imageVector = Icons.AutoMirrored.Default.ArrowBack, contentDescription = null)
                         }
                     },
@@ -126,14 +140,23 @@ fun SubtitleSettingsPanel(
                     Modifier
                         .width(CARDS_MAX_WIDTH),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(AYMR.strings.player_sheets_subtitles_settings_title),
-                        style = MaterialTheme.typography.headlineMedium.copy(
+                        style = AppleTypography.title3.copy(
                             shadow = Shadow(blurRadius = 20f),
                         ),
                     )
-                    IconButton(onDismissRequest) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onDismissRequest()
+                        },
+                        modifier = Modifier
+                            .applePressable(0.88f)
+                            .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f),
+                    ) {
                         Icon(imageVector = Icons.Default.Close, contentDescription = null)
                     }
                 }

@@ -15,11 +15,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.presentation.library.components.LibraryTabs
 import eu.kanade.tachiyomi.ui.library.manga.MangaLibraryItem
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.manga.LibraryManga
 import tachiyomi.domain.library.model.LibraryDisplayMode
@@ -82,6 +84,8 @@ fun MangaLibraryContent(
             }
         }
 
+        val bottomBarClearance = if (!isTabletUi() && selection.isEmpty()) 88.dp else 0.dp
+
         PullRefresh(
             refreshing = isRefreshing,
             onRefresh = {
@@ -98,7 +102,9 @@ fun MangaLibraryContent(
         ) {
             MangaLibraryPager(
                 state = pagerState,
-                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+                contentPadding = PaddingValues(
+                    bottom = contentPadding.calculateBottomPadding() + bottomBarClearance,
+                ),
                 hasActiveFilters = hasActiveFilters,
                 selectedManga = selection,
                 searchQuery = searchQuery,

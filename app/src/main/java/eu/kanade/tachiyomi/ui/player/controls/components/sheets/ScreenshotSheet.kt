@@ -17,12 +17,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.presentation.player.components.SwitchPreference
 import eu.kanade.tachiyomi.ui.player.ArtType
 import eu.kanade.tachiyomi.ui.player.controls.components.dialogs.PlayerDialog
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.components.ActionButton
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -52,7 +55,10 @@ fun ScreenshotSheet(
     ) {
         Column {
             Row(
-                modifier = Modifier.padding(top = MaterialTheme.padding.medium),
+                modifier = Modifier.padding(
+                    top = MaterialTheme.padding.small,
+                    bottom = if (hasSubTracks) MaterialTheme.padding.small else MaterialTheme.padding.medium,
+                ),
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
                 ActionButton(
@@ -94,6 +100,7 @@ fun ScreenshotSheet(
             }
 
             if (hasSubTracks) {
+                AppleInsetDivider(startIndent = 16.dp)
                 SwitchPreference(
                     value = showSubtitles,
                     onValueChange = onToggleShowSubtitles,
@@ -101,8 +108,8 @@ fun ScreenshotSheet(
                     content = {
                         Text(
                             text = stringResource(AYMR.strings.screenshot_show_subs),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            style = AppleTypography.subheadline,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                     },
                 )

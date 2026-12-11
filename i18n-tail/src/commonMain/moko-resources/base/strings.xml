@@ -596,4 +596,12 @@
     <string name="pref_horizontal_swipe_gesture">Horizontal swipe</string>
     <string name="horizontal_swipe_speed">Speed</string>
     <string name="horizontal_swipe_off">Off</string>
+    <!-- Accessibility -->
+    <string name="pref_category_accessibility">Accessibility</string>
+    <string name="pref_ui_reduce_motion">Reduce motion</string>
+    <string name="pref_reduce_motion_summary">Replace spring and parallax transitions with gentle cross-fades</string>
+    <string name="pref_reduce_transparency">Reduce transparency</string>
+    <string name="pref_reduce_transparency_summary">Replace translucent glass surfaces with solid high-legibility backgrounds</string>
+    <string name="pref_increase_contrast">Increase contrast</string>
+    <string name="pref_increase_contrast_summary">Use higher contrast borders and surfaces</string>
 </resources>

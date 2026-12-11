@@ -1,5 +1,6 @@
 package tachiyomi.presentation.core.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
@@ -13,6 +14,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
 
 @Composable
 fun Pill(
@@ -22,22 +29,31 @@ fun Pill(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    val appleColors = LocalAppleColors.current
+    val increaseContrast = LocalAppleAccessibility.current.increaseContrast
+    val border = if (increaseContrast) {
+        BorderStroke(1.dp, appleColors.separator)
+    } else {
+        null
+    }
+
     Surface(
         modifier = modifier
             .padding(start = 4.dp),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = AppleShapes.Capsule,
         color = color,
         contentColor = contentColor,
+        border = border,
     ) {
         Box(
             modifier = Modifier
-                .padding(6.dp, 1.dp),
+                .padding(horizontal = 7.dp, vertical = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = text,
                 maxLines = 1,
-                style = style,
+                style = style.tabular(),
             )
         }
     }
@@ -51,12 +67,16 @@ fun Pill(
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     fontSize: TextUnit = LocalTextStyle.current.fontSize,
 ) {
-    val style = LocalTextStyle.current
+    val resolvedStyle = if (fontSize.isSpecified) {
+        AppleTypography.caption1.tabular().copy(fontSize = fontSize)
+    } else {
+        AppleTypography.caption1.tabular()
+    }
     Pill(
         text = text,
         modifier = modifier,
         color = color,
         contentColor = contentColor,
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = fontSize),
+        style = resolvedStyle,
     )
 }

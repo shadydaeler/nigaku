@@ -31,6 +31,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import kotlinx.coroutines.delay
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -45,17 +47,24 @@ fun RepeatingIconButton(
     content: @Composable () -> Unit,
 ) {
     val currentClickListener by rememberUpdatedState(onClick)
+    val haptics = currentAppleHaptics()
     var pressed by remember { mutableStateOf(false) }
 
     IconButton(
-        modifier = modifier.pointerInteropFilter {
-            pressed = when (it.action) {
-                MotionEvent.ACTION_DOWN -> true
-                else -> false
-            }
+        modifier = modifier
+            .applePressable(
+                pressedScale = 0.88f,
+                enabled = enabled,
+                interactionSource = interactionSource,
+            )
+            .pointerInteropFilter {
+                pressed = when (it.action) {
+                    MotionEvent.ACTION_DOWN -> true
+                    else -> false
+                }
 
-            true
-        },
+                true
+            },
         onClick = {},
         enabled = enabled,
         interactionSource = interactionSource,
@@ -66,6 +75,7 @@ fun RepeatingIconButton(
         var currentDelayMillis = maxDelayMillis
 
         while (enabled && pressed) {
+            haptics.segmentTick()
             currentClickListener()
             delay(currentDelayMillis)
             currentDelayMillis =

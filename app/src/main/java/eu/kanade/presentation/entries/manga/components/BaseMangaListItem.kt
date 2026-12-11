@@ -1,6 +1,7 @@
 package eu.kanade.presentation.entries.manga.components
 
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -10,12 +11,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.entries.components.ItemCover
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
@@ -29,14 +36,30 @@ fun BaseMangaListItem(
     actions: @Composable RowScope.() -> Unit = {},
     content: @Composable RowScope.() -> Unit = { defaultContent(manga) },
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
             .combinedClickable(
-                onClick = onClickItem,
-                onLongClick = onLongClickItem,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.lightImpact()
+                    onClickItem()
+                },
+                onLongClick = onLongClickItem?.let { longClick ->
+                    {
+                        haptics.contextClick()
+                        longClick()
+                    }
+                },
             )
             .height(76.dp)
-            .padding(horizontal = MaterialTheme.padding.medium, vertical = 3.dp),
+            .padding(horizontal = MaterialTheme.padding.medium, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         cover()
@@ -50,6 +73,7 @@ private val defaultCover: @Composable RowScope.(Manga, () -> Unit) -> Unit = { m
         modifier = Modifier
             .fillMaxHeight(),
         data = manga,
+        shape = AppleShapes.Small,
         onClick = onClick,
     )
 }
@@ -61,7 +85,8 @@ private val defaultContent: @Composable RowScope.(Manga) -> Unit = {
             modifier = Modifier
                 .padding(start = MaterialTheme.padding.medium),
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 2,
+            style = AppleTypography.subheadline.copy(fontWeight = FontWeight.Medium),
         )
     }
 }

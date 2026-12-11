@@ -18,19 +18,19 @@
 package eu.kanade.tachiyomi.ui.player.controls.components
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.appleSmokedGlass
 
 @Composable
 fun PlayerUpdate(
@@ -39,9 +39,8 @@ fun PlayerUpdate(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(0.4f))
-            .padding(vertical = MaterialTheme.padding.small, horizontal = MaterialTheme.padding.medium)
+            .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.74f)
+            .padding(vertical = 8.dp, horizontal = 16.dp)
             .animateContentSize(),
         contentAlignment = Alignment.Center,
     ) { content() }
@@ -53,6 +52,10 @@ fun TextPlayerUpdate(
     modifier: Modifier = Modifier,
 ) {
     PlayerUpdate(modifier) {
-        Text(text)
+        Text(
+            text = text,
+            color = Color.White,
+            style = AppleTypography.subheadline.tabular().copy(fontWeight = FontWeight.SemiBold),
+        )
     }
 }

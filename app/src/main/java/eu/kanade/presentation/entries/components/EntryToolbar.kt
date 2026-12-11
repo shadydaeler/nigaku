@@ -1,21 +1,52 @@
 package eu.kanade.presentation.entries.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.surfaceColorAtElevation
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
-import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
+import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.EntryDownloadDropdownMenu
+import eu.kanade.presentation.components.UpIcon
 import eu.kanade.presentation.entries.DownloadAction
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeRoute
@@ -23,16 +54,28 @@ import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.SourceFeedRoute
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Close
 import mihon.icons.materialsymbols.rounded.Download
 import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.icons.materialsymbols.rounded.FlipToBack
+import mihon.icons.materialsymbols.rounded.MoreVert
 import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.active
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EntryToolbar(
     title: String,
@@ -73,85 +116,195 @@ fun EntryToolbar(
     }
     val context = LocalContext.current
     val isHomeEnabled = remember(context) { context.appGraph.uiPreferences.showHomeOnRelatedAnimes.get() }
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     val isActionMode = actionModeCounter > 0
-    AppBar(
-        titleContent = {
-            if (isActionMode) {
-                AppBarTitle(actionModeCounter.toString())
-            } else {
-                AppBarTitle(title, modifier = Modifier.alpha(titleAlphaProvider()))
-            }
-        },
-        modifier = modifier,
-        backgroundColor = MaterialTheme.colorScheme
-            .surfaceColorAtElevation(3.dp)
-            .copy(alpha = if (isActionMode) 1f else backgroundAlphaProvider()),
-        navigateUp = {
-            if (isActionMode) {
-                onCancelActionMode()
-            } else {
-                navigateUp()
+    val rawBackgroundAlpha = if (isActionMode) 1f else backgroundAlphaProvider().coerceIn(0f, 1f)
+    val orbAlpha = if (isActionMode) 0f else (1f - rawBackgroundAlpha).coerceIn(0f, 1f)
 
-                if (isHomeEnabled) {
-                    val routes = navigator.routes
-                    if ((routes.size >= 2 && routes[routes.size - 2] is AnimeRoute) ||
-                        routes.size >= 5
+    Box(modifier = modifier.fillMaxWidth()) {
+        if (rawBackgroundAlpha > 0.01f) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = rawBackgroundAlpha }
+                    .appleGlass(
+                        tier = AppleGlassTier.Bar,
+                        shape = RectangleShape,
+                    ),
+            )
+            AppleInsetDivider(
+                startIndent = 0.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .graphicsLayer { alpha = rawBackgroundAlpha },
+            )
+        }
+
+        TopAppBar(
+            navigationIcon = {
+                if (isActionMode) {
+                    val cancelInteraction = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onCancelActionMode()
+                        },
+                        interactionSource = cancelInteraction,
+                        modifier = Modifier
+                            .clip(AppleShapes.Capsule)
+                            .applePressable(pressedScale = 0.90f, interactionSource = cancelInteraction),
                     ) {
-                        onHomeClicked()
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Close,
+                            contentDescription = stringResource(MR.strings.action_cancel),
+                        )
+                    }
+                } else {
+                    EntryGlassOrbButton(
+                        orbAlpha = orbAlpha,
+                        onClick = {
+                            navigateUp()
+                            if (isHomeEnabled) {
+                                val routes = navigator.routes
+                                if ((routes.size >= 2 && routes[routes.size - 2] is AnimeRoute) ||
+                                    routes.size >= 5
+                                ) {
+                                    onHomeClicked()
+                                }
+                            }
+                        },
+                    ) {
+                        UpIcon()
                     }
                 }
-            }
-        },
-        actions = {
-            var downloadExpanded by remember { mutableStateOf(false) }
-            if (onClickDownload != null) {
-                val onDismissRequest = { downloadExpanded = false }
-                EntryDownloadDropdownMenu(
-                    expanded = downloadExpanded,
-                    onDismissRequest = onDismissRequest,
-                    onDownloadClicked = onClickDownload,
-                    isManga = isManga,
-                )
-            }
-
-            val filterTint = if (hasFilters) MaterialTheme.colorScheme.active else LocalContentColor.current
-            AppBarActions(
-                actions = buildList {
+            },
+            title = {
+                ProvideTextStyle(value = AppleTypography.headline) {
                     if (isActionMode) {
-                        add(
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_select_all),
-                                icon = MaterialSymbols.Rounded.SelectAll,
-                                onClick = onSelectAll,
-                            ),
-                        )
-                        add(
-                            AppBar.Action(
-                                title = stringResource(MR.strings.action_select_inverse),
-                                icon = MaterialSymbols.Rounded.FlipToBack,
-                                onClick = onInvertSelection,
-                            ),
-                        )
-                        return@buildList
-                    }
-                    if (onClickDownload != null) {
-                        add(
-                            AppBar.Action(
-                                title = stringResource(MR.strings.manga_download),
-                                icon = MaterialSymbols.Rounded.Download,
-                                onClick = { downloadExpanded = !downloadExpanded },
-                            ),
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Pill(
+                                text = actionModeCounter.toString(),
+                                color = appleColors.accent.copy(alpha = 0.16f),
+                                contentColor = appleColors.accent,
+                                style = AppleTypography.subheadline.tabular().copy(fontWeight = FontWeight.SemiBold),
+                            )
+                            Text(
+                                text = stringResource(MR.strings.selected),
+                                style = AppleTypography.headline,
+                                maxLines = 1,
+                            )
+                        }
+                    } else {
+                        AppBarTitle(
+                            title = title,
+                            modifier = Modifier.graphicsLayer { alpha = titleAlphaProvider() },
                         )
                     }
-                    add(
-                        AppBar.Action(
-                            title = stringResource(MR.strings.action_filter),
-                            icon = MaterialSymbols.Rounded.FilterList,
-                            iconTint = filterTint,
-                            onClick = onClickFilter,
-                        ),
-                    )
+                }
+            },
+            actions = {
+                if (isActionMode) {
+                    val selectAllInteraction = remember { MutableInteractionSource() }
+                    TooltipBox(
+                        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                        tooltip = { PlainTooltip { Text(stringResource(MR.strings.action_select_all)) } },
+                        state = rememberTooltipState(),
+                        focusable = false,
+                    ) {
+                        IconButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                onSelectAll()
+                            },
+                            interactionSource = selectAllInteraction,
+                            modifier = Modifier
+                                .clip(AppleShapes.Capsule)
+                                .applePressable(pressedScale = 0.90f, interactionSource = selectAllInteraction),
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.SelectAll,
+                                contentDescription = stringResource(MR.strings.action_select_all),
+                            )
+                        }
+                    }
+
+                    val invertInteraction = remember { MutableInteractionSource() }
+                    TooltipBox(
+                        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                        tooltip = { PlainTooltip { Text(stringResource(MR.strings.action_select_inverse)) } },
+                        state = rememberTooltipState(),
+                        focusable = false,
+                    ) {
+                        IconButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                onInvertSelection()
+                            },
+                            interactionSource = invertInteraction,
+                            modifier = Modifier
+                                .clip(AppleShapes.Capsule)
+                                .applePressable(pressedScale = 0.90f, interactionSource = invertInteraction),
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.FlipToBack,
+                                contentDescription = stringResource(MR.strings.action_select_inverse),
+                            )
+                        }
+                    }
+                    return@TopAppBar
+                }
+
+                var downloadExpanded by remember { mutableStateOf(false) }
+                if (onClickDownload != null) {
+                    Box {
+                        EntryGlassOrbButton(
+                            orbAlpha = orbAlpha,
+                            tooltip = stringResource(MR.strings.manga_download),
+                            onClick = { downloadExpanded = !downloadExpanded },
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.Download,
+                                contentDescription = stringResource(MR.strings.manga_download),
+                            )
+                        }
+                        EntryDownloadDropdownMenu(
+                            expanded = downloadExpanded,
+                            onDismissRequest = { downloadExpanded = false },
+                            onDownloadClicked = onClickDownload,
+                            isManga = isManga,
+                        )
+                    }
+                }
+
+                EntryGlassOrbButton(
+                    orbAlpha = orbAlpha,
+                    tooltip = stringResource(MR.strings.action_filter),
+                    onClick = onClickFilter,
+                ) {
+                    Box {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.FilterList,
+                            contentDescription = stringResource(MR.strings.action_filter),
+                            tint = if (hasFilters) appleColors.accent else LocalContentColor.current,
+                        )
+                        if (hasFilters) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 2.dp, y = (-2).dp)
+                                    .size(6.dp)
+                                    .background(color = appleColors.accent, shape = CircleShape),
+                            )
+                        }
+                    }
+                }
+
+                val overflowActions = buildList {
                     // SY -->
                     if (onClickEditInfo != null) {
                         add(
@@ -200,7 +353,6 @@ fun EntryToolbar(
                             onClick = onClickRefresh,
                         ),
                     )
-
                     if (onClickEditCategory != null) {
                         add(
                             AppBar.OverflowAction(
@@ -249,10 +401,121 @@ fun EntryToolbar(
                             ),
                         )
                     }
-                },
-            )
-        },
-        isActionMode = isActionMode,
-        onCancelActionMode = onCancelActionMode,
-    )
+                }
+
+                if (overflowActions.isNotEmpty()) {
+                    var showMenu by remember { mutableStateOf(false) }
+                    Box {
+                        EntryGlassOrbButton(
+                            orbAlpha = orbAlpha,
+                            tooltip = stringResource(MR.strings.action_menu_overflow_description),
+                            onClick = { showMenu = !showMenu },
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.MoreVert,
+                                contentDescription = stringResource(MR.strings.action_menu_overflow_description),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                        ) {
+                            overflowActions.forEach { overflow ->
+                                val itemInteraction = remember { MutableInteractionSource() }
+                                DropdownMenuItem(
+                                    onClick = {
+                                        haptics.lightImpact()
+                                        overflow.onClick()
+                                        showMenu = false
+                                    },
+                                    text = {
+                                        Text(
+                                            text = overflow.title,
+                                            style = AppleTypography.callout,
+                                        )
+                                    },
+                                    interactionSource = itemInteraction,
+                                    modifier = Modifier.applePressable(
+                                        pressedScale = 0.97f,
+                                        interactionSource = itemInteraction,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                scrolledContainerColor = Color.Transparent,
+            ),
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EntryGlassOrbButton(
+    orbAlpha: Float,
+    onClick: () -> Unit,
+    tooltip: String? = null,
+    content: @Composable () -> Unit,
+) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
+    val buttonContent: @Composable () -> Unit = {
+        Box(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clickable(
+                    role = Role.Button,
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = {
+                        haptics.lightImpact()
+                        onClick()
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .applePressable(
+                        pressedScale = 0.90f,
+                        interactionSource = interactionSource,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (orbAlpha > 0.01f) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = orbAlpha }
+                            .appleGlass(
+                                tier = AppleGlassTier.Capsule,
+                                shape = AppleShapes.Capsule,
+                            ),
+                    )
+                }
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                    content()
+                }
+            }
+        }
+    }
+
+    if (tooltip != null) {
+        TooltipBox(
+            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+            tooltip = { PlainTooltip { Text(tooltip) } },
+            state = rememberTooltipState(),
+            focusable = false,
+        ) {
+            buttonContent()
+        }
+    } else {
+        buttonContent()
+    }
 }

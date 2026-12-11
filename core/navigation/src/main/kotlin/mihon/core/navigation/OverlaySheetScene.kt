@@ -1,7 +1,19 @@
 package mihon.core.navigation
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.contains
@@ -10,6 +22,9 @@ import androidx.navigation3.scene.OverlayScene
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleSpring
 
 data class OverlaySheetScene<T : Any>(
     override val key: Any,
@@ -19,7 +34,45 @@ data class OverlaySheetScene<T : Any>(
 
     override val entries = listOf(entry)
     override val overlaidEntries = previousEntries
-    override val content: @Composable () -> Unit = { entry.Content() }
+    override val content: @Composable () -> Unit = {
+        val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+        var entered by remember(key) { mutableStateOf(false) }
+        LaunchedEffect(key) {
+            entered = true
+        }
+
+        val progress by animateFloatAsState(
+            targetValue = if (entered) 1f else 0f,
+            animationSpec = if (reduceMotion) {
+                tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+            } else {
+                appleSpring(response = 0.32f, damping = 0.90f)
+            },
+            label = "overlaySheetProgress",
+        )
+        val clampedProgress = progress.coerceIn(0f, 1f)
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.32f * clampedProgress)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        if (reduceMotion) {
+                            alpha = clampedProgress
+                        } else {
+                            translationY = size.height * (1f - progress)
+                        }
+                    },
+                propagateMinConstraints = true,
+            ) {
+                entry.Content()
+            }
+        }
+    }
 
     companion object {
         fun overlaySheet() = metadata {

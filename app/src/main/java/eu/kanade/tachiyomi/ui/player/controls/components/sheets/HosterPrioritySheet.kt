@@ -19,6 +19,9 @@ import eu.kanade.presentation.player.components.HosterPriorityList
 import eu.kanade.presentation.player.components.PlayerSheet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -39,6 +42,7 @@ fun HosterPrioritySheet(
 ) {
     var order by remember { mutableStateOf(hosterNames) }
     var disabled by remember { mutableStateOf(disabledNames) }
+    val haptics = currentAppleHaptics()
 
     PlayerSheet(
         onDismissRequest = onDismissRequest,
@@ -58,16 +62,22 @@ fun HosterPrioritySheet(
             ) {
                 Text(
                     text = stringResource(AYMR.strings.pref_hosters_priority),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = AppleTypography.title3,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { onSave(order, disabled) }) {
+                TextButton(
+                    onClick = {
+                        haptics.confirm()
+                        onSave(order, disabled)
+                    },
+                    modifier = Modifier.applePressable(0.95f),
+                ) {
                     Text(text = stringResource(MR.strings.action_save))
                 }
             }
             Text(
                 text = stringResource(AYMR.strings.player_hoster_priority_info),
-                style = MaterialTheme.typography.bodySmall,
+                style = AppleTypography.footnote,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = MaterialTheme.padding.medium),
             )

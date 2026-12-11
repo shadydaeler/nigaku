@@ -1,9 +1,14 @@
 package mihon.core.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.SizeTransform
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -18,10 +23,16 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.defaultPopTransitionSpec
 import androidx.navigation3.ui.defaultPredictivePopTransitionSpec
 import androidx.navigation3.ui.defaultTransitionSpec
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
+
+val LocalAnimatedVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
 val LocalNavigator = compositionLocalOf<Navigator> {
     error("LocalNavigator not initialized!")
@@ -119,16 +130,52 @@ fun NavigatorDisplay(
     }
     val entries = rememberDecoratedNavEntries(
         entries = navEntries,
-        entryDecorators = entryDecorators + rememberLeavingEntryInputNavEntryDecorator(),
+        entryDecorators = entryDecorators +
+            rememberLeavingEntryInputNavEntryDecorator() +
+            rememberAnimatedVisibilityScopeNavEntryDecorator(),
     )
-    NavDisplay(
-        entries = entries,
-        modifier = modifier,
-        onBack = { navigator.pop() },
-        sceneStrategies = sceneStrategies,
-        sizeTransform = sizeTransform,
-        transitionSpec = transitionSpec,
-        popTransitionSpec = popTransitionSpec,
-        predictivePopTransitionSpec = predictivePopTransitionSpec,
-    )
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    if (LocalSharedTransitionScope.current != null) {
+        NavDisplay(
+            entries = entries,
+            modifier = modifier,
+            onBack = { navigator.pop() },
+            sceneStrategies = sceneStrategies,
+            sizeTransform = sizeTransform,
+            transitionSpec = transitionSpec,
+            popTransitionSpec = popTransitionSpec,
+            predictivePopTransitionSpec = predictivePopTransitionSpec,
+        )
+    } else {
+        SharedTransitionLayout {
+            CompositionLocalProvider(
+                LocalSharedTransitionScope provides this,
+            ) {
+                NavDisplay(
+                    entries = entries,
+                    modifier = modifier,
+                    onBack = { navigator.pop() },
+                    sceneStrategies = sceneStrategies,
+                    sizeTransform = sizeTransform,
+                    transitionSpec = transitionSpec,
+                    popTransitionSpec = popTransitionSpec,
+                    predictivePopTransitionSpec = predictivePopTransitionSpec,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T : Any> rememberAnimatedVisibilityScopeNavEntryDecorator(): NavEntryDecorator<T> {
+    return remember {
+        NavEntryDecorator { entry ->
+            val scope = LocalAnimatedVisibilityScope.current ?: LocalNavAnimatedContentScope.current
+            CompositionLocalProvider(
+                LocalAnimatedVisibilityScope provides scope,
+            ) {
+                entry.Content()
+            }
+        }
+    }
 }

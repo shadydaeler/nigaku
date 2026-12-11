@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.LineStyle
 import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.TextFormat
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +48,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -62,247 +69,267 @@ fun SubtitleSettingsDialog(
     var shadowRadius by remember { mutableFloatStateOf(initialSettings.shadowRadius.value) }
     var fontFamily by remember { mutableStateOf(initialSettings.fontFamily) }
     var borderStyle by remember { mutableStateOf(initialSettings.borderStyle) }
+    val haptics = currentAppleHaptics()
 
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = {
-            Text(
-                text = stringResource(TLMR.strings.cast_subtitle_settings),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                SettingSection(
-                    title = stringResource(TLMR.strings.cast_subtitle_font_size),
-                    icon = Icons.Default.FormatSize,
-                ) {
-                    Column {
-                        Text(
-                            text = "${fontSize.toInt()}sp",
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
-                        Slider(
-                            value = fontSize,
-                            onValueChange = { fontSize = it },
-                            valueRange = 12f..40f,
-                            steps = 27,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        )
-                    }
-                }
-                SettingSection(
-                    title = stringResource(TLMR.strings.cast_subtitle_text_color),
-                    icon = Icons.Default.Palette,
-                ) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        maxItemsInEachRow = 4,
-                    ) {
-                        SubtitleColorOptions.forEach { color ->
-                            ColorButton(
-                                color = color,
-                                isSelected = textColor == color,
-                                onClick = { textColor = color },
-                                modifier = Modifier.size(40.dp),
-                            )
-                        }
-                    }
-                }
-
-                // Background Color Section
-                SettingSection(
-                    title = stringResource(TLMR.strings.cast_subtitle_background),
-                    icon = Icons.Default.FormatColorFill,
-                ) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        maxItemsInEachRow = 4,
-                    ) {
-                        BackgroundColorOptions.forEach { color ->
-                            ColorButton(
-                                color = color,
-                                isSelected = backgroundColor == color,
-                                onClick = { backgroundColor = color },
-                                modifier = Modifier.size(40.dp),
-                            )
-                        }
-                    }
-                }
-
-                // Shadow Section
-                SettingSection(
-                    title = stringResource(TLMR.strings.cast_subtitle_shadow),
-                    icon = Icons.Default.Opacity,
-                ) {
-                    Column {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = when {
-                                    shadowRadius <= 0 -> stringResource(TLMR.strings.cast_subtitle_shadow_None)
-                                    shadowRadius <= 3 -> stringResource(TLMR.strings.cast_subtitle_shadow_Light)
-                                    shadowRadius <= 6 -> stringResource(TLMR.strings.cast_subtitle_shadow_Medium)
-                                    else -> stringResource(TLMR.strings.cast_subtitle_shadow_Strong)
-                                },
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                            Text(
-                                text = "${shadowRadius.toInt()}",
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                        Slider(
-                            value = shadowRadius,
-                            onValueChange = { shadowRadius = it },
-                            valueRange = 0f..10f,
-                            steps = 9,
-                            colors = SliderDefaults.colors(
-                                thumbColor = MaterialTheme.colorScheme.primary,
-                                activeTrackColor = MaterialTheme.colorScheme.primary,
-                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        )
-                    }
-                }
-
-                // Font Family Section
-                SettingSection(
-                    title = stringResource(TLMR.strings.cast_subtitle_font_family),
-                    icon = Icons.Default.TextFormat,
-                ) {
-                    FontFamilySelector(
-                        selectedFamily = fontFamily,
-                        onFamilySelected = { newFamily ->
-                            fontFamily = newFamily
-                        },
-                    )
-                }
-
-                // Border Style Section
-                SettingSection(
-                    title = stringResource(TLMR.strings.cast_subtitle_border_style),
-                    icon = Icons.Default.LineStyle,
-                ) {
-                    BorderStyleSelector(
-                        selectedStyle = borderStyle,
-                        onStyleSelected = { borderStyle = it },
-                    )
-                }
-
-                Box(
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        AlertDialogContent(
+            title = {
+                Text(
+                    text = stringResource(TLMR.strings.cast_subtitle_settings),
+                )
+            },
+            text = {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(100.dp)
-                        .background(
-                            Color(0xFF1A1A1A),
-                            MaterialTheme.shapes.medium,
-                        )
-                        .border(
-                            1.dp,
-                            MaterialTheme.colorScheme.surfaceVariant,
-                            MaterialTheme.shapes.medium,
-                        )
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center,
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(
-                        text = stringResource(TLMR.strings.cast_subtitle_preview),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = fontSize.sp,
-                            color = textColor,
-                            fontFamily = fontFamily,
-                            shadow = when {
-                                shadowRadius <= 0 -> null
-
-                                shadowRadius <= 3 -> Shadow(
-                                    color = Color.Black,
-                                    offset = androidx.compose.ui.geometry.Offset(0f, 0f),
-                                    blurRadius = 0f,
+                    SettingSection(
+                        title = stringResource(TLMR.strings.cast_subtitle_font_size),
+                        icon = Icons.Default.FormatSize,
+                    ) {
+                        Column {
+                            Text(
+                                text = "${fontSize.toInt()}sp",
+                                style = AppleTypography.caption1.tabular(),
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                            Slider(
+                                value = fontSize,
+                                onValueChange = {
+                                    if (it.toInt() != fontSize.toInt()) haptics.segmentTick()
+                                    fontSize = it
+                                },
+                                valueRange = 12f..40f,
+                                steps = 27,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                ),
+                            )
+                        }
+                    }
+                    SettingSection(
+                        title = stringResource(TLMR.strings.cast_subtitle_text_color),
+                        icon = Icons.Default.Palette,
+                    ) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            maxItemsInEachRow = 4,
+                        ) {
+                            SubtitleColorOptions.forEach { color ->
+                                ColorButton(
+                                    color = color,
+                                    isSelected = textColor == color,
+                                    onClick = {
+                                        haptics.segmentTick()
+                                        textColor = color
+                                    },
+                                    modifier = Modifier.size(40.dp),
                                 )
+                            }
+                        }
+                    }
 
-                                shadowRadius <= 6 -> Shadow(
-                                    color = Color.Black,
-                                    offset = androidx.compose.ui.geometry.Offset(1f, 1f),
-                                    blurRadius = 2f,
+                    // Background Color Section
+                    SettingSection(
+                        title = stringResource(TLMR.strings.cast_subtitle_background),
+                        icon = Icons.Default.FormatColorFill,
+                    ) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            maxItemsInEachRow = 4,
+                        ) {
+                            BackgroundColorOptions.forEach { color ->
+                                ColorButton(
+                                    color = color,
+                                    isSelected = backgroundColor == color,
+                                    onClick = {
+                                        haptics.segmentTick()
+                                        backgroundColor = color
+                                    },
+                                    modifier = Modifier.size(40.dp),
                                 )
+                            }
+                        }
+                    }
 
-                                else -> Shadow(
-                                    color = Color.Black,
-                                    offset = androidx.compose.ui.geometry.Offset(0f, 0f),
-                                    blurRadius = 3f,
+                    // Shadow Section
+                    SettingSection(
+                        title = stringResource(TLMR.strings.cast_subtitle_shadow),
+                        icon = Icons.Default.Opacity,
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = when {
+                                        shadowRadius <= 0 -> stringResource(TLMR.strings.cast_subtitle_shadow_None)
+                                        shadowRadius <= 3 -> stringResource(TLMR.strings.cast_subtitle_shadow_Light)
+                                        shadowRadius <= 6 -> stringResource(TLMR.strings.cast_subtitle_shadow_Medium)
+                                        else -> stringResource(TLMR.strings.cast_subtitle_shadow_Strong)
+                                    },
+                                    style = AppleTypography.caption1,
                                 )
+                                Text(
+                                    text = "${shadowRadius.toInt()}",
+                                    style = AppleTypography.caption1.tabular(),
+                                )
+                            }
+                            Slider(
+                                value = shadowRadius,
+                                onValueChange = {
+                                    if (it.toInt() != shadowRadius.toInt()) haptics.segmentTick()
+                                    shadowRadius = it
+                                },
+                                valueRange = 0f..10f,
+                                steps = 9,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = MaterialTheme.colorScheme.primary,
+                                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                ),
+                            )
+                        }
+                    }
+
+                    // Font Family Section
+                    SettingSection(
+                        title = stringResource(TLMR.strings.cast_subtitle_font_family),
+                        icon = Icons.Default.TextFormat,
+                    ) {
+                        FontFamilySelector(
+                            selectedFamily = fontFamily,
+                            onFamilySelected = { newFamily ->
+                                haptics.segmentTick()
+                                fontFamily = newFamily
                             },
-                        ),
-                        modifier = if (backgroundColor != Color.Transparent) {
-                            Modifier
-                                .background(
-                                    backgroundColor,
-                                    MaterialTheme.shapes.small,
-                                )
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                        } else {
-                            Modifier
+                        )
+                    }
+
+                    // Border Style Section
+                    SettingSection(
+                        title = stringResource(TLMR.strings.cast_subtitle_border_style),
+                        icon = Icons.Default.LineStyle,
+                    ) {
+                        BorderStyleSelector(
+                            selectedStyle = borderStyle,
+                            onStyleSelected = {
+                                haptics.segmentTick()
+                                borderStyle = it
+                            },
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp)
+                            .background(
+                                Color(0xFF1A1A1A),
+                                AppleShapes.Medium,
+                            )
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                AppleShapes.Medium,
+                            )
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(TLMR.strings.cast_subtitle_preview),
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = fontSize.sp,
+                                color = textColor,
+                                fontFamily = fontFamily,
+                                shadow = when {
+                                    shadowRadius <= 0 -> null
+
+                                    shadowRadius <= 3 -> Shadow(
+                                        color = Color.Black,
+                                        offset = androidx.compose.ui.geometry.Offset(0f, 0f),
+                                        blurRadius = 0f,
+                                    )
+
+                                    shadowRadius <= 6 -> Shadow(
+                                        color = Color.Black,
+                                        offset = androidx.compose.ui.geometry.Offset(1f, 1f),
+                                        blurRadius = 2f,
+                                    )
+
+                                    else -> Shadow(
+                                        color = Color.Black,
+                                        offset = androidx.compose.ui.geometry.Offset(0f, 0f),
+                                        blurRadius = 3f,
+                                    )
+                                },
+                            ),
+                            modifier = if (backgroundColor != Color.Transparent) {
+                                Modifier
+                                    .background(
+                                        backgroundColor,
+                                        AppleShapes.Small,
+                                    )
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            } else {
+                                Modifier
+                            },
+                        )
+                    }
+                }
+            },
+            buttons = {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            val defaultSettings = SubtitleSettings(
+                                fontSize = 20.sp,
+                                textColor = Color.White,
+                                backgroundColor = Color.Transparent,
+                                shadowRadius = 2.dp,
+                                fontFamily = FontFamily.Default,
+                                borderStyle = BorderStyle.NONE,
+                            )
+                            onSettingsChanged(defaultSettings)
+                            onDismissRequest()
                         },
-                    )
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
+                        Text(stringResource(TLMR.strings.cast_subtitle_reset))
+                    }
+                    FilledTonalButton(
+                        onClick = {
+                            haptics.confirm()
+                            val newSettings = SubtitleSettings(
+                                fontSize = fontSize.sp,
+                                textColor = textColor,
+                                backgroundColor = backgroundColor,
+                                shadowRadius = shadowRadius.dp,
+                                fontFamily = fontFamily,
+                                borderStyle = borderStyle,
+                            )
+                            onSettingsChanged(newSettings)
+                            onDismissRequest()
+                        },
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
+                        Text(stringResource(TLMR.strings.cast_subtitle_apply))
+                    }
                 }
-            }
-        },
-        confirmButton = {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TextButton(
-                    onClick = {
-                        val defaultSettings = SubtitleSettings(
-                            fontSize = 20.sp,
-                            textColor = Color.White,
-                            backgroundColor = Color.Transparent,
-                            shadowRadius = 2.dp,
-                            fontFamily = FontFamily.Default,
-                            borderStyle = BorderStyle.NONE,
-                        )
-                        onSettingsChanged(defaultSettings)
-                        onDismissRequest()
-                    },
-                ) {
-                    Text(stringResource(TLMR.strings.cast_subtitle_reset))
-                }
-                FilledTonalButton(
-                    onClick = {
-                        val newSettings = SubtitleSettings(
-                            fontSize = fontSize.sp,
-                            textColor = textColor,
-                            backgroundColor = backgroundColor,
-                            shadowRadius = shadowRadius.dp,
-                            fontFamily = fontFamily,
-                            borderStyle = borderStyle,
-                        )
-                        onSettingsChanged(newSettings)
-                        onDismissRequest()
-                    },
-                ) {
-                    Text(stringResource(TLMR.strings.cast_subtitle_apply))
-                }
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 @Composable
@@ -311,20 +338,18 @@ private fun SettingSection(
     icon: ImageVector,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        shape = MaterialTheme.shapes.medium,
-        tonalElevation = 1.dp,
+    AppleGroupedCard(
+        shape = AppleShapes.Medium,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Icon(
                     imageVector = icon,
@@ -333,7 +358,7 @@ private fun SettingSection(
                 )
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppleTypography.headline,
                 )
             }
             content()

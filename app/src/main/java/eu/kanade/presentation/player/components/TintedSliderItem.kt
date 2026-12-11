@@ -32,9 +32,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import kotlin.math.max
 import kotlin.math.min
@@ -51,7 +52,7 @@ fun TintedSliderItem(
     min: Int = 0,
     icon: @Composable () -> Unit = {},
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = currentAppleHaptics()
 
     Row(
         modifier = modifier
@@ -67,9 +68,13 @@ fun TintedSliderItem(
         Column(modifier = Modifier.weight(0.5f)) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.subheadline,
             )
-            Text(valueText)
+            Text(
+                text = valueText,
+                style = AppleTypography.caption1.tabular(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         TintedSlider(
@@ -78,7 +83,7 @@ fun TintedSliderItem(
                 val newValue = it.toInt()
                 if (newValue != value) {
                     onChange(newValue)
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptics.segmentTick()
                 }
             },
             modifier = Modifier.weight(1.5f),

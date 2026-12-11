@@ -27,6 +27,7 @@ internal fun AnimeLibraryComfortableGrid(
     onClickContinueWatching: ((LibraryAnime) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
+    sharedElementEnabled: Boolean = false,
 ) {
     LazyLibraryGrid(
         modifier = Modifier.fillMaxSize(),
@@ -67,6 +68,7 @@ internal fun AnimeLibraryComfortableGrid(
                 } else {
                     null
                 },
+                sharedElementKey = "anime_cover_${anime.id}".takeIf { sharedElementEnabled },
             )
         }
     }

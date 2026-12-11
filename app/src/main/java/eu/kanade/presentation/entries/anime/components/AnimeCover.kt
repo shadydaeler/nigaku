@@ -4,11 +4,10 @@ import androidx.annotation.ColorInt
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,9 +27,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
+import eu.kanade.presentation.entries.components.appleSharedCover
 import eu.kanade.tachiyomi.R
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.domain.entries.anime.model.AnimeCover as DomainAnimeCover
 
 enum class AnimeCover(val ratio: Float) {
@@ -53,7 +57,7 @@ enum class AnimeCover(val ratio: Float) {
         data: Any?,
         modifier: Modifier = Modifier,
         contentDescription: String = "",
-        shape: Shape = MaterialTheme.shapes.extraSmall,
+        shape: Shape = if (this == Square) AppleShapes.Small else AppleShapes.Medium,
         onClick: (() -> Unit)? = null,
         // KMK -->
         alpha: Float = 1f,
@@ -64,12 +68,16 @@ enum class AnimeCover(val ratio: Float) {
         size: Size = Size.Normal,
         scale: ContentScale = ContentScale.Crop,
         // KMK <--
+        sharedElementKey: String? = null,
     ) {
         // KMK -->
         var succeed by remember { mutableStateOf(false) }
         // KMK <--
+        val haptics = currentAppleHaptics()
+        val interactionSource = remember { MutableInteractionSource() }
 
         val modifierColored = modifier
+            .appleSharedCover(sharedElementKey)
             .aspectRatio(ratio)
             .clip(shape)
             // KMK -->
@@ -78,10 +86,20 @@ enum class AnimeCover(val ratio: Float) {
             // KMK <--
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(
-                        role = Role.Button,
-                        onClick = onClick,
-                    )
+                    Modifier
+                        .applePressable(
+                            pressedScale = 0.96f,
+                            interactionSource = interactionSource,
+                        )
+                        .clickable(
+                            role = Role.Button,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = {
+                                haptics.lightImpact()
+                                onClick()
+                            },
+                        )
                 } else {
                     Modifier
                 },
@@ -94,7 +112,7 @@ enum class AnimeCover(val ratio: Float) {
                 Box(
                     modifier = modifierColored,
                 ) {
-                    CircularProgressIndicator(
+                    AppleActivitySpinner(
                         color = tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
                         modifier = Modifier
                             .size(
@@ -105,10 +123,6 @@ enum class AnimeCover(val ratio: Float) {
                                 },
                             )
                             .align(Alignment.Center),
-                        strokeWidth = when (size) {
-                            Size.Normal -> 3.dp
-                            else -> 2.dp
-                        },
                     )
                 }
             },
@@ -166,7 +180,7 @@ enum class AnimeCoverHide(private val ratio: Float) {
     operator fun invoke(
         modifier: Modifier = Modifier,
         contentDescription: String = "",
-        shape: Shape = MaterialTheme.shapes.extraSmall,
+        shape: Shape = if (this == Square) AppleShapes.Small else AppleShapes.Medium,
         onClick: (() -> Unit)? = null,
         // KMK -->
         /** background color, which used for loading/error indicator */
@@ -174,16 +188,28 @@ enum class AnimeCoverHide(private val ratio: Float) {
         /** onBackground color, which used for loading/error indicator */
         @ColorInt tint: Int? = null,
     ) {
+        val haptics = currentAppleHaptics()
+        val interactionSource = remember { MutableInteractionSource() }
         val modifierColored = modifier
             .aspectRatio(ratio)
             .clip(shape)
             .background(bgColor ?: CoverPlaceholderColor)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(
-                        role = Role.Button,
-                        onClick = onClick,
-                    )
+                    Modifier
+                        .applePressable(
+                            pressedScale = 0.96f,
+                            interactionSource = interactionSource,
+                        )
+                        .clickable(
+                            role = Role.Button,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = {
+                                haptics.lightImpact()
+                                onClick()
+                            },
+                        )
                 } else {
                     Modifier
                 },

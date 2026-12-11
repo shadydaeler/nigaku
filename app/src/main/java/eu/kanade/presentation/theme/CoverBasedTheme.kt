@@ -5,7 +5,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,9 +20,17 @@ import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.toBitmap
 import eu.kanade.presentation.theme.colorscheme.CustomCompatColorScheme
+import eu.kanade.presentation.theme.colorscheme.toAppleNeutralSurface
 import mihon.app.di.appGraph
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleColorsFromScheme
+import tachiyomi.presentation.core.util.collectAsState
+
+val LocalCoverAmbientColor = compositionLocalOf<Color?> { null }
 
 @Composable
 fun CoverBasedTheme(
@@ -46,7 +56,7 @@ private fun CoverBasedThemeImpl(
 ) {
     val context = LocalContext.current
     val uiPreferences = remember(context) { context.appGraph.uiPreferences }
-    val enabled = uiPreferences.themeCoverBased.get()
+    val enabled by uiPreferences.themeCoverBased.collectAsState()
 
     if (!enabled) {
         content()
@@ -54,10 +64,11 @@ private fun CoverBasedThemeImpl(
     }
 
     val isDark = isSystemInDarkTheme()
-    val isAmoled = uiPreferences.themeDarkAmoled.get()
-    val style = uiPreferences.themeCoverBasedStyle.get()
+    val isAmoled by uiPreferences.themeDarkAmoled.collectAsState()
+    val style by uiPreferences.themeCoverBasedStyle.collectAsState()
 
     var coverColorScheme by remember { mutableStateOf<ColorScheme?>(null) }
+    var ambientColor by remember { mutableStateOf<Color?>(null) }
 
     LaunchedEffect(coverData, thumbnailUrl, style, isDark, isAmoled) {
         thumbnailUrl ?: return@LaunchedEffect
@@ -74,21 +85,13 @@ private fun CoverBasedThemeImpl(
                         palette.getMutedColor(0xFF6200EE.toInt()),
                     ),
                 )
+                val extractedColor = Color(dominantColor)
                 coverColorScheme = CustomCompatColorScheme.generateColorSchemeFromSeed(
-                    seed = Color(dominantColor),
+                    seed = extractedColor,
                     dark = isDark,
                     style = style,
-                ).let { scheme ->
-                    if (isAmoled && isDark) {
-                        scheme.copy(
-                            background = Color.Black,
-                            surface = Color.Black,
-                            surfaceVariant = Color.Black,
-                        )
-                    } else {
-                        scheme
-                    }
-                }
+                ).toAppleNeutralSurface(isDark = isDark, isAmoled = isAmoled)
+                ambientColor = extractedColor
             }
         } catch (_: Exception) {
             // Fallback: use current theme
@@ -96,11 +99,27 @@ private fun CoverBasedThemeImpl(
     }
 
     val colorScheme = coverColorScheme
+    val resolvedAmbientColor = ambientColor
     if (colorScheme != null) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            content = content,
-        )
+        val appleColors = remember(colorScheme, isDark, isAmoled, resolvedAmbientColor) {
+            appleColorsFromScheme(
+                scheme = colorScheme,
+                isDark = isDark,
+                isAmoled = isAmoled,
+                ambientGlow = resolvedAmbientColor,
+            )
+        }
+        CompositionLocalProvider(
+            LocalCoverAmbientColor provides resolvedAmbientColor,
+            LocalAppleColors provides appleColors,
+        ) {
+            MaterialExpressiveTheme(
+                colorScheme = colorScheme,
+                shapes = AppleShapes.MaterialShapes,
+                typography = AppleTypography.MaterialTypography,
+                content = content,
+            )
+        }
     } else {
         content()
     }

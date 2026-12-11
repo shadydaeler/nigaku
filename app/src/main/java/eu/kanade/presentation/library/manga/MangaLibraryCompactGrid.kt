@@ -28,6 +28,7 @@ internal fun MangaLibraryCompactGrid(
     onClickContinueReading: ((LibraryManga) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
+    sharedElementEnabled: Boolean = false,
 ) {
     LazyLibraryGrid(
         modifier = Modifier.fillMaxSize(),
@@ -68,6 +69,7 @@ internal fun MangaLibraryCompactGrid(
                 } else {
                     null
                 },
+                sharedElementKey = "manga_cover_${manga.id}".takeIf { sharedElementEnabled },
             )
         }
     }

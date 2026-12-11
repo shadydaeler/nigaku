@@ -1,7 +1,20 @@
 package eu.kanade.presentation.library.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -13,34 +26,45 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.entries.anime.components.AnimeCover
+import mihon.core.navigation.LocalAnimatedVisibilityScope
+import mihon.core.navigation.LocalSharedTransitionScope
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.BadgeGroup
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
 import tachiyomi.domain.entries.anime.model.AnimeCover as EntryCoverModel
@@ -62,7 +86,7 @@ private val ContinueWatchingButtonIconSizeLarge = 20.dp
 private val ContinueWatchingButtonGridPadding = 6.dp
 private val ContinueWatchingButtonListSpacing = 8.dp
 
-private const val GRID_SELECTED_COVER_ALPHA = 0.76f
+private const val GRID_SELECTED_COVER_ALPHA = 0.84f
 
 /**
  * Layout of grid list item with title overlaying the cover.
@@ -79,6 +103,7 @@ fun AnimeCompactGridItem(
     coverAlpha: Float = 1f,
     coverBadgeStart: @Composable (RowScope.() -> Unit)? = null,
     coverBadgeEnd: @Composable (RowScope.() -> Unit)? = null,
+    sharedElementKey: String? = null,
 ) {
     GridItemSelectable(
         isSelected = isSelected,
@@ -86,12 +111,16 @@ fun AnimeCompactGridItem(
         onLongClick = onLongClick,
     ) {
         AnimeGridCover(
+            isSelected = isSelected,
+            coverAlpha = coverAlpha,
             cover = {
                 AnimeCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .animeSharedCover(sharedElementKey)
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
+                    shape = AppleShapes.Medium,
                 )
             },
             badgesStart = coverBadgeStart,
@@ -127,14 +156,14 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+            .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
-                    1f to Color(0xAA000000),
+                    1f to Color(0xBB000000),
                 ),
             )
-            .fillMaxHeight(0.33f)
+            .fillMaxHeight(0.35f)
             .fillMaxWidth()
             .align(Alignment.BottomCenter),
     )
@@ -185,6 +214,7 @@ fun AnimeComfortableGridItem(
     coverBadgeStart: (@Composable RowScope.() -> Unit)? = null,
     coverBadgeEnd: (@Composable RowScope.() -> Unit)? = null,
     onClickContinueWatching: (() -> Unit)? = null,
+    sharedElementKey: String? = null,
 ) {
     GridItemSelectable(
         isSelected = isSelected,
@@ -193,12 +223,16 @@ fun AnimeComfortableGridItem(
     ) {
         Column {
             AnimeGridCover(
+                isSelected = isSelected,
+                coverAlpha = coverAlpha,
                 cover = {
                     AnimeCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .animeSharedCover(sharedElementKey)
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
+                        shape = AppleShapes.Medium,
                     )
                 },
                 badgesStart = coverBadgeStart,
@@ -217,7 +251,7 @@ fun AnimeComfortableGridItem(
                 },
             )
             GridItemTitle(
-                modifier = Modifier.padding(4.dp),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
                 title = title,
                 style = MaterialTheme.typography.titleSmall,
                 minLines = 2,
@@ -232,36 +266,111 @@ fun AnimeComfortableGridItem(
  */
 @Composable
 private fun AnimeGridCover(
+    isSelected: Boolean,
+    coverAlpha: Float,
     modifier: Modifier = Modifier,
     cover: @Composable BoxScope.() -> Unit = {},
     badgesStart: (@Composable RowScope.() -> Unit)? = null,
     badgesEnd: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable (BoxScope.() -> Unit)? = null,
 ) {
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val shadowModifier = if (coverAlpha >= 0.99f) {
+        Modifier.shadow(
+            elevation = 3.dp,
+            shape = AppleShapes.Medium,
+            clip = false,
+            ambientColor = Color.Black.copy(alpha = 0.22f),
+            spotColor = Color.Black.copy(alpha = 0.28f),
+        )
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(AnimeCover.Book.ratio),
+            .aspectRatio(AnimeCover.Book.ratio)
+            .then(shadowModifier),
     ) {
         cover()
         content?.invoke(this)
+
         if (badgesStart != null) {
-            BadgeGroup(
+            Row(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(6.dp)
                     .align(Alignment.TopStart),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 content = badgesStart,
             )
         }
 
         if (badgesEnd != null) {
-            BadgeGroup(
+            Row(
                 modifier = Modifier
-                    .padding(4.dp)
+                    .padding(6.dp)
                     .align(Alignment.TopEnd),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 content = badgesEnd,
             )
         }
+
+        if (isSelected) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(AppleShapes.Medium)
+                    .background(appleColors.accent.copy(alpha = 0.14f))
+                    .border(
+                        width = 2.5.dp,
+                        color = appleColors.accent,
+                        shape = AppleShapes.Medium,
+                    ),
+            )
+        }
+
+        AnimatedVisibility(
+            visible = isSelected,
+            modifier = Modifier
+                .padding(6.dp)
+                .align(Alignment.TopEnd),
+            enter = if (reduceMotion) {
+                fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+            } else {
+                scaleIn(appleSpring(response = 0.25f, damping = 0.85f)) + fadeIn()
+            },
+            exit = if (reduceMotion) {
+                fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+            } else {
+                scaleOut(appleSpring(response = 0.22f, damping = 1.0f)) + fadeOut()
+            },
+        ) {
+            SelectedCheckmarkRing()
+        }
+    }
+}
+
+@Composable
+private fun SelectedCheckmarkRing(modifier: Modifier = Modifier) {
+    val appleColors = LocalAppleColors.current
+    Box(
+        modifier = modifier
+            .size(22.dp)
+            .shadow(elevation = 2.dp, shape = CircleShape, clip = false)
+            .background(color = appleColors.accent, shape = CircleShape)
+            .border(width = 1.5.dp, color = Color.White, shape = CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = MaterialSymbols.Rounded.Check,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(14.dp),
+        )
     }
 }
 
@@ -296,34 +405,40 @@ private fun GridItemSelectable(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val interactionSource = remember { MutableInteractionSource() }
+    val selectedScale by animateFloatAsState(
+        targetValue = if (isSelected && !reduceMotion) 1.03f else 1f,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.28f, damping = 0.85f),
+        label = "animeGridSelectedScale",
+    )
+
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = onLongClick,
+            .graphicsLayer {
+                scaleX = selectedScale
+                scaleY = selectedScale
+            }
+            .applePressable(
+                pressedScale = 0.97f,
+                interactionSource = interactionSource,
             )
-            .selectedOutline(isSelected = isSelected, color = MaterialTheme.colorScheme.secondary)
+            .clip(AppleShapes.Medium)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+                onLongClick = {
+                    haptics.contextClick()
+                    onLongClick()
+                },
+            )
             .padding(4.dp),
     ) {
-        val contentColor = if (isSelected) {
-            MaterialTheme.colorScheme.onSecondary
-        } else {
-            LocalContentColor.current
-        }
-        CompositionLocalProvider(LocalContentColor provides contentColor) {
-            content()
-        }
+        content()
     }
 }
-
-/**
- * @see GridItemSelectable
- */
-private fun Modifier.selectedOutline(
-    isSelected: Boolean,
-    color: Color,
-) = drawBehind { if (isSelected) drawRect(color = color) }
 
 /**
  * Layout of list item.
@@ -338,24 +453,70 @@ fun AnimeListItem(
     onClick: () -> Unit,
     badge: @Composable (RowScope.() -> Unit),
     onClickContinueWatching: (() -> Unit)? = null,
+    sharedElementKey: String? = null,
 ) {
+    val haptics = currentAppleHaptics()
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val interactionSource = remember { MutableInteractionSource() }
+    val coverScale by animateFloatAsState(
+        targetValue = if (isSelected && !reduceMotion) 1.03f else 1f,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.28f, damping = 0.85f),
+        label = "animeListSelectedScale",
+    )
+
     Row(
         modifier = Modifier
             .selectedBackground(isSelected)
+            .applePressable(
+                pressedScale = 0.97f,
+                interactionSource = interactionSource,
+            )
             .height(56.dp)
             .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
                 onClick = onClick,
-                onLongClick = onLongClick,
+                onLongClick = {
+                    haptics.contextClick()
+                    onLongClick()
+                },
             )
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AnimeCover.Square(
+        Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .alpha(coverAlpha),
-            data = coverData,
-        )
+                .graphicsLayer {
+                    scaleX = coverScale
+                    scaleY = coverScale
+                }
+                .shadow(
+                    elevation = 2.dp,
+                    shape = AppleShapes.Small,
+                    clip = false,
+                    ambientColor = Color.Black.copy(alpha = 0.18f),
+                    spotColor = Color.Black.copy(alpha = 0.22f),
+                ),
+        ) {
+            AnimeCover.Square(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .animeSharedCover(sharedElementKey)
+                    .alpha(coverAlpha),
+                data = coverData,
+                shape = AppleShapes.Small,
+            )
+            if (isSelected) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(AppleShapes.Small)
+                        .border(width = 2.dp, color = appleColors.accent, shape = AppleShapes.Small),
+                )
+            }
+        }
         Text(
             text = title,
             modifier = Modifier
@@ -365,7 +526,11 @@ fun AnimeListItem(
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyMedium,
         )
-        BadgeGroup(content = badge)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = badge,
+        )
         if (onClickContinueWatching != null) {
             ContinueWatchingButton(
                 size = ContinueWatchingButtonSizeSmall,
@@ -373,6 +538,22 @@ fun AnimeListItem(
                 onClick = onClickContinueWatching,
                 modifier = Modifier.padding(start = ContinueWatchingButtonListSpacing),
             )
+        }
+        AnimatedVisibility(
+            visible = isSelected,
+            modifier = Modifier.padding(start = 8.dp),
+            enter = if (reduceMotion) {
+                fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+            } else {
+                scaleIn(appleSpring(response = 0.25f, damping = 0.85f)) + fadeIn()
+            },
+            exit = if (reduceMotion) {
+                fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+            } else {
+                scaleOut(appleSpring(response = 0.22f, damping = 1.0f)) + fadeOut()
+            },
+        ) {
+            SelectedCheckmarkRing()
         }
     }
 }
@@ -384,21 +565,55 @@ private fun ContinueWatchingButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier) {
-        FilledIconButton(
-            onClick = onClick,
-            shape = MaterialTheme.shapes.small,
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                contentColor = contentColorFor(MaterialTheme.colorScheme.primaryContainer),
-            ),
-            modifier = Modifier.size(size),
-        ) {
-            Icon(
-                imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
-                contentDescription = stringResource(MR.strings.action_resume),
-                modifier = Modifier.size(iconSize),
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .shadow(elevation = 4.dp, shape = CircleShape, clip = false)
+            .applePressable(
+                pressedScale = 0.92f,
+                interactionSource = interactionSource,
             )
-        }
+            .appleGlass(
+                tier = AppleGlassTier.Capsule,
+                shape = CircleShape,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+            contentDescription = stringResource(MR.strings.action_resume),
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(iconSize),
+        )
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun Modifier.animeSharedCover(sharedElementKey: String?): Modifier {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val sharedTransitionScope = LocalSharedTransitionScope.current
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    if (reduceMotion || sharedElementKey == null || sharedTransitionScope == null || animatedVisibilityScope == null) {
+        return this
+    }
+    return with(sharedTransitionScope) {
+        this@animeSharedCover.sharedElement(
+            rememberSharedContentState(key = sharedElementKey),
+            animatedVisibilityScope,
+            boundsTransform = { _, _ -> appleSpring(response = 0.38f, damping = 0.85f) },
+        )
     }
 }

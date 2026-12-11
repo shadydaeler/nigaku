@@ -1,33 +1,43 @@
 package eu.kanade.tachiyomi.ui.browse.anime.source.browse
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Save
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.source.anime.model.EXHSavedSearch
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.CheckboxItem
 import tachiyomi.presentation.core.components.CollapsibleBox
 import tachiyomi.presentation.core.components.HeadingItem
@@ -57,47 +67,76 @@ fun SourceFilterAnimeDialog(
     // SY <--
 ) {
     val updateFilters = { onUpdate(filters) }
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     AdaptiveSheet(onDismissRequest = onDismissRequest) {
         LazyColumn {
             stickyHeader {
-                Row(
+                Column(
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.background)
-                        .padding(8.dp),
+                        .fillMaxWidth()
+                        .appleGlass(
+                            tier = AppleGlassTier.Bar,
+                            shape = RectangleShape,
+                            borderEnabled = false,
+                        ),
                 ) {
-                    TextButton(onClick = onReset) {
-                        Text(
-                            text = stringResource(MR.strings.action_reset),
-                            style = LocalTextStyle.current.copy(
-                                color = MaterialTheme.colorScheme.primary,
-                            ),
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.weight(1f))
-                    // KMK -->
-                    if (shouldShowSavingButton) {
-                        // KMK <--
-                        // SY -->
-                        IconButton(onClick = onSave) {
-                            Icon(
-                                Icons.Default.Save,
-                                contentDescription = stringResource(MR.strings.action_save),
-                                tint = MaterialTheme.colorScheme.onBackground,
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                onReset()
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(MR.strings.action_reset),
+                                style = AppleTypography.callout.copy(fontWeight = FontWeight.Medium),
+                                color = appleColors.accent,
                             )
                         }
-                        // SY <--
-                    }
 
-                    Button(onClick = {
-                        onFilter()
-                        onDismissRequest()
-                    }) {
-                        Text(stringResource(MR.strings.action_filter))
+                        Spacer(modifier = Modifier.weight(1f))
+                        // KMK -->
+                        if (shouldShowSavingButton) {
+                            // KMK <--
+                            // SY -->
+                            IconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    onSave()
+                                },
+                            ) {
+                                Icon(
+                                    MaterialSymbols.Rounded.Save,
+                                    contentDescription = stringResource(MR.strings.action_save),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            // SY <--
+                        }
+
+                        ApplePillButton(
+                            onClick = {
+                                onFilter()
+                                onDismissRequest()
+                            },
+                            modifier = Modifier.defaultMinSize(minHeight = 36.dp),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = stringResource(MR.strings.action_filter),
+                                style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                            )
+                        }
                     }
+                    AppleInsetDivider(startIndent = 0.dp)
                 }
-                HorizontalDivider()
             }
             item {
                 SavedSearchItem(

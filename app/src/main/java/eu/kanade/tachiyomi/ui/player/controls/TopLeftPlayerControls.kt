@@ -18,22 +18,31 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
@@ -44,37 +53,57 @@ fun TopLeftPlayerControls(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val clickEvent = LocalPlayerButtonsClickEvent.current
+    val titleInteraction = remember { MutableInteractionSource() }
+
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.mediumSmall),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         ControlsButton(
             icon = Icons.AutoMirrored.Default.ArrowBack,
             onClick = onBackClick,
+            smoked = true,
+            smokedSize = 44.dp,
         )
         Column(
-            verticalArrangement = Arrangement.spacedBy(-MaterialTheme.padding.extraSmall),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
             modifier = Modifier
-                .clickable(onClick = onTitleClick),
+                .applePressable(
+                    pressedScale = 0.97f,
+                    interactionSource = titleInteraction,
+                )
+                .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f)
+                .clickable(
+                    interactionSource = titleInteraction,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = {
+                        haptics.lightImpact()
+                        clickEvent()
+                        onTitleClick()
+                    },
+                )
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(
-                animeTitle,
-                fontSize = 16.sp,
+                text = animeTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = Color.White,
-                style = MaterialTheme.typography.bodyLarge,
+                style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
             )
-            Text(
-                mediaTitle,
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = Color.White.copy(alpha = 0.5f),
-                style = MaterialTheme.typography.bodyLarge,
-                fontStyle = FontStyle.Italic,
-            )
+            if (mediaTitle.isNotBlank()) {
+                Text(
+                    text = mediaTitle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = Color.White.copy(alpha = 0.78f),
+                    style = AppleTypography.caption1,
+                )
+            }
         }
     }
 }

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -23,7 +21,8 @@ import eu.kanade.presentation.browse.components.EmptyResultItem
 import eu.kanade.tachiyomi.ui.entries.anime.RelatedAnime
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.LocalAppleColors
 
 @Composable
 fun RelatedAnimesRow(
@@ -63,8 +62,8 @@ fun RelatedAnimeCardRow(
     val loading = relatedAnimes.filterIsInstance<RelatedAnime.Loading>().firstOrNull()
 
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(mangas, key = { "related-row-${it.url.hashCode()}" }) {
             val manga by getManga(it)
@@ -91,13 +90,13 @@ fun RelatedAnimeLoadingItem() {
         modifier = Modifier
             .width(96.dp)
             .aspectRatio(AnimeCover.Book.ratio)
-            .padding(vertical = MaterialTheme.padding.medium),
+            .padding(vertical = 12.dp),
     ) {
-        CircularProgressIndicator(
+        AppleActivitySpinner(
             modifier = Modifier
-                .size(16.dp)
+                .size(20.dp)
                 .align(Alignment.Center),
-            strokeWidth = 2.dp,
+            color = LocalAppleColors.current.accent,
         )
     }
 }

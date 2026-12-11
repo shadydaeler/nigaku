@@ -39,7 +39,6 @@ import androidx.compose.material.icons.filled.FormatClear
 import androidx.compose.material.icons.filled.FormatColorText
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
@@ -65,6 +64,7 @@ import eu.kanade.presentation.player.components.SliderItem
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleJustification
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import `is`.xyz.mpv.MPV
@@ -75,6 +75,12 @@ import mihon.app.di.appGraph
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -88,13 +94,14 @@ fun SubtitleSettingsTypographyCard(
     val appGraph = remember(context) { context.appGraph }
     val preferences = remember { appGraph.subtitlePreferences }
     val storageManager = remember { appGraph.storageManager }
+    val haptics = currentAppleHaptics()
     var isExpanded by remember { mutableStateOf(true) }
 
     val fontsDir = storageManager.getFontsDirectory()
     val fonts by remember { mutableStateOf(mutableListOf(preferences.subtitleFont().defaultValue())) }
     var fontsLoadingIndicator: (@Composable () -> Unit)? by remember {
         val indicator: (@Composable () -> Unit) = {
-            CircularProgressIndicator(Modifier.size(32.dp))
+            AppleActivitySpinner(Modifier.size(20.dp))
         }
         mutableStateOf(indicator)
     }
@@ -123,15 +130,20 @@ fun SubtitleSettingsTypographyCard(
         title = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Default.FormatColorText, null)
                 Text(stringResource(AYMR.strings.player_sheets_sub_typography_title))
             }
         },
-        modifier = modifier.widthIn(max = CARDS_MAX_WIDTH),
+        modifier = modifier
+            .widthIn(max = CARDS_MAX_WIDTH)
+            .playerPanelGlass(),
+        shape = AppleShapes.Large,
         colors = panelCardsColors(),
     ) {
         Column {
+            AppleInsetDivider(startIndent = 0.dp)
             var isBold by remember { mutableStateOf(mpv.getPropertyBoolean("sub-bold") ?: false) }
             var isItalic by remember { mutableStateOf(mpv.getPropertyBoolean("sub-italic") ?: false) }
             var justify by remember {
@@ -171,35 +183,40 @@ fun SubtitleSettingsTypographyCard(
                 IconToggleButton(
                     checked = isBold,
                     onCheckedChange = {
+                        haptics.segmentTick()
                         isBold = it
                         preferences.boldSubtitles().set(it)
                         mpv.setPropertyBoolean("sub-bold", it)
                     },
+                    modifier = Modifier.applePressable(0.90f),
                 ) {
                     Icon(
                         Icons.Default.FormatBold,
                         null,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(28.dp),
                     )
                 }
                 IconToggleButton(
                     checked = isItalic,
                     onCheckedChange = {
+                        haptics.segmentTick()
                         isItalic = it
                         preferences.italicSubtitles().set(it)
                         mpv.setPropertyBoolean("sub-italic", it)
                     },
+                    modifier = Modifier.applePressable(0.90f),
                 ) {
                     Icon(
                         Icons.Default.FormatItalic,
                         null,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(28.dp),
                     )
                 }
                 SubtitleJustification.entries.minus(SubtitleJustification.Auto).forEach { justification ->
                     IconToggleButton(
                         checked = justify == justification,
                         onCheckedChange = {
+                            haptics.segmentTick()
                             justify = justification
                             mpv.setPropertyBoolean("sub-ass-justify", it)
                             if (it) {
@@ -210,12 +227,14 @@ fun SubtitleSettingsTypographyCard(
                                 mpv.setPropertyString("sub-justify", SubtitleJustification.Auto.value)
                             }
                         },
+                        modifier = Modifier.applePressable(0.90f),
                     ) {
                         Icon(justification.icon, null)
                     }
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = {
+                    haptics.lightImpact()
                     resetTypography(mpv, preferences)
                     isBold = mpv.getPropertyBoolean("sub-bold") ?: false
                     isItalic = mpv.getPropertyBoolean("sub-italic") ?: false
@@ -283,8 +302,10 @@ fun SubtitleSettingsTypographyCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .applePressable(0.98f)
                         .clickable(
                             onClick = {
+                                haptics.lightImpact()
                                 selectingBorderStyle = !selectingBorderStyle
                             },
                         )
@@ -299,19 +320,21 @@ fun SubtitleSettingsTypographyCard(
                     Column {
                         Text(
                             text = stringResource(AYMR.strings.player_sheets_sub_typography_border_style),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = AppleTypography.subheadline,
                         )
                         Text(
                             text = stringResource(borderStyle.titleRes),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppleTypography.caption1,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 DropdownMenu(expanded = selectingBorderStyle, onDismissRequest = { selectingBorderStyle = false }) {
                     SubtitlesBorderStyle.entries.map {
                         DropdownMenuItem(
-                            text = { Text(stringResource(it.titleRes)) },
+                            text = { Text(stringResource(it.titleRes), style = AppleTypography.subheadline) },
                             onClick = {
+                                haptics.segmentTick()
                                 borderStyle = it
                                 preferences.borderStyleSubtitles().set(it)
                                 mpv.setPropertyString("sub-border-style", it.value)

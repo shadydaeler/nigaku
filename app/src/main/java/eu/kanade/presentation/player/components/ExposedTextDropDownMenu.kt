@@ -33,6 +33,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.collections.immutable.ImmutableList
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 @Composable
 fun ExposedTextDropDownMenu(
@@ -44,6 +47,7 @@ fun ExposedTextDropDownMenu(
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val haptics = currentAppleHaptics()
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -54,7 +58,9 @@ fun ExposedTextDropDownMenu(
             readOnly = true,
             value = selectedValue,
             onValueChange = {},
-            label = { Text(text = label) },
+            label = { Text(text = label, style = AppleTypography.caption1) },
+            textStyle = AppleTypography.subheadline,
+            shape = AppleShapes.Medium,
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
             },
@@ -68,8 +74,9 @@ fun ExposedTextDropDownMenu(
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option: String ->
                 DropdownMenuItem(
-                    text = { Text(text = option) },
+                    text = { Text(text = option, style = AppleTypography.subheadline) },
                     onClick = {
+                        haptics.segmentTick()
                         expanded = false
                         onValueChangedEvent(option)
                     },

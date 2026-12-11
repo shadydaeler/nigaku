@@ -16,6 +16,7 @@ enum class EditCoverAction {
 
 enum class EntryScreenItem {
     INFO_BOX,
+    HERO_CTA,
     ACTION_ROW,
     DESCRIPTION_WITH_TAG,
     ITEM_HEADER,

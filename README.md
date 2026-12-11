@@ -1,111 +1,37 @@
-<div align="center">
+# Nigaku
 
-<a href="https://aniyomi.org">
-    <img src="./.github/assets/icon.png" alt="Nigaku logo" title="Nigaku logo" width="80"/>
-</a>
+Nigaku is an Android app for discovering, organizing, reading, and watching anime and manga. It is a fork of [Animetail](https://github.com/Animetailapp/Animetail), which builds on the Mihon and Aniyomi projects, and brings their manga and anime workflows together in one app.
 
-# Nigaku [App](#)
+The app supports source-based browsing, library and history management, downloads, manga reading, anime playback, and progress tracking. The exact features available depend on the installed sources and integrations. Nigaku does not host the media provided by those sources.
 
-### Full-featured player and reader, based on ~~Tachiyomi~~ Mihon.
-Discover and watch anime, cartoons, series, and more – easier than ever on your Android device.
+## Direction
 
-📰 **News:** [Gnews](https://akiled.org)
+The project is moving toward a considered redesign of its Android interface. The goal is to make artwork and reading or watching content easier to focus on, improve navigation and touch feedback, and make the reader and player more comfortable to use. Apple’s attention to hierarchy, motion, and materials is a design reference; Nigaku will continue to use Android conventions and Compose.
 
-[![Discord server](https://img.shields.io/discord/1196139193664028762.svg?label=&labelColor=6A7EC2&color=7389D8&logo=discord&logoColor=FFFFFF)](https://discord.gg/fvskrQZb9j)
-[![Gnews](https://img.shields.io/badge/News-Gnews-blue?logo=rss&logoColor=white)](https://akiled.org)
-[![GitHub downloads](https://img.shields.io/github/downloads/shadydaeler/nigaku/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/shadydaeler/nigaku/releases)
+The redesign is planned as a presentation-layer effort. It should preserve existing anime and manga behavior, user data, preferences, backups, source integrations, navigation, and reader and player controls. The design principles and proposed migration roadmap are documented here:
 
-[![CI](https://img.shields.io/github/actions/workflow/status/shadydaeler/nigaku/build_push.yml?labelColor=27303D)](https://github.com/shadydaeler/nigaku/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/shadydaeler/nigaku?labelColor=27303D&color=818cf8)](/LICENSE)
+- [Design principles](./docs/APPLE_DESIGN_PRINCIPLES.md)
+- [UI migration plan](./docs/APPLE_DESIGN_UI_MIGRATION_PLAN.md)
 
-## Download
+These documents describe direction and proposed work. They are not a claim that every planned screen or interaction is already implemented. Current behavior is defined by the code in this repository.
 
-[![Nigaku Stable](https://img.shields.io/github/release/shadydaeler/nigaku.svg?maxAge=3600&label=Stable&labelColor=06599d&color=043b69)](https://github.com/shadydaeler/nigaku/releases)
+## Development
 
-*Requires Android 8.0 or higher.*
+Nigaku is an Android project built with Kotlin, Jetpack Compose, and Gradle. To work on the code, open the repository in Android Studio and use its Gradle sync and build tools. Read the [contribution guide](./CONTRIBUTING.md), [AI workflow](./docs/AI_WORKFLOW.md), and [architecture map](./docs/ARCHITECTURE.md) before making changes.
 
-## Features
+## Credits
 
-<div align="left">
+Nigaku builds on work from the Mihon and Aniyomi projects and their contributors, as well as the contributors to this repository. See the project source and dependency licenses for attribution.
 
-Features include:
-* Nigaku:
-    * Multimedia Home Feed with Movies, Series, Anime, and Manga recommendations
-    * Hero Media Carousel with auto-scrolling (4s), indicator dots, and TMDB/AniList trends integration
-    * Direct launch from "Continue watching & reading" cards with exact progress formatting
-    * Real tracking scores (MAL/AniList/TMDB) and rating badges on media items
-    * Support for Cast functionality
-    * Support themes monet
-    * Android tv compatibility (only banner)
-    * Optimized Discord Rich Presence for Manga and Anime, no external API.
+## Disclaimer
 
-* Kuukiyomi:
-    * Torrent support(Needs right extensions) (@Diegopyl1209)
-    * Custom Theme support
-    * resmush.it(Data Saver Provider)
-    * Group by tags in library
-    * Discord Rich Presence for Manga
-* Aniyomi:
-    * Watching videos
-    * View images
-    * Torrent streaming support
-    * Support for thumbnail preview when seeking in player
-    * Embedded HTTP server for extensions
-    * Local reading/watching of downloaded content
-    * A configurable reader with multiple viewers, reading directions and other settings.
-    * A configurable player built on mpv-android with multiple options and settings
-    * Tracker support: [MyAnimeList](https://myanimelist.net/), [AniList](https://anilist.co/), [Kitsu](https://kitsu.app/), [MangaUpdates](https://mangaupdates.com), [Shikimori](https://shikimori.one), [Bangumi](https://bgm.tv/), and [Hikka](https://hikka.io/)
-    * Categories to organize your library
-    * Light and dark themes
-    * Create backups locally to read/watch offline or to your desired cloud service
-* Mihon:
-    * Advanced library search supporting logical/comparison operators, field-specific prefixes, and nested expressions
-    * Vertical chapter navigator for long strip mode with customizable height and reader settings
-    * Resumable image downloads
-    * Split extension lists support with `index.pb` format
-* Other fork features:
-    * TachiyomiSY:
-        * Data Saver
-        * Edit Info
-        * Library Grouping
-        * Double Pages
-    * Animiru:
-        * Discord Rich Presence
-    * TachiyomiJ2K:
-        * Page Preload
-    * Komikku:
-        * Repository visibility toggle, icon support, and name display
+Nigaku is not affiliated with content providers. It does not host or distribute media; sources and integrations may provide access to content independently.
 
-</div>
+## License
 
-## Contributing
+Nigaku retains the Apache License, Version 2.0, used by Animetail. Copyright notices and license terms remain in effect. See [LICENSE](./LICENSE) for the full text.
 
-[Code of conduct](./CODE_OF_CONDUCT.md) · [Contributing guide](./CONTRIBUTING.md)
-
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
-
-Before reporting a new issue, take a look at the [FAQ](https://aniyomi.org/docs/faq/general), the [changelog](https://aniyomi.org/changelogs/) and the already opened [issues](https://github.com/shadydaeler/nigaku/issues); if you got any questions, join our [Discord server](https://discord.gg/F32UjdJZrR).
-
-### Repositories
-
-[![aniyomiorg/aniyomi-website - GitHub](https://github-readme-stats.vercel.app/api/pin/?username=aniyomiorg&repo=aniyomi-website&bg_color=161B22&text_color=c9d1d9&title_color=818cf8&icon_color=818cf8&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/aniyomiorg/aniyomi-website/)
-[![aniyomiorg/aniyomi-mpv-lib - GitHub](https://github-readme-stats.vercel.app/api/pin/?username=aniyomiorg&repo=aniyomi-mpv-lib&bg_color=161B22&text_color=c9d1d9&title_color=818cf8&icon_color=818cf8&border_radius=8&hide_border=true&description_lines_count=2)](https://github.com/aniyomiorg/aniyomi-mpv-lib/)
-
-### Credits
-
-Thank you to all the people who have contributed!
-
-<a href="https://github.com/shadydaeler/nigaku/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=shadydaeler/nigaku" alt="Nigaku app contributors" title="Nigaku app contributors" width="800"/>
-</a>
-
-### Disclaimer
-
-The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
-
-### License
-
-<pre>
+```text
 Copyright © 2015 Javier Tomás
 Copyright © 2024 Mihon Open Source Project
 Copyright © 2024 Aniyomi Open Source Project
@@ -122,6 +48,4 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-</pre>
-
-</div>
+```

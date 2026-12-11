@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -33,9 +33,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
@@ -45,9 +45,15 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.clickableNoIndication
 import tachiyomi.presentation.core.util.showSoftKeyboard
@@ -113,7 +119,7 @@ private fun <T> WheelPicker(
     },
     itemContent: @Composable LazyItemScope.(item: T) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = currentAppleHaptics()
     val lazyListState = rememberLazyListState(startIndex)
 
     var internalIndex by remember { mutableIntStateOf(startIndex) }
@@ -124,10 +130,11 @@ private fun <T> WheelPicker(
 
     LaunchedEffect(lazyListState, onSelectionChanged) {
         snapshotFlow { lazyListState.firstVisibleItemScrollOffset }
-            .map { calculateSnappedItemIndex(lazyListState) }
+            .mapNotNull { calculateSnappedItemIndex(lazyListState) }
             .distinctUntilChanged()
+            .drop(1)
             .collectLatest {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.segmentTick()
                 internalOnSelectionChanged(it)
             }
     }
@@ -173,7 +180,7 @@ private fun <T> WheelPicker(
                     keyboardType = manualInputType!!,
                     imeAction = ImeAction.Done,
                 ),
-                textStyle = MaterialTheme.typography.titleMedium +
+                textStyle = AppleTypography.headline.tabular() +
                     TextStyle(
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
@@ -245,22 +252,34 @@ private fun calculateAnimatedAlpha(
     }
 }
 
-private fun calculateSnappedItemIndex(lazyListState: LazyListState): Int {
+private fun calculateSnappedItemIndex(lazyListState: LazyListState): Int? {
     return lazyListState.layoutInfo.visibleItemsInfo
-        .maxBy { calculateAnimatedAlpha(lazyListState, it.index) }
-        .index
+        .maxByOrNull { calculateAnimatedAlpha(lazyListState, it.index) }
+        ?.index
 }
 
 object WheelPickerDefaults {
     @Composable
     fun Background(size: DpSize) {
-        androidx.compose.material3.Surface(
+        val appleColors = LocalAppleColors.current
+        val increaseContrast = LocalAppleAccessibility.current.increaseContrast
+        val highlightColor = if (appleColors.isDark) {
+            Color.White.copy(alpha = 0.10f)
+        } else {
+            Color(0xFF767680).copy(alpha = 0.12f)
+        }
+        Box(
             modifier = Modifier
-                .size(size.width, size.height / ROW_COUNT),
-            shape = RoundedCornerShape(MaterialTheme.padding.medium),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-            content = {},
+                .size(size.width, size.height / ROW_COUNT)
+                .clip(AppleShapes.Small)
+                .background(color = highlightColor, shape = AppleShapes.Small)
+                .then(
+                    if (increaseContrast) {
+                        Modifier.border(1.dp, appleColors.separator, AppleShapes.Small)
+                    } else {
+                        Modifier
+                    },
+                ),
         )
     }
 
@@ -268,7 +287,7 @@ object WheelPickerDefaults {
     fun Item(text: String) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleMedium,
+            style = AppleTypography.headline.tabular(),
             maxLines = 1,
         )
     }
