@@ -38,13 +38,16 @@ fun BrowseMangaSourceList(
             state = sourceListState,
             contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
         ) {
-            item {
-                if (mangaList.loadState.prepend is LoadState.Loading) {
+            if (mangaList.loadState.prepend is LoadState.Loading) {
+                item(contentType = "loading") {
                     BrowseSourceLoadingItem()
                 }
             }
 
-            items(count = mangaList.itemCount) { index ->
+            items(
+                count = mangaList.itemCount,
+                contentType = { "browse_manga_list_item" },
+            ) { index ->
                 val manga by mangaList[index]?.collectAsState() ?: return@items
                 BrowseMangaSourceListItem(
                     manga = manga,
@@ -55,10 +58,10 @@ fun BrowseMangaSourceList(
                 )
             }
 
-            item {
-                if (mangaList.loadState.refresh is LoadState.Loading ||
-                    mangaList.loadState.append is LoadState.Loading
-                ) {
+            if (mangaList.loadState.refresh is LoadState.Loading ||
+                mangaList.loadState.append is LoadState.Loading
+            ) {
+                item(contentType = "loading") {
                     BrowseSourceLoadingItem()
                 }
             }

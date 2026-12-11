@@ -464,13 +464,15 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 add(CoverRequestInterceptor())
             }
 
-            crossfade((300 * this@App.animatorDurationScale).toInt())
+            crossfade((150 * this@App.animatorDurationScale).toInt())
             allowRgb565(DeviceUtil.isLowRamDevice(this@App))
             if (networkPreferences.verboseLogging().get()) logger(DebugLogger())
 
             // Coil spawns a new thread for every image load by default
             fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
-            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
+            decoderCoroutineContext(
+                Dispatchers.IO.limitedParallelism(Runtime.getRuntime().availableProcessors().coerceIn(2, 4)),
+            )
         }
             .build()
     }
@@ -509,7 +511,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
             val stackTrace = Thread.currentThread().stackTrace
             val isChromiumCall = stackTrace.any { trace ->
                 trace.className.equals("org.chromium.base.BuildInfo", ignoreCase = true) &&
-                    setOf("getAll", "getPackageName", "<init>").any { trace.methodName.equals(it, ignoreCase = true) }
+                    CHROMIUM_PACKAGE_METHODS.any { trace.methodName.equals(it, ignoreCase = true) }
             }
 
             if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
@@ -567,3 +569,4 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 }
 
 private const val ACTION_DISABLE_INCOGNITO_MODE = "tachi.action.DISABLE_INCOGNITO_MODE"
+private val CHROMIUM_PACKAGE_METHODS = setOf("getAll", "getPackageName", "<init>")

@@ -35,12 +35,15 @@ fun BrowseAnimeSourceCompactGrid(
         horizontalArrangement = Arrangement.spacedBy(CommonEntryItemDefaults.GridHorizontalSpacer),
     ) {
         if (animeList.loadState.prepend is LoadState.Loading) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(span = { GridItemSpan(maxLineSpan) }, contentType = "loading") {
                 BrowseSourceLoadingItem()
             }
         }
 
-        items(count = animeList.itemCount) { index ->
+        items(
+            count = animeList.itemCount,
+            contentType = { "browse_anime_compact_grid_item" },
+        ) { index ->
             val anime by animeList[index]?.collectAsState() ?: return@items
             BrowseAnimeSourceCompactGridItem(
                 anime = anime,
@@ -50,7 +53,7 @@ fun BrowseAnimeSourceCompactGrid(
         }
 
         if (animeList.loadState.refresh is LoadState.Loading || animeList.loadState.append is LoadState.Loading) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(span = { GridItemSpan(maxLineSpan) }, contentType = "loading") {
                 BrowseSourceLoadingItem()
             }
         }

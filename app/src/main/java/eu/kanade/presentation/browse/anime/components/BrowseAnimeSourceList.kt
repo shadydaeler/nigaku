@@ -38,13 +38,16 @@ fun BrowseAnimeSourceList(
             state = sourceListState,
             contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
         ) {
-            item {
-                if (animeList.loadState.prepend is LoadState.Loading) {
+            if (animeList.loadState.prepend is LoadState.Loading) {
+                item(contentType = "loading") {
                     BrowseSourceLoadingItem()
                 }
             }
 
-            items(count = animeList.itemCount) { index ->
+            items(
+                count = animeList.itemCount,
+                contentType = { "browse_anime_list_item" },
+            ) { index ->
                 val anime by animeList[index]?.collectAsState() ?: return@items
                 BrowseAnimeSourceListItem(
                     anime = anime,
@@ -55,10 +58,10 @@ fun BrowseAnimeSourceList(
                 )
             }
 
-            item {
-                if (animeList.loadState.refresh is LoadState.Loading ||
-                    animeList.loadState.append is LoadState.Loading
-                ) {
+            if (animeList.loadState.refresh is LoadState.Loading ||
+                animeList.loadState.append is LoadState.Loading
+            ) {
+                item(contentType = "loading") {
                     BrowseSourceLoadingItem()
                 }
             }

@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.util.fastAny
 import eu.kanade.presentation.library.components.DownloadsBadge
 import eu.kanade.presentation.library.components.EntryComfortableGridItem
 import eu.kanade.presentation.library.components.LanguageBadge
@@ -29,6 +29,9 @@ internal fun MangaLibraryComfortableGrid(
     onGlobalSearchClicked: () -> Unit,
     sharedElementEnabled: Boolean = false,
 ) {
+    val selectedIds = remember(selection) {
+        if (selection.isEmpty()) emptySet() else selection.mapTo(HashSet(selection.size)) { it.id }
+    }
     LazyLibraryGrid(
         modifier = Modifier.fillMaxSize(),
         columns = columns,
@@ -38,11 +41,12 @@ internal fun MangaLibraryComfortableGrid(
 
         items(
             items = items,
+            key = { it.libraryManga.id },
             contentType = { "manga_library_comfortable_grid_item" },
         ) { libraryItem ->
             val manga = libraryItem.libraryManga.manga
             EntryComfortableGridItem(
-                isSelected = selection.fastAny { it.id == libraryItem.libraryManga.id },
+                isSelected = libraryItem.libraryManga.id in selectedIds,
                 title = manga.title,
                 coverData = MangaCover(
                     mangaId = manga.id,
