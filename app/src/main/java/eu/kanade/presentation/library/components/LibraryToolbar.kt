@@ -1,8 +1,6 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -57,22 +54,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -96,7 +88,6 @@ import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.apple.applePressable
-import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.i18n.stringResource
@@ -163,33 +154,19 @@ private fun LibraryRegularToolbar(
     onSecretUnlock: (() -> Unit)?,
 ) {
     val appleColors = LocalAppleColors.current
-    val accessibility = LocalAppleAccessibility.current
-    val reduceMotion = accessibility.reduceMotion
     val haptics = currentAppleHaptics()
-    val density = LocalDensity.current
     val currentOnSecretUnlock by rememberUpdatedState(onSecretUnlock)
 
-    val largeSectionHeight = 54.dp
-    val largeSectionHeightPx = with(density) { largeSectionHeight.toPx() }
     if (scrollBehavior != null && !scrollBehavior.isPinned) {
         SideEffect {
-            if (scrollBehavior.state.heightOffsetLimit != -largeSectionHeightPx) {
-                scrollBehavior.state.heightOffsetLimit = -largeSectionHeightPx
+            if (scrollBehavior.state.heightOffsetLimit != 0f) {
+                scrollBehavior.state.heightOffsetLimit = 0f
             }
         }
     }
 
     val isSearchActive = searchQuery != null
-    val rawFraction = (scrollBehavior?.state?.collapsedFraction ?: 0f).coerceIn(0f, 1f)
     val hasScrolled = (scrollBehavior?.state?.contentOffset ?: 0f) < -4f
-    val searchTransitionFraction by animateFloatAsState(
-        targetValue = if (isSearchActive) 1f else 0f,
-        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
-        label = "libraryToolbarSearchFraction",
-    )
-    val effectiveFraction = maxOf(rawFraction, searchTransitionFraction).coerceIn(0f, 1f)
-    val compactTitleAlpha = ((effectiveFraction - 0.55f) / 0.45f).coerceIn(0f, 1f)
-    val largeTitleProgress = (1f - effectiveFraction).coerceIn(0f, 1f)
 
     val focusRequester = remember { FocusRequester() }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
@@ -219,7 +196,7 @@ private fun LibraryRegularToolbar(
         Modifier
     }
 
-    val barModifier = if (effectiveFraction > 0.05f || isSearchActive || hasScrolled) {
+    val barModifier = if (isSearchActive || hasScrolled) {
         Modifier.appleGlass(
             tier = AppleGlassTier.Bar,
             shape = RectangleShape,
@@ -280,131 +257,38 @@ private fun LibraryRegularToolbar(
                 }
             }
         } else {
-            LibraryCenteredBarRow(
-                leading = {
-                    if (navigateUp != null) {
-                        val upInteraction = remember { MutableInteractionSource() }
-                        IconButton(
-                            onClick = {
-                                haptics.lightImpact()
-                                navigateUp()
-                            },
-                            interactionSource = upInteraction,
-                            modifier = Modifier
-                                .clip(AppleShapes.Capsule)
-                                .applePressable(pressedScale = 0.90f, interactionSource = upInteraction),
-                        ) {
-                            UpIcon()
-                        }
-                    }
-                },
-                center = {
-                    Row(
-                        modifier = Modifier
-                            .graphicsLayer { alpha = compactTitleAlpha }
-                            .then(secretTitleModifier),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = title.text,
-                            style = AppleTypography.headline,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (title.numberOfEntries != null) {
-                            LibraryCountPill(
-                                count = title.numberOfEntries,
-                                modifier = Modifier.padding(start = 6.dp),
-                            )
-                        }
-                    }
-                },
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val searchBtnInteraction = remember { MutableInteractionSource() }
-                        TooltipBox(
-                            positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                            tooltip = {
-                                PlainTooltip {
-                                    Text(stringResource(MR.strings.action_search))
-                                }
-                            },
-                            state = rememberTooltipState(),
-                            focusable = false,
-                        ) {
-                            IconButton(
-                                onClick = {
-                                    haptics.lightImpact()
-                                    onSearchQueryChange("")
-                                },
-                                interactionSource = searchBtnInteraction,
-                                modifier = Modifier
-                                    .clip(AppleShapes.Capsule)
-                                    .applePressable(pressedScale = 0.90f, interactionSource = searchBtnInteraction),
-                            ) {
-                                Icon(
-                                    imageVector = MaterialSymbols.Rounded.Search,
-                                    contentDescription = stringResource(MR.strings.action_search),
-                                )
-                            }
-                        }
-
-                        AppBarActions(
-                            listOf(
-                                AppBar.ActionCompose(
-                                    title = stringResource(MR.strings.action_filter),
-                                ) {
-                                    LibraryFilterActionButton(
-                                        hasActiveFilters = hasFilters,
-                                        onClick = onClickFilter,
-                                    )
-                                },
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_update_library),
-                                    onClick = onClickGlobalUpdate,
-                                ),
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_update_category),
-                                    onClick = onClickRefresh,
-                                ),
-                                AppBar.OverflowAction(
-                                    title = stringResource(MR.strings.action_open_random_manga),
-                                    onClick = onClickOpenRandomEntry,
-                                ),
-                                AppBar.OverflowAction(
-                                    title = stringResource(TLMR.strings.sync_library),
-                                    onClick = onClickSyncNow,
-                                ),
-                            ),
-                        )
-                    }
-                },
-            )
-        }
-
-        if (largeTitleProgress > 0.01f && !isSearchActive) {
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(largeSectionHeight * largeTitleProgress)
-                    .clipToBounds()
-                    .padding(horizontal = 16.dp),
-                contentAlignment = Alignment.BottomStart,
+                    .heightIn(min = 52.dp)
+                    .padding(start = if (navigateUp != null) 4.dp else 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (navigateUp != null) {
+                    val upInteraction = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            navigateUp()
+                        },
+                        interactionSource = upInteraction,
+                        modifier = Modifier
+                            .clip(AppleShapes.Capsule)
+                            .applePressable(pressedScale = 0.90f, interactionSource = upInteraction),
+                    ) {
+                        UpIcon()
+                    }
+                }
+
                 Row(
                     modifier = Modifier
-                        .padding(bottom = 8.dp)
-                        .graphicsLayer {
-                            alpha = largeTitleProgress
-                            translationY = (1f - largeTitleProgress) * -12.dp.toPx()
-                        }
+                        .weight(1f)
                         .then(secretTitleModifier),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = title.text,
-                        style = AppleTypography.largeTitle,
+                        style = AppleTypography.title2,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
@@ -415,6 +299,65 @@ private fun LibraryRegularToolbar(
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }
+                }
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val searchBtnInteraction = remember { MutableInteractionSource() }
+                    TooltipBox(
+                        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                        tooltip = {
+                            PlainTooltip {
+                                Text(stringResource(MR.strings.action_search))
+                            }
+                        },
+                        state = rememberTooltipState(),
+                        focusable = false,
+                    ) {
+                        IconButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                onSearchQueryChange("")
+                            },
+                            interactionSource = searchBtnInteraction,
+                            modifier = Modifier
+                                .clip(AppleShapes.Capsule)
+                                .applePressable(pressedScale = 0.90f, interactionSource = searchBtnInteraction),
+                        ) {
+                            Icon(
+                                imageVector = MaterialSymbols.Rounded.Search,
+                                contentDescription = stringResource(MR.strings.action_search),
+                            )
+                        }
+                    }
+
+                    AppBarActions(
+                        listOf(
+                            AppBar.ActionCompose(
+                                title = stringResource(MR.strings.action_filter),
+                            ) {
+                                LibraryFilterActionButton(
+                                    hasActiveFilters = hasFilters,
+                                    onClick = onClickFilter,
+                                )
+                            },
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_update_library),
+                                onClick = onClickGlobalUpdate,
+                            ),
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_update_category),
+                                onClick = onClickRefresh,
+                            ),
+                            AppBar.OverflowAction(
+                                title = stringResource(MR.strings.action_open_random_manga),
+                                onClick = onClickOpenRandomEntry,
+                            ),
+                            AppBar.OverflowAction(
+                                title = stringResource(TLMR.strings.sync_library),
+                                onClick = onClickSyncNow,
+                            ),
+                        ),
+                    )
                 }
             }
         }
@@ -490,60 +433,6 @@ private fun LibraryCountPill(
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         style = AppleTypography.caption1.tabular(),
     )
-}
-
-@Composable
-private fun LibraryCenteredBarRow(
-    leading: @Composable () -> Unit,
-    center: @Composable () -> Unit,
-    trailing: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Layout(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .padding(horizontal = 4.dp),
-        content = {
-            Box(contentAlignment = Alignment.CenterStart) { leading() }
-            Box(contentAlignment = Alignment.Center) { center() }
-            Box(contentAlignment = Alignment.CenterEnd) { trailing() }
-        },
-    ) { measurables, constraints ->
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val leadingPlaceable = measurables[0].measure(loose)
-        val trailingPlaceable = measurables[2].measure(loose)
-        val availableCenterWidth = (constraints.maxWidth - leadingPlaceable.width - trailingPlaceable.width - 16)
-            .coerceAtLeast(0)
-        val centerPlaceable = measurables[1].measure(
-            Constraints(
-                minWidth = 0,
-                maxWidth = availableCenterWidth,
-                minHeight = 0,
-                maxHeight = loose.maxHeight,
-            ),
-        )
-        val height = maxOf(
-            52.dp.roundToPx(),
-            leadingPlaceable.height,
-            centerPlaceable.height,
-            trailingPlaceable.height,
-        )
-        val totalWidth = constraints.maxWidth
-        val idealCenterX = (totalWidth - centerPlaceable.width) / 2
-        val minCenterX = leadingPlaceable.width + 8
-        val maxCenterX = (totalWidth - trailingPlaceable.width - centerPlaceable.width - 8).coerceAtLeast(minCenterX)
-        val centerX = idealCenterX.coerceIn(minCenterX, maxCenterX)
-
-        layout(totalWidth, height) {
-            leadingPlaceable.placeRelative(0, (height - leadingPlaceable.height) / 2)
-            centerPlaceable.placeRelative(centerX, (height - centerPlaceable.height) / 2)
-            trailingPlaceable.placeRelative(
-                totalWidth - trailingPlaceable.width,
-                (height - trailingPlaceable.height) / 2,
-            )
-        }
-    }
 }
 
 @Composable
