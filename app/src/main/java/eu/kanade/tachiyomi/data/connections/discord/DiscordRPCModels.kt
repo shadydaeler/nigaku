@@ -17,7 +17,7 @@ const val RICH_PRESENCE_TAG = "discord_rpc"
 const val RICH_PRESENCE_APPLICATION_ID = "1173423931865170070"
 
 const val DOWNLOAD_BUTTON_LABEL = "Download"
-const val DOWNLOAD_BUTTON_URL = "https://github.com/Dark25/Animetail2/releases"
+const val DOWNLOAD_BUTTON_URL = "https://github.com/shadydaeler/nigaku/releases"
 const val DISCORD_BUTTON_LABEL = "Discord"
 const val DISCORD_BUTTON_URL = "https://discord.gg/fvskrQZb9j"
 
@@ -47,7 +47,7 @@ enum class DiscordScreen(
     @StringRes val details: Int,
     val imageUrl: String,
 ) {
-    APP(R.string.app_name, R.string.browsing, ANIMETAIL_IMAGE),
+    APP(R.string.app_name, R.string.browsing, NIGAKU_IMAGE),
     LIBRARY(R.string.label_library, R.string.browsing, LIBRARY_IMAGE_URL),
     UPDATES(R.string.label_recent_updates, R.string.scrolling, UPDATES_IMAGE_URL),
     HISTORY(R.string.label_recent_manga, R.string.scrolling, HISTORY_IMAGE_URL),
@@ -59,14 +59,13 @@ enum class DiscordScreen(
 }
 
 // Constants for standard Rich Presence image urls
-// change the image Urls used here to match animetail brown/ green theme, Luft
 private const val BASE_URL = "https://cdn.discordapp.com/emojis/"
-private const val ANIMETAIL_IMAGE_URL = "${BASE_URL}1286834441981005824.webp?quality=lossless"
-private const val ANIMETAIL_PREVIEW_IMAGE_URL = "${BASE_URL}1286834519533420544.webp?quality=lossless"
-private val ANIMETAIL_IMAGE = if (isNightlyBuildType) {
-    ANIMETAIL_PREVIEW_IMAGE_URL
+private const val NIGAKU_IMAGE_URL = "${BASE_URL}1286834441981005824.webp?quality=lossless"
+private const val NIGAKU_PREVIEW_IMAGE_URL = "${BASE_URL}1286834519533420544.webp?quality=lossless"
+private val NIGAKU_IMAGE = if (isNightlyBuildType) {
+    NIGAKU_PREVIEW_IMAGE_URL
 } else {
-    ANIMETAIL_IMAGE_URL
+    NIGAKU_IMAGE_URL
 }
 private const val LIBRARY_IMAGE_URL = "${BASE_URL}1235353629867638924.webp?quality=lossless"
 private const val UPDATES_IMAGE_URL = "${BASE_URL}1235354596570955917.webp?quality=lossless"

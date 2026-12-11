@@ -596,7 +596,7 @@ class LogViewerViewModel(
     }
 }
 
-private const val LOG_CLIP_LABEL = "Animetail log"
+private const val LOG_CLIP_LABEL = "Nigaku log"
 private val POLL_INTERVAL = 1.seconds
 
 // Clipboard data goes through a binder transaction (about 1 MB), so copy at most this many

@@ -36,11 +36,7 @@ class AppUpdateChecker(
 }
 
 val GITHUB_REPO: String by lazy {
-    if (isNightlyBuildType) {
-        "Animetailapp/animetail-preview"
-    } else {
-        "Animetailapp/Animetail"
-    }
+    "shadydaeler/nigaku"
 }
 
 val RELEASE_TAG: String by lazy {

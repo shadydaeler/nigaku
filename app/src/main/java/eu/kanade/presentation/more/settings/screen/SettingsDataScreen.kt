@@ -431,7 +431,7 @@ data object SettingsDataScreen : SearchableSettings {
                 options = exportOptions,
                 onConfirm = { options ->
                     exportOptions = options
-                    saveFileLauncher.launch("animetail_library.csv")
+                    saveFileLauncher.launch("nigaku_library.csv")
                 },
                 onDismissRequest = { showDialog = false },
             )

@@ -31,7 +31,7 @@ plugins {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-rootProject.name = "Animetail"
+rootProject.name = "Nigaku"
 include(":app")
 include(":core-metadata")
 include(":core:archive")

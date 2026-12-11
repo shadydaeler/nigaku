@@ -53,9 +53,8 @@ class GoogleDriveSyncService(
         ERROR,
     }
 
-    private val appName = context.stringResource(MR.strings.app_name)
-
-    private val remoteFileName = "${appName}_sync.proto.gz"
+    // Keep the legacy file name so existing Google Drive sync data stays reachable after the rename.
+    private val remoteFileName = "Animetail_sync.proto.gz"
 
     private val googleDriveService = GoogleDriveService(context)
 
