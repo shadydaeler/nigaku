@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -70,6 +72,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -87,10 +90,14 @@ import com.google.android.gms.cast.MediaTrack
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import eu.kanade.tachiyomi.ui.player.CastManager
+import eu.kanade.tachiyomi.ui.player.cast.CastPlaybackSpeed
+import eu.kanade.tachiyomi.ui.player.cast.canPickCastDevice
+import eu.kanade.tachiyomi.ui.player.cast.castWhenConnected
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import logcat.LogPriority
 import logcat.logcat
+import mihon.app.di.appGraph
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -105,6 +112,7 @@ import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.i18n.stringResource
 import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 
 @SuppressLint("DefaultLocale")
 @Composable
@@ -115,6 +123,7 @@ fun ExpandedControllerScreen(
     navigationIcon: @Composable () -> Unit,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
 
     var client by remember { mutableStateOf<RemoteMediaClient?>(null) }
     var mediaStatus by remember { mutableStateOf<MediaStatus?>(null) }
@@ -129,7 +138,8 @@ fun ExpandedControllerScreen(
     var showSubtitleSettings by remember { mutableStateOf(false) }
     var subtitleSettings by remember { mutableStateOf(SubtitleSettings()) }
     var showSpeedDialog by remember { mutableStateOf(false) }
-    var currentSpeed by remember { mutableFloatStateOf(1f) }
+    val castSpeed = remember { CastPlaybackSpeed(context.appGraph.playerPreferences) }
+    var currentSpeed by remember { mutableFloatStateOf(castSpeed.current) }
     var showQueueDialog by remember { mutableStateOf(false) }
     // Position under the finger while dragging the seek bar; the device is only told on release.
     var dragPosition by remember { mutableStateOf<Float?>(null) }
@@ -145,25 +155,44 @@ fun ExpandedControllerScreen(
                     title = safeClient.mediaInfo?.metadata?.getString("title").orEmpty()
                     subtitle = safeClient.mediaInfo?.metadata?.getString("subtitle").orEmpty()
                     mediaStatus = safeClient.mediaStatus
+                    safeClient.mediaStatus?.playbackRate?.takeIf { it > 0 }?.let { currentSpeed = it.toFloat() }
                 }
             }
+        }
+    }
+
+    val isConnected = rememberConnectedCast() == ConnectedCast.GOOGLE_CAST
+
+    fun attachClient() {
+        try {
+            val sessionClient = castContext.sessionManager.currentCastSession?.remoteMediaClient
+            if (sessionClient == client) return
+            client?.unregisterCallback(mediaCallback)
+            client = sessionClient
+            sessionClient?.registerCallback(mediaCallback)
+            mediaCallback.onStatusUpdated()
+        } catch (e: Exception) {
+            logcat("ExpandedController", LogPriority.ERROR) { "Error initializing cast client: ${e.message}" }
+        }
+    }
+
+    // The session can end from the TV, the notification or another screen, so the controls follow it
+    // instead of keeping the last client. Without a way to pick a device again there is nothing to show.
+    LaunchedEffect(isConnected) {
+        if (isConnected) {
+            attachClient()
+        } else {
+            client?.unregisterCallback(mediaCallback)
+            client = null
+            isPlaying = false
+            if (!canPickCastDevice(context)) onBackPressed()
         }
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> {
-                    try {
-                        castContext.sessionManager.currentCastSession?.remoteMediaClient?.let { newClient ->
-                            client = newClient
-                            newClient.registerCallback(mediaCallback)
-                            mediaCallback.onStatusUpdated()
-                        }
-                    } catch (e: Exception) {
-                        logcat(LogPriority.ERROR) { "Error initializing cast client: ${e.message}" }
-                    }
-                }
+                Lifecycle.Event.ON_RESUME -> attachClient()
 
                 Lifecycle.Event.ON_PAUSE -> {
                     client?.unregisterCallback(mediaCallback)
@@ -629,15 +658,18 @@ fun ExpandedControllerScreen(
     }
 
     if (showSpeedDialog) {
-        val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+        val speeds = CastPlaybackSpeed.SPEEDS
         BasicAlertDialog(onDismissRequest = { showSpeedDialog = false }) {
             AlertDialogContent(
                 title = { Text(stringResource(TLMR.strings.playback_speed)) },
                 text = {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
                     ) {
                         speeds.forEachIndexed { idx, speed ->
+                            val isSelected = abs(speed - currentSpeed) < 0.01f
                             val rowInteraction = remember { MutableInteractionSource() }
                             Column {
                                 Row(
@@ -653,7 +685,7 @@ fun ExpandedControllerScreen(
                                             onClick = {
                                                 haptics.segmentTick()
                                                 currentSpeed = speed
-                                                client?.setPlaybackRate(speed.toDouble())
+                                                client?.let { castSpeed.choose(it, speed) }
                                                 showSpeedDialog = false
                                             },
                                         )
@@ -664,23 +696,19 @@ fun ExpandedControllerScreen(
                                     Text(
                                         text = "${speed}x",
                                         style = AppleTypography.subheadline.tabular().copy(
-                                            fontWeight = if (speed ==
-                                                currentSpeed
-                                            ) {
+                                            fontWeight = if (isSelected) {
                                                 FontWeight.SemiBold
                                             } else {
                                                 FontWeight.Normal
                                             },
                                         ),
-                                        color = if (speed ==
-                                            currentSpeed
-                                        ) {
+                                        color = if (isSelected) {
                                             MaterialTheme.colorScheme.primary
                                         } else {
                                             MaterialTheme.colorScheme.onSurface
                                         },
                                     )
-                                    if (speed == currentSpeed) {
+                                    if (isSelected) {
                                         Icon(
                                             imageVector = Icons.Default.Check,
                                             contentDescription = null,

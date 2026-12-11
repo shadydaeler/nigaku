@@ -63,7 +63,7 @@ class VideoCacheProxy(
     private val prefetchClient = client.newBuilder().dispatcher(Dispatcher()).build()
     private val prefetcher = SegmentPrefetcher(
         download = { url, headers -> downloadToCache(url, headers, httpClient = prefetchClient) },
-        isCached = { store.resource(it.toString()).isComplete() },
+        isCached = { store.resource(it.storageKey()).isComplete() },
     )
 
     /**
@@ -100,10 +100,16 @@ class VideoCacheProxy(
     }
 
     // The original file name is kept at the end so mpv can still tell HLS playlists by extension.
-    private fun proxyUrl(port: Int, url: HttpUrl, cacheKey: String? = null): String {
+    private fun proxyUrl(
+        port: Int,
+        url: HttpUrl,
+        cacheKey: String? = null,
+        nameFor: (String) -> String = { it },
+    ): String {
         val fileName = url.pathSegments.lastOrNull()
             ?.replace(UNSAFE_FILE_NAME_CHARS, "_")
             ?.takeIf { it.isNotBlank() }
+            ?.let(nameFor)
             ?: "video"
         val encodedKey = cacheKey?.encodeUtf8()?.base64Url() ?: NO_CACHE_KEY
         return "http://$host:$port/$token/${url.toString().encodeUtf8().base64Url()}/$encodedKey/$fileName"
@@ -158,7 +164,7 @@ class VideoCacheProxy(
             val start = range?.start ?: 0L
             prefetcher.awaitPrefetch(url)
             val onEndReached = { if (prefetchEnabled()) prefetcher.onSegmentPlayed(url, forwardedHeaders) }
-            val resource = store.resource(cacheKey ?: url.toString())
+            val resource = store.resource(cacheKey ?: url.storageKey())
             resource.touch()
             val owner = cacheKey ?: ownerOf(url)
             owner?.let(resource::setOwner)
@@ -258,10 +264,14 @@ class VideoCacheProxy(
             val baseUrl = playlist.url.toHttpUrl()
             if (cachingEnabled()) prefetcher.registerPlaylist(HlsPlaylist.mediaSegments(playlist.body, baseUrl))
             val headers = requiredHeadersOf(requestUrl)
-            val rewritten = HlsPlaylist.rewrite(playlist.body, baseUrl) { listedUrl ->
+            val rewritten = HlsPlaylist.rewrite(playlist.body, baseUrl) { listedUrl, isMedia ->
                 owner?.let { registerOwner(listedUrl, it) }
                 headers?.let { registerRequiredHeaders(listedUrl, it) }
-                proxyUrl(listeningPort, listedUrl)
+                if (isMedia) {
+                    proxyUrl(listeningPort, listedUrl) { HlsPlaylist.segmentFileName(it, playlist.body) }
+                } else {
+                    proxyUrl(listeningPort, listedUrl)
+                }
             }
             return newFixedLengthResponse(Response.Status.OK, playlist.contentType ?: HLS_MIME_TYPE, rewritten)
         }
@@ -326,7 +336,7 @@ class VideoCacheProxy(
     fun warmUp(url: String, headers: Headers, cacheKey: String? = null) {
         val httpUrl = url.toHttpUrlOrNull() ?: return
         val requestHeaders = forwardedHeaders(headers.associate { (name, value) -> name to value })
-        warmUp(httpUrl, requestHeaders, store.resource(cacheKey ?: url), cacheKey, isVariant = false)
+        warmUp(httpUrl, requestHeaders, store.resource(cacheKey ?: httpUrl.storageKey()), cacheKey, isVariant = false)
     }
 
     private fun warmUp(
@@ -358,14 +368,14 @@ class VideoCacheProxy(
         when {
             variant != null -> if (!isVariant) {
                 owner?.let { registerOwner(variant, it) }
-                warmUp(variant, headers, store.resource(variant.toString()), owner, isVariant = true)
+                warmUp(variant, headers, store.resource(variant.storageKey()), owner, isVariant = true)
             }
 
             else -> HlsPlaylist.mediaSegments(playlist.body, finalUrl)
                 .take(WARM_UP_SEGMENTS)
                 .onEach { segment -> owner?.let { registerOwner(segment, it) } }
-                .filterNot { store.resource(it.toString()).isComplete() }
-                .forEach { downloadToCache(it, headers, store.resource(it.toString())) }
+                .filterNot { store.resource(it.storageKey()).isComplete() }
+                .forEach { downloadToCache(it, headers, store.resource(it.storageKey())) }
         }
     }
 
@@ -386,7 +396,7 @@ class VideoCacheProxy(
     private fun downloadToCache(
         url: HttpUrl,
         headers: Headers,
-        resource: VideoCacheStore.Resource = store.resource(url.toString()),
+        resource: VideoCacheStore.Resource = store.resource(url.storageKey()),
         maxBytes: Long = Long.MAX_VALUE,
         httpClient: OkHttpClient = client,
     ) {
@@ -428,6 +438,9 @@ class VideoCacheProxy(
         httpClient: OkHttpClient = client,
     ): UpstreamBody {
         val response = httpClient.newCall(upstreamRequest(url, headers, offset)).execute()
+        if (response.code == OK && offset > 0 && response.body.contentLength() in setOf(-1L, expectedLength)) {
+            return ignoredRangeBody(response, offset)
+        }
         val length = when (response.code) {
             PARTIAL_CONTENT -> ByteRange.totalLength(response.header("Content-Range"))
             OK -> response.body.contentLength().takeIf { offset == 0L }
@@ -443,6 +456,22 @@ class VideoCacheProxy(
     }
 
     /**
+     * Some servers, extensions' local ones among them, answer a range request with the whole file.
+     * Its first [offset] bytes are dropped so reading resumes where it stopped instead of failing
+     * and leaving the player waiting.
+     */
+    private fun ignoredRangeBody(response: Response, offset: Long): UpstreamBody {
+        val source = response.body.source()
+        try {
+            source.skip(offset)
+        } catch (e: IOException) {
+            response.close()
+            throw e
+        }
+        return UpstreamBody(source.inputStream(), offset)
+    }
+
+    /**
      * A video cached under a [cacheKey] may come back with another URL, such as a new token or the
      * port of an extension's local server. Its size is checked with a one-byte request before the
      * stored bytes are used; when it differs they belong to another file and are dropped.
@@ -453,7 +482,7 @@ class VideoCacheProxy(
         url: HttpUrl,
         headers: Headers,
     ): CachedResourceInfo? {
-        if (info.url == url.toString()) return info
+        if (info.url?.toHttpUrlOrNull()?.storageKey() == url.storageKey()) return info
         val length = try {
             headLength(url, headers) ?: client.newCall(upstreamRequest(url, headers, 0, 0)).execute().use { response ->
                 if (response.code == PARTIAL_CONTENT) ByteRange.totalLength(response.header("Content-Range")) else null
@@ -535,7 +564,7 @@ class VideoCacheProxy(
         requestHeaders.forEach { (name, value) ->
             val lowercaseName = name.lowercase()
             val dropped = lowercaseName in NOT_FORWARDED_HEADERS ||
-                (host != LOCALHOST && lowercaseName in CAST_DEVICE_HEADERS)
+                (host != LOCALHOST && isCastDeviceHeader(lowercaseName))
             if (!dropped) builder.add(name, value)
         }
         // Compressed bodies don't map to byte ranges.
@@ -569,6 +598,7 @@ class VideoCacheProxy(
         private const val NO_CACHE_KEY = "-"
         private const val WARM_UP_SEGMENTS = 2
         private const val WARM_UP_BYTES = 4L * 1024 * 1024
+        private const val EXTENSION_SERVER_READ_TIMEOUT_SECONDS = 30
         private const val HLS_MIME_TYPE = "application/vnd.apple.mpegurl"
         private const val DEFAULT_MIME_TYPE = "application/octet-stream"
         private val UNSAFE_FILE_NAME_CHARS = Regex("[^A-Za-z0-9._-]")
@@ -576,6 +606,11 @@ class VideoCacheProxy(
         // Hosts like Voe answer 403 to a cast device's user agent (CrKey), so the receiver's own
         // identity is never passed on; the source's headers or the app's user agent go instead.
         private val CAST_DEVICE_HEADERS = setOf("user-agent", "origin", "referer", "cookie")
+
+        // The receiver's Sec-Fetch-* and client hints describe its own page, a cross-site request,
+        // and some hosts (zilla-networks) refuse those; the video's own headers say what they expect.
+        private fun isCastDeviceHeader(lowercaseName: String) =
+            lowercaseName in CAST_DEVICE_HEADERS || lowercaseName.startsWith("sec-")
 
         // NanoHTTPD adds remote-addr and http-client-ip; the rest are about the local connection.
         private val NOT_FORWARDED_HEADERS = setOf(
@@ -730,11 +765,21 @@ class VideoCacheProxy(
             val graph = context.appGraph
             val preferences = graph.playerPreferences
             val client = OkHttpClient.Builder()
-                .dns(graph.networkHelper.client.dns)
+                .dns(LoopbackDns(graph.networkHelper.client.dns))
                 .connectTimeout(30, TimeUnit.SECONDS)
                 // Under the player's 10 s network timeout, so a stalled download is resumed by the
                 // proxy before the player drops the segment.
                 .readTimeout(8, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    // An extension's local server works out each part before sending its first byte,
+                    // which takes longer than a host that only streams a file
+                    if (chain.request().url.toString().isLoopbackUrl()) {
+                        chain.withReadTimeout(EXTENSION_SERVER_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                            .proceed(chain.request())
+                    } else {
+                        chain.proceed(chain.request())
+                    }
+                }
                 .addInterceptor(UserAgentInterceptor(graph.networkHelper::defaultUserAgentProvider))
                 .build()
             return VideoCacheProxy(

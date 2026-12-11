@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cast
+import androidx.compose.material.icons.outlined.CastConnected
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -109,6 +112,8 @@ fun EntryToolbar(
     backgroundAlphaProvider: () -> Float,
     isManga: Boolean,
     modifier: Modifier = Modifier,
+    castConnected: Boolean = false,
+    onClickCast: (() -> Unit)? = null,
 ) {
     val navigator = LocalNavigator.current
     fun onHomeClicked() = navigator.popTo { route ->
@@ -257,6 +262,19 @@ fun EntryToolbar(
                         }
                     }
                     return@TopAppBar
+                }
+
+                if (onClickCast != null) {
+                    EntryGlassOrbButton(
+                        orbAlpha = orbAlpha,
+                        tooltip = stringResource(TLMR.strings.action_cast),
+                        onClick = onClickCast,
+                    ) {
+                        Icon(
+                            imageVector = if (castConnected) Icons.Outlined.CastConnected else Icons.Outlined.Cast,
+                            contentDescription = stringResource(TLMR.strings.action_cast),
+                        )
+                    }
                 }
 
                 var downloadExpanded by remember { mutableStateOf(false) }

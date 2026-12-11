@@ -252,6 +252,7 @@ private fun calculateAnimatedAlpha(
     }
 }
 
+// Null while nothing is laid out, as when the picker's sheet is closing or still animating in.
 private fun calculateSnappedItemIndex(lazyListState: LazyListState): Int? {
     return lazyListState.layoutInfo.visibleItemsInfo
         .maxByOrNull { calculateAnimatedAlpha(lazyListState, it.index) }

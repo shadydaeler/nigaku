@@ -164,19 +164,45 @@ fun TrackScoreSelector(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    val initialSelection = remember { selection }
+    val (displayedSelections, startIndex) = remember(selections, initialSelection) {
+        buildScoreSelections(selections, initialSelection)
+    }
+
     BaseSelector(
         title = stringResource(MR.strings.score),
         content = {
             WheelTextPicker(
-                items = selections,
+                items = displayedSelections,
                 modifier = Modifier.align(Alignment.Center),
-                startIndex = selections.indexOf(selection).takeIf { it > 0 } ?: (selections.size / 2),
-                onSelectionChanged = { onSelectionChange(selections[it]) },
+                startIndex = startIndex,
+                onSelectionChanged = { onSelectionChange(displayedSelections[it]) },
             )
         },
         onConfirm = onConfirm,
         onDismissRequest = onDismissRequest,
     )
+}
+
+internal fun buildScoreSelections(
+    selections: List<String>,
+    initialSelection: String,
+): Pair<List<String>, Int> {
+    if (initialSelection.isEmpty() || initialSelection in selections) {
+        val startIndex = selections.indexOf(initialSelection).takeIf { it > 0 } ?: (selections.size / 2)
+        return selections to startIndex
+    }
+
+    val numeric = initialSelection.toDoubleOrNull()
+    if (numeric != null) {
+        val insertAt = selections.indexOfFirst {
+            (it.toDoubleOrNull() ?: Double.NEGATIVE_INFINITY) > numeric
+        }.let { if (it < 0) selections.size else it }
+        val updated = selections.toMutableList().apply { add(insertAt, initialSelection) }
+        return updated to insertAt
+    }
+
+    return (listOf(initialSelection) + selections) to 0
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

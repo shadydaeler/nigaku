@@ -32,7 +32,6 @@
     <string name="reset_info">Reset Info</string>
 
     <string name="pref_show_downloaded_episode_file_size">Show downloaded episode file size</string>
-    <string name="download_slots_anime_info">How many episodes download at once, each from a different source. Episodes of the same source download one at a time.</string>
 
     <string name="pref_category_fork">Fork Settings</string>
 
@@ -190,6 +189,10 @@
 
 
     <string name="select_tracker">Select a tracker</string>
+    <string name="kitsu_rating_awful">Awful</string>
+    <string name="kitsu_rating_meh">Meh</string>
+    <string name="kitsu_rating_good">Good</string>
+    <string name="kitsu_rating_great">Great</string>
     <string name="entry_not_tracked">Entry is not tracked.</string>
     <string name="fill_from_tracker">Fill from tracker</string>
 
@@ -384,6 +387,10 @@
     <string name="pref_show_cast_summary">Show cast information on anime details page</string>
     <string name="pref_source_related_animes">Suggestions</string>
     <string name="pref_source_related_animes_summary">Show source-website's Suggestions while viewing entry</string>
+    <string name="pref_source_relations">Relations</string>
+    <string name="pref_source_relations_summary">Show the source\'s related entries, such as sequels, at the end of the expanded description</string>
+    <string name="pref_source_recommendations">Recommendations</string>
+    <string name="pref_source_recommendations_summary">Show the entries the source recommends at the end of the expanded description</string>
     <string name="pref_source_navigation">Replace latest button</string>
     <string name="pref_source_navigation_summery">Replace latest button with a custom browse view that includes both latest and browse</string>
     <string name="pref_sync_api_key">API key</string>
@@ -488,6 +495,8 @@
     <string name="pref_hosters_priority_source_summary">Shared by every extension, only the servers seen in this one are listed</string>
     <string name="pref_remember_last_video">Remember the last server of each episode</string>
     <string name="pref_remember_last_video_summary">Reopening an episode starts on the server and quality you were watching, so its cached video is reused</string>
+    <string name="pref_remember_track_choices">Remember subtitles and audio</string>
+    <string name="pref_remember_track_choices_summary">Starts other episodes and anime of the same extension with the subtitles and audio you last picked, when they offer them. Otherwise full subtitles are picked over signs and songs only</string>
     <string name="pref_video_cache">Video loading and cache</string>
     <string name="pref_video_cache_size">Video cache size</string>
     <string name="pref_video_cache_size_summary">Keeps what you watched on the device so it starts instantly next time. If it fails, the video is played without it. Current: %s</string>
@@ -604,4 +613,34 @@
     <string name="pref_reduce_transparency_summary">Replace translucent glass surfaces with solid high-legibility backgrounds</string>
     <string name="pref_increase_contrast">Increase contrast</string>
     <string name="pref_increase_contrast_summary">Use higher contrast borders and surfaces</string>
+    <string name="player_video_option_priority">Audio and quality</string>
+    <string name="pref_parallel_downloads_any_source">Download in parallel from any source</string>
+    <string name="pref_parallel_downloads_any_source_summary">Fills the maximum downloads with any queued episodes, whatever their source or anime. Some servers allow only one download at a time and make the rest wait</string>
+    <string name="pref_play_finished_download">Play downloads once finished</string>
+    <string name="pref_play_finished_download_summary">A video downloaded from the quality sheet keeps playing from the downloaded file, at the same position</string>
+    <string name="cast_episode_no_video">No video found to cast this episode</string>
+    <string name="cast_queue_unsupported">Direct casting has no queue, the episode plays now</string>
+    <string name="cast_loading_video">Loading the video to cast…</string>
+    <string name="cast_sending_episodes">Loading the links of %1$d episodes and adding them to the queue…</string>
+    <string name="cast_episodes_sent">%1$d of %2$d episodes sent to the device</string>
+    <string name="cast_send_title">Send to the cast device</string>
+    <string name="cast_send_remember">Remember my choice</string>
+    <string name="cast_send_play_now">Play now</string>
+    <string name="cast_send_add_to_queue">Add to queue</string>
+    <string name="cast_send_play_now_summary">Replaces what the device is playing</string>
+    <string name="cast_send_add_to_queue_summary">Plays after what is on the device now</string>
+    <string name="cast_send_remember_summary">Change it in Settings > Player > Cast Settings</string>
+    <string name="pref_cast_skip_av1_videos">Avoid AV1 videos</string>
+    <string name="pref_cast_skip_av1_videos_summary">Most cast devices can't play AV1, so episodes are sent from another server when one has a different format</string>
+    <string name="cast_av1_warning">This video is AV1, which most cast devices can't play. If it doesn't start, pick another server</string>
+    <string name="cast_send_mode_ask">Ask every time</string>
+    <string name="pref_cast_send_mode">Sending an episode</string>
+    <string name="pref_cast_tapped_episodes">Cast tapped episodes</string>
+    <string name="pref_cast_tapped_episodes_summary">While a device is connected, tapping an episode sends it there instead of opening the player</string>
+    <string name="pref_cast_controls">Cast controls</string>
+    <string name="cast_controls_bubble">Floating button</string>
+    <string name="cast_controls_mini_player">Mini player</string>
+    <string name="pref_treat_early_end_as_error">Treat an early end as an error</string>
+    <string name="pref_treat_early_end_as_error_summary">A video that stops long before its end, or jumps to it by itself, isn\'t marked as watched and doesn\'t start the next episode</string>
+    <string name="player_video_ended_early">The video ended before its end</string>
 </resources>

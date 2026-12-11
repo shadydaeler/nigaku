@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.EditCalendar
 import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material3.DropdownMenuItem
@@ -44,6 +45,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,6 +110,7 @@ fun EntryBottomActionMenu(
     onExternalClicked: (() -> Unit)? = null,
     onInternalClicked: (() -> Unit)? = null,
     onSetDateClicked: (() -> Unit)? = null,
+    onCastClicked: (() -> Unit)? = null,
 ) {
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     AnimatedVisibility(
@@ -146,9 +149,7 @@ fun EntryBottomActionMenu(
             contentAlignment = Alignment.Center,
         ) {
             val haptic = LocalHapticFeedback.current
-            val confirm = remember {
-                mutableStateListOf(false, false, false, false, false, false, false, false, false, false, false, false)
-            }
+            val confirm = remember { List(13) { false }.toMutableStateList() }
             var resetJob by remember { mutableStateOf<Job?>(null) }
             val onLongClickItem: (Int) -> Unit = { toConfirmIndex ->
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -290,6 +291,15 @@ fun EntryBottomActionMenu(
                         toConfirm = confirm[11],
                         onLongClick = { onLongClickItem(11) },
                         onClick = onInternalClicked,
+                    )
+                }
+                if (!isManga && onCastClicked != null) {
+                    Button(
+                        title = stringResource(TLMR.strings.action_cast),
+                        icon = Icons.Outlined.Cast,
+                        toConfirm = confirm[12],
+                        onLongClick = { onLongClickItem(12) },
+                        onClick = onCastClicked,
                     )
                 }
             }

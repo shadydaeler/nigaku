@@ -265,7 +265,7 @@ class AnimeViewModel(
         LibraryPreferences.ENTRY_OUTSIDE_RELEASE_PERIOD in libraryPreferences.autoUpdateMangaRestrictions.get()
 
     private val selectedPositions: Array<Int> = arrayOf(-1, -1) // first and last selected index in list
-    private val selectedEpisodeIds: HashSet<Long> = HashSet()
+    private val selectedEpisodeIds: LinkedHashSet<Long> = LinkedHashSet()
 
     // Declared before init: observeDownloads() is called from init and its collectors run on
     // another thread, so they can write to it before the rest of the constructor has run.
@@ -1744,6 +1744,12 @@ class AnimeViewModel(
         }
     }
 
+    /** [episodes] in the order the user selected them; a range selection keeps the list order. */
+    fun inSelectionOrder(episodes: List<Episode>): List<Episode> {
+        val selectionOrder = selectedEpisodeIds.withIndex().associate { (index, id) -> id to index }
+        return episodes.sortedBy { selectionOrder[it.id] ?: Int.MAX_VALUE }
+    }
+
     fun toggleSelection(
         item: EpisodeList.Item,
         selected: Boolean,
@@ -1838,7 +1844,13 @@ class AnimeViewModel(
 
     private fun observeRelatedAnime() {
         viewModelScope.launchIO {
-            getRelatedAnime.subscribe(animeId)
+            combine(
+                getRelatedAnime.subscribe(animeId),
+                sourcePreferences.sourceRelations.changes(),
+                sourcePreferences.sourceRecommendations.changes(),
+            ) { groups, showRelations, showRecommendations ->
+                groups.filter { if (it.isRecommendation) showRecommendations else showRelations }
+            }
                 .distinctUntilChanged()
                 .collectLatest { relations ->
                     updateSuccessState { it.copy(relatedAnime = relations) }
@@ -1848,7 +1860,8 @@ class AnimeViewModel(
 
     fun syncRelatedAnime(forceRefresh: Boolean = false) {
         val state = successState ?: return
-        if (!state.source.supportsRelatedAnime) return
+        val anyShown = sourcePreferences.sourceRelations.get() || sourcePreferences.sourceRecommendations.get()
+        if (!state.source.supportsRelatedAnime || !anyShown) return
 
         viewModelScope.launchIO {
             updateSuccessState { it.copy(isLoadingRelatedAnime = true) }
