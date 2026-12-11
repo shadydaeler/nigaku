@@ -3,17 +3,22 @@ package eu.kanade.tachiyomi.ui.download
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -21,12 +26,10 @@ import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -40,14 +43,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
@@ -62,18 +68,28 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import mihon.core.navigation.AnimeDownloadIssuesRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.DeleteSweep
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleSegmentedControl
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.Pill
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun DownloadsTab() {
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
+    val appleColors = LocalAppleColors.current
     val animeViewModel = metroViewModel<AnimeDownloadQueueViewModel>()
     val mangaScreenModel = metroViewModel<MangaDownloadQueueViewModel>()
     val animeDownloadList by animeViewModel.composeState.collectAsStateWithLifecycle()
@@ -91,7 +107,6 @@ fun DownloadsTab() {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     var fabExpanded by remember { mutableStateOf(true) }
     val nestedScrollConnection = remember {
-        // All this lines just for fab state :/
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 fabExpanded = available.y >= 0
@@ -113,6 +128,7 @@ fun DownloadsTab() {
     }
 
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = {
             AppBar(
                 titleContent = {
@@ -145,6 +161,7 @@ fun DownloadsTab() {
                 scrollBehavior = scrollBehavior,
             )
         },
+        floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             AnimatedVisibility(
                 visible = when (state.currentPage) {
@@ -157,60 +174,87 @@ fun DownloadsTab() {
             ) {
                 val animeIsRunning by animeViewModel.isDownloaderRunning.collectAsStateWithLifecycle()
                 val mangaIsRunning by mangaScreenModel.isDownloaderRunning.collectAsStateWithLifecycle()
-                ExtendedFloatingActionButton(
-                    text = {
-                        val id = when (state.currentPage) {
-                            0 -> if (animeIsRunning) {
-                                AYMR.strings.action_stop
-                            } else {
-                                AYMR.strings.action_continue
-                            }
+                var sortExpanded by remember { mutableStateOf(false) }
 
-                            1 -> if (mangaIsRunning) {
-                                MR.strings.action_pause
-                            } else {
-                                MR.strings.action_resume
-                            }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val (isRunning, pauseLabel, togglePause) = when (state.currentPage) {
+                        0 -> Triple(
+                            animeIsRunning,
+                            stringResource(
+                                if (animeIsRunning) AYMR.strings.action_stop else AYMR.strings.action_continue,
+                            ),
+                            {
+                                if (animeIsRunning) {
+                                    animeViewModel.pauseDownloads()
+                                } else {
+                                    animeViewModel.startDownloads()
+                                }
+                            },
+                        )
 
-                            else -> MR.strings.action_pause
+                        else -> Triple(
+                            mangaIsRunning,
+                            stringResource(
+                                if (mangaIsRunning) MR.strings.action_pause else MR.strings.action_resume,
+                            ),
+                            {
+                                if (mangaIsRunning) {
+                                    mangaScreenModel.pauseDownloads()
+                                } else {
+                                    mangaScreenModel.startDownloads()
+                                }
+                            },
+                        )
+                    }
+
+                    GlassPillAction(
+                        icon = if (isRunning) Icons.Outlined.Pause else Icons.Filled.PlayArrow,
+                        label = if (fabExpanded) pauseLabel else null,
+                        contentDescription = pauseLabel,
+                        tint = appleColors.accent,
+                        onClick = togglePause,
+                    )
+
+                    Box {
+                        GlassPillAction(
+                            icon = Icons.AutoMirrored.Outlined.Sort,
+                            label = null,
+                            contentDescription = stringResource(MR.strings.action_sort),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            onClick = { sortExpanded = true },
+                        )
+                        if (state.currentPage == 0) {
+                            AnimeSortMenu(
+                                expanded = sortExpanded,
+                                onDismissRequest = { sortExpanded = false },
+                                animeViewModel = animeViewModel,
+                            )
+                        } else {
+                            MangaSortMenu(
+                                expanded = sortExpanded,
+                                onDismissRequest = { sortExpanded = false },
+                                mangaScreenModel = mangaScreenModel,
+                            )
                         }
-                        Text(text = stringResource(id))
-                    },
-                    icon = {
-                        val icon = when (state.currentPage) {
-                            0 -> if (animeIsRunning) {
-                                Icons.Outlined.Pause
-                            } else {
-                                Icons.Filled.PlayArrow
-                            }
+                    }
 
-                            1 -> if (mangaIsRunning) {
-                                Icons.Outlined.Pause
+                    GlassPillAction(
+                        icon = MaterialSymbols.Rounded.DeleteSweep,
+                        label = null,
+                        contentDescription = stringResource(MR.strings.action_cancel_all),
+                        tint = appleColors.destructive,
+                        onClick = {
+                            if (state.currentPage == 0) {
+                                animeViewModel.clearQueue()
                             } else {
-                                Icons.Filled.PlayArrow
+                                mangaScreenModel.clearQueue()
                             }
-
-                            else -> Icons.Filled.PlayArrow
-                        }
-                        Icon(imageVector = icon, contentDescription = null)
-                    },
-                    onClick = {
-                        when (state.currentPage) {
-                            0 -> if (animeIsRunning) {
-                                animeViewModel.pauseDownloads()
-                            } else {
-                                animeViewModel.startDownloads()
-                            }
-
-                            1 -> if (mangaIsRunning) {
-                                mangaScreenModel.pauseDownloads()
-                            } else {
-                                mangaScreenModel.startDownloads()
-                            }
-                        }
-                    },
-                    expanded = fabExpanded,
-                )
+                        },
+                    )
+                }
             }
         },
     ) { contentPadding ->
@@ -221,32 +265,24 @@ fun DownloadsTab() {
                 end = contentPadding.calculateEndPadding(LocalLayoutDirection.current),
             ),
         ) {
-            PrimaryTabRow(
-                selectedTabIndex = state.currentPage,
-                modifier = Modifier.zIndex(1f),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(appleColors.groupedBackground)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                listOf(
-                    Tab(
-                        selected = state.currentPage == 0,
-                        onClick = { scope.launch { state.animateScrollToPage(0) } },
-                        text = {
-                            TabText(
-                                text = stringResource(AYMR.strings.label_anime),
-                                badgeCount = animeDownloadCount,
-                            )
-                        },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                AppleSegmentedControl(
+                    items = listOf(
+                        stringResource(AYMR.strings.label_anime),
+                        stringResource(AYMR.strings.manga),
                     ),
-                    Tab(
-                        selected = state.currentPage == 1,
-                        onClick = { scope.launch { state.animateScrollToPage(1) } },
-                        text = {
-                            TabText(
-                                text = stringResource(AYMR.strings.manga),
-                                badgeCount = mangaDownloadCount,
-                            )
-                        },
-                        unselectedContentColor = MaterialTheme.colorScheme.onSurface,
+                    selectedIndex = state.currentPage,
+                    onSelect = { index ->
+                        scope.launch { state.animateScrollToPage(index) }
+                    },
+                    badgeCounts = listOf(
+                        animeDownloadCount.takeIf { it > 0 },
+                        mangaDownloadCount.takeIf { it > 0 },
                     ),
                 )
             }
@@ -278,6 +314,58 @@ fun DownloadsTab() {
 }
 
 @Composable
+private fun GlassPillAction(
+    icon: ImageVector,
+    label: String?,
+    contentDescription: String,
+    tint: Color,
+    onClick: () -> Unit,
+) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+            .applePressable(
+                pressedScale = 0.94f,
+                interactionSource = interactionSource,
+            )
+            .appleGlass(
+                tier = AppleGlassTier.Capsule,
+                shape = AppleShapes.Capsule,
+            )
+            .clickable(
+                role = Role.Button,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
+            .padding(horizontal = if (label != null) 16.dp else 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = if (label == null) contentDescription else null,
+            tint = tint,
+            modifier = Modifier.size(20.dp),
+        )
+        if (label != null) {
+            Text(
+                text = label,
+                style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun AnimeActions(
     animeViewModel: AnimeDownloadQueueViewModel,
     animeDownloadList: List<DownloadQueueSection>,
@@ -291,76 +379,11 @@ private fun AnimeActions(
         AppBarActions(persistentListOf(issuesAction))
     } else {
         var sortExpanded by remember { mutableStateOf(false) }
-        val onDismissRequest = { sortExpanded = false }
-        DropdownMenu(
+        AnimeSortMenu(
             expanded = sortExpanded,
-            onDismissRequest = onDismissRequest,
-        ) {
-            NestedMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
-                children = { closeMenu ->
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_newest)) },
-                        onClick = {
-                            animeViewModel.reorderComposeQueue(
-                                {
-                                    it.episode.let { e ->
-                                        e.dateUploadOverride.takeIf { d -> d > 0 }
-                                            ?: e.dateUpload
-                                    }
-                                },
-                                true,
-                            )
-                            closeMenu()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_oldest)) },
-                        onClick = {
-                            animeViewModel.reorderComposeQueue(
-                                {
-                                    it.episode.let { e ->
-                                        e.dateUploadOverride.takeIf { d -> d > 0 }
-                                            ?: e.dateUpload
-                                    }
-                                },
-                                false,
-                            )
-                            closeMenu()
-                        },
-                    )
-                },
-            )
-            NestedMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(AYMR.strings.action_order_by_episode_number),
-                    )
-                },
-                children = { closeMenu ->
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_asc)) },
-                        onClick = {
-                            animeViewModel.reorderComposeQueue(
-                                { it.episode.episodeNumber },
-                                false,
-                            )
-                            closeMenu()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_desc)) },
-                        onClick = {
-                            animeViewModel.reorderComposeQueue(
-                                { it.episode.episodeNumber },
-                                true,
-                            )
-                            closeMenu()
-                        },
-                    )
-                },
-            )
-        }
+            onDismissRequest = { sortExpanded = false },
+            animeViewModel = animeViewModel,
+        )
 
         AppBarActions(
             persistentListOf(
@@ -380,82 +403,94 @@ private fun AnimeActions(
 }
 
 @Composable
+private fun AnimeSortMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    animeViewModel: AnimeDownloadQueueViewModel,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+    ) {
+        NestedMenuItem(
+            text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
+            children = { closeMenu ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_newest)) },
+                    onClick = {
+                        animeViewModel.reorderComposeQueue(
+                            {
+                                it.episode.let { e ->
+                                    e.dateUploadOverride.takeIf { d -> d > 0 }
+                                        ?: e.dateUpload
+                                }
+                            },
+                            true,
+                        )
+                        closeMenu()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_oldest)) },
+                    onClick = {
+                        animeViewModel.reorderComposeQueue(
+                            {
+                                it.episode.let { e ->
+                                    e.dateUploadOverride.takeIf { d -> d > 0 }
+                                        ?: e.dateUpload
+                                }
+                            },
+                            false,
+                        )
+                        closeMenu()
+                    },
+                )
+            },
+        )
+        NestedMenuItem(
+            text = {
+                Text(
+                    text = stringResource(AYMR.strings.action_order_by_episode_number),
+                )
+            },
+            children = { closeMenu ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_asc)) },
+                    onClick = {
+                        animeViewModel.reorderComposeQueue(
+                            { it.episode.episodeNumber },
+                            false,
+                        )
+                        closeMenu()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_desc)) },
+                    onClick = {
+                        animeViewModel.reorderComposeQueue(
+                            { it.episode.episodeNumber },
+                            true,
+                        )
+                        closeMenu()
+                    },
+                )
+            },
+        )
+    }
+}
+
+@Composable
 private fun MangaActions(
     mangaScreenModel: MangaDownloadQueueViewModel,
     mangaDownloadList: List<DownloadQueueSection>,
 ) {
     if (mangaDownloadList.isNotEmpty()) {
         var sortExpanded by remember { mutableStateOf(false) }
-        val onDismissRequest = { sortExpanded = false }
-        DropdownMenu(
+        MangaSortMenu(
             expanded = sortExpanded,
-            onDismissRequest = onDismissRequest,
-        ) {
-            NestedMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
-                children = { closeMenu ->
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_newest)) },
-                        onClick = {
-                            mangaScreenModel.reorderComposeQueue(
-                                {
-                                    it.chapter.let { c ->
-                                        c.dateUploadOverride.takeIf { d -> d > 0 }
-                                            ?: c.dateUpload
-                                    }
-                                },
-                                true,
-                            )
-                            closeMenu()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_oldest)) },
-                        onClick = {
-                            mangaScreenModel.reorderComposeQueue(
-                                {
-                                    it.chapter.let { c ->
-                                        c.dateUploadOverride.takeIf { d -> d > 0 }
-                                            ?: c.dateUpload
-                                    }
-                                },
-                                false,
-                            )
-                            closeMenu()
-                        },
-                    )
-                },
-            )
-            NestedMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(MR.strings.action_order_by_chapter_number),
-                    )
-                },
-                children = { closeMenu ->
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_asc)) },
-                        onClick = {
-                            mangaScreenModel.reorderComposeQueue(
-                                { it.chapter.chapterNumber },
-                                false,
-                            )
-                            closeMenu()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = stringResource(MR.strings.action_desc)) },
-                        onClick = {
-                            mangaScreenModel.reorderComposeQueue(
-                                { it.chapter.chapterNumber },
-                                true,
-                            )
-                            closeMenu()
-                        },
-                    )
-                },
-            )
-        }
+            onDismissRequest = { sortExpanded = false },
+            mangaScreenModel = mangaScreenModel,
+        )
 
         AppBarActions(
             persistentListOf(
@@ -469,6 +504,83 @@ private fun MangaActions(
                     onClick = { mangaScreenModel.clearQueue() },
                 ),
             ),
+        )
+    }
+}
+
+@Composable
+private fun MangaSortMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    mangaScreenModel: MangaDownloadQueueViewModel,
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+    ) {
+        NestedMenuItem(
+            text = { Text(text = stringResource(MR.strings.action_order_by_upload_date)) },
+            children = { closeMenu ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_newest)) },
+                    onClick = {
+                        mangaScreenModel.reorderComposeQueue(
+                            {
+                                it.chapter.let { c ->
+                                    c.dateUploadOverride.takeIf { d -> d > 0 }
+                                        ?: c.dateUpload
+                                }
+                            },
+                            true,
+                        )
+                        closeMenu()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_oldest)) },
+                    onClick = {
+                        mangaScreenModel.reorderComposeQueue(
+                            {
+                                it.chapter.let { c ->
+                                    c.dateUploadOverride.takeIf { d -> d > 0 }
+                                        ?: c.dateUpload
+                                }
+                            },
+                            false,
+                        )
+                        closeMenu()
+                    },
+                )
+            },
+        )
+        NestedMenuItem(
+            text = {
+                Text(
+                    text = stringResource(MR.strings.action_order_by_chapter_number),
+                )
+            },
+            children = { closeMenu ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_asc)) },
+                    onClick = {
+                        mangaScreenModel.reorderComposeQueue(
+                            { it.chapter.chapterNumber },
+                            false,
+                        )
+                        closeMenu()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(MR.strings.action_desc)) },
+                    onClick = {
+                        mangaScreenModel.reorderComposeQueue(
+                            { it.chapter.chapterNumber },
+                            true,
+                        )
+                        closeMenu()
+                    },
+                )
+            },
         )
     }
 }

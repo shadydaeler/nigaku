@@ -4,22 +4,21 @@ import android.app.Activity
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,7 +30,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -54,8 +58,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.logcat
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.Person
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -77,6 +94,8 @@ private fun DiscordAccountsScreenContent() {
     val navigator = LocalNavigator.current
     val screenModel = metroViewModel<DiscordAccountsScreenModel>()
     val state by screenModel.state.collectAsState()
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     val noAccountsFoundString = stringResource(TLMR.strings.no_accounts_found)
 
@@ -88,23 +107,30 @@ private fun DiscordAccountsScreenContent() {
         }
     }
 
+    val launchAddAccount = {
+        launcher.launch(Intent(context, DiscordLoginActivity::class.java))
+    }
+
     Scaffold(
-        topBar = {
+        containerColor = appleColors.groupedBackground,
+        topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(TLMR.strings.discord_accounts),
                 navigateUp = navigator::pop,
                 actions = {
                     IconButton(
                         onClick = {
-                            launcher.launch(Intent(context, DiscordLoginActivity::class.java))
+                            haptics.lightImpact()
+                            launchAddAccount()
                         },
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Add,
+                            imageVector = MaterialSymbols.Rounded.Add,
                             contentDescription = stringResource(MR.strings.action_add),
                         )
                     }
                 },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { paddingValues ->
@@ -115,33 +141,98 @@ private fun DiscordAccountsScreenContent() {
         ) {
             when {
                 state.isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
+                    AppleActivitySpinner(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .align(Alignment.Center),
+                        color = appleColors.accent,
                     )
                 }
 
                 state.error != null -> {
-                    Text(
-                        text = state.error!!,
-                        color = MaterialTheme.colorScheme.error,
+                    AppleGroupedCard(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .padding(16.dp),
-                    )
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp),
+                        shape = AppleShapes.Large,
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .background(appleColors.accent.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Person,
+                                    contentDescription = null,
+                                    tint = appleColors.accent,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                            Text(
+                                text = state.error!!,
+                                style = AppleTypography.body,
+                                color = if (state.accounts.isEmpty() && state.error == noAccountsFoundString) {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                } else {
+                                    appleColors.destructive
+                                },
+                                textAlign = TextAlign.Center,
+                            )
+                            ApplePillButton(
+                                onClick = launchAddAccount,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(text = stringResource(MR.strings.action_add))
+                            }
+                        }
+                    }
                 }
 
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                         contentPadding = PaddingValues(16.dp),
                     ) {
-                        items(state.accounts) { account ->
+                        items(
+                            items = state.accounts,
+                            key = { it.id },
+                        ) { account ->
                             DiscordAccountItem(
                                 account = account,
                                 onRemove = { screenModel.removeAccount(account.id) },
                                 onSetActive = { screenModel.setActiveAccount(account.id) },
                             )
+                        }
+
+                        item(key = "add_account_cta") {
+                            Spacer(modifier = Modifier.size(4.dp))
+                            ApplePillButton(
+                                onClick = launchAddAccount,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(text = stringResource(MR.strings.action_add))
+                            }
                         }
                     }
                 }
@@ -249,45 +340,125 @@ private fun DiscordAccountItem(
     onRemove: () -> Unit,
     onSetActive: () -> Unit,
 ) {
-    Card(
-        onClick = onSetActive,
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    AppleGroupedCard(
         modifier = Modifier.fillMaxWidth(),
+        shape = AppleShapes.Medium,
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            AsyncImage(
-                model = account.avatarUrl,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(appleColors.tertiaryGroupedBackground, CircleShape)
+                    .border(
+                        width = if (account.isActive) 1.5.dp else 0.75.dp,
+                        color = if (account.isActive) appleColors.accent else appleColors.separator,
+                        shape = CircleShape,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Person,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier.size(24.dp),
+                )
+                AsyncImage(
+                    model = account.avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape),
+                )
+            }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 16.dp),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = account.username,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppleTypography.headline,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (account.isActive) {
+                    Box(
+                        modifier = Modifier
+                            .clip(AppleShapes.Capsule)
+                            .background(appleColors.accent.copy(alpha = 0.14f), AppleShapes.Capsule)
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
+                    ) {
+                        Text(
+                            text = stringResource(TLMR.strings.active_account),
+                            style = AppleTypography.caption1.copy(fontWeight = FontWeight.SemiBold),
+                            color = appleColors.accent,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        AppleInsetDivider(startIndent = 16.dp)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!account.isActive) {
+                ApplePillButton(
+                    onClick = {
+                        haptics.confirm()
+                        onSetActive()
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        imageVector = MaterialSymbols.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Text(
-                        text = stringResource(TLMR.strings.active_account),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        text = stringResource(MR.strings.action_apply),
+                        style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
                     )
                 }
             }
 
-            IconButton(onClick = onRemove) {
+            ApplePillButton(
+                onClick = {
+                    haptics.reject()
+                    onRemove()
+                },
+                modifier = if (account.isActive) Modifier.fillMaxWidth() else Modifier.weight(1f),
+                containerColor = appleColors.destructive.copy(alpha = 0.12f),
+                contentColor = appleColors.destructive,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            ) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(MR.strings.action_delete),
-                    tint = MaterialTheme.colorScheme.error,
+                    imageVector = MaterialSymbols.Rounded.Delete,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(MR.strings.logout),
+                    style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
                 )
             }
         }

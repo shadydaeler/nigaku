@@ -8,6 +8,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.TabContent
 import mihon.core.navigation.LocalNavigator
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -16,6 +17,7 @@ fun BrowseTabWrapper(tab: TabContent) {
     val snackbarHostState = remember { SnackbarHostState() }
     val navigator = LocalNavigator.current
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(tab.titleRes),

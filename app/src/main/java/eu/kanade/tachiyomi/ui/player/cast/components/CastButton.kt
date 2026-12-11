@@ -1,18 +1,28 @@
 package eu.kanade.tachiyomi.ui.player.cast.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.CastManager
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 @Composable
 fun CastButton(
@@ -20,27 +30,40 @@ fun CastButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val alpha by animateFloatAsState(
-        targetValue = 1f,
-        label = "cast_button_alpha",
-    )
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val isConnected = castState == CastManager.CastState.CONNECTED
+    val tint = if (isConnected) LocalAppleColors.current.accent else LocalContentColor.current
 
-    IconButton(
-        onClick = onClick,
+    Box(
         modifier = modifier
-            .alpha(alpha)
-            .combinedClickable(
-                onClick = onClick,
-            ),
+            .minimumInteractiveComponentSize()
+            .applePressable(
+                pressedScale = 0.88f,
+                interactionSource = interactionSource,
+            )
+            .clip(AppleShapes.Capsule)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            )
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = if (castState == CastManager.CastState.CONNECTED) {
+            imageVector = if (isConnected) {
                 Icons.Default.CastConnected
             } else {
                 Icons.Default.Cast
             },
             contentDescription = null,
-            tint = LocalContentColor.current.copy(alpha = alpha),
+            tint = tint,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

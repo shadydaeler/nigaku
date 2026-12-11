@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,8 +25,10 @@ import mihon.app.di.appGraph
 import tachiyomi.core.common.storage.AndroidStorageFolderProvider
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.Button
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.i18n.stringResource
 
 internal class StorageStep : OnboardingStep {
@@ -41,6 +42,7 @@ internal class StorageStep : OnboardingStep {
     override fun Content() {
         val context = LocalContext.current
         val handler = LocalUriHandler.current
+        val appleColors = LocalAppleColors.current
 
         val isTvBox = isTvBox(context)
         val storagePref = remember { context.appGraph.storagePreferences.baseStorageDirectory }
@@ -54,20 +56,22 @@ internal class StorageStep : OnboardingStep {
         }
 
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
-                stringResource(
+                text = stringResource(
                     MR.strings.onboarding_storage_info,
                     stringResource(MR.strings.app_name),
                     SettingsDataScreen.storageLocationText(storagePref),
                 ),
+                style = AppleTypography.subheadline,
+                color = MaterialTheme.colorScheme.onSurface,
             )
 
             if (isTvBox) {
                 if (!storagePref.isSet()) {
-                    Button(
+                    ApplePillButton(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             val storage = folderProvider.directory()
@@ -77,11 +81,14 @@ internal class StorageStep : OnboardingStep {
                             storagePref.set(folderProvider.path())
                         },
                     ) {
-                        Text(stringResource(AYMR.strings.onboarding_storage_action_create_folder))
+                        Text(
+                            text = stringResource(AYMR.strings.onboarding_storage_action_create_folder),
+                            style = AppleTypography.headline,
+                        )
                     }
                 }
             } else {
-                Button(
+                ApplePillButton(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         try {
@@ -91,21 +98,33 @@ internal class StorageStep : OnboardingStep {
                         }
                     },
                 ) {
-                    Text(stringResource(MR.strings.onboarding_storage_action_select))
+                    Text(
+                        text = stringResource(MR.strings.onboarding_storage_action_select),
+                        style = AppleTypography.headline,
+                    )
                 }
             }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            AppleInsetDivider(
+                startIndent = 0.dp,
+                modifier = Modifier.padding(vertical = 4.dp),
             )
 
-            Text(stringResource(MR.strings.onboarding_storage_help_info, stringResource(MR.strings.app_name)))
-            Button(
+            Text(
+                text = stringResource(MR.strings.onboarding_storage_help_info, stringResource(MR.strings.app_name)),
+                style = AppleTypography.subheadline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            ApplePillButton(
                 modifier = Modifier.fillMaxWidth(),
+                containerColor = appleColors.tertiaryGroupedBackground,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 onClick = { handler.openUri(SettingsDataScreen.HELP_URL) },
             ) {
-                Text(stringResource(MR.strings.onboarding_storage_help_action))
+                Text(
+                    text = stringResource(MR.strings.onboarding_storage_help_action),
+                    style = AppleTypography.headline,
+                )
             }
         }
 

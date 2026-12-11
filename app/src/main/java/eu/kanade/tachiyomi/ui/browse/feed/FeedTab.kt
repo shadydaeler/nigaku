@@ -3,10 +3,7 @@ package eu.kanade.tachiyomi.ui.browse.feed
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.SortByAlpha
 import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.platform.LocalHapticFeedback
 import eu.kanade.presentation.browse.FeedAddDialog
 import eu.kanade.presentation.browse.FeedAddSearchDialog
 import eu.kanade.presentation.browse.FeedOrderScreen
@@ -30,12 +26,18 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.BrowseAnimeSourceRoute
+import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.HomeRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.materialsymbols.rounded.SortByAlpha
+import mihon.icons.materialsymbols.rounded.TravelExplore
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.anime.interactor.GetRemoteAnime
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -50,8 +52,6 @@ fun feedTab(
     // KMK -->
     val scope = rememberCoroutineScope()
     val showingFeedOrderScreen = rememberSaveable { mutableStateOf(false) }
-
-    val haptic = LocalHapticFeedback.current
 
     BackHandler(enabled = showingFeedOrderScreen.value) {
         when {
@@ -82,12 +82,12 @@ fun feedTab(
                 AppBar.Action(
                     title = stringResource(TLMR.strings.action_sort_feed),
                     icon = Icons.Outlined.SwapVert,
-                    iconTint = MaterialTheme.colorScheme.primary,
+                    iconTint = LocalAppleColors.current.accent,
                     onClick = { showingFeedOrderScreen.value = false },
                 ),
                 AppBar.Action(
                     title = stringResource(MR.strings.action_sort),
-                    icon = Icons.Outlined.SortByAlpha,
+                    icon = MaterialSymbols.Rounded.SortByAlpha,
                     onClick = { screenModel.showDialog(FeedScreenModel.Dialog.SortAlphabetically) },
                 ),
             )
@@ -95,8 +95,13 @@ fun feedTab(
             // KMK <--
             persistentListOf(
                 AppBar.Action(
+                    title = stringResource(MR.strings.action_global_search),
+                    icon = MaterialSymbols.Rounded.TravelExplore,
+                    onClick = { navigator.push(GlobalAnimeSearchRoute()) },
+                ),
+                AppBar.Action(
                     title = stringResource(MR.strings.action_add),
-                    icon = Icons.Outlined.Add,
+                    icon = MaterialSymbols.Rounded.Add,
                     onClick = {
                         screenModel.openAddDialog()
                     },
@@ -122,6 +127,7 @@ fun feedTab(
                         onClickDelete = screenModel::openDeleteDialog,
                         onClickMoveUp = screenModel::moveUp,
                         onClickMoveDown = screenModel::moveDown,
+                        contentPadding = contentPadding,
                     )
                 } else {
                     // KMK <--
@@ -173,6 +179,7 @@ fun feedTab(
                         // KMK <--
                         onRefresh = screenModel::init,
                         getAnimeState = { anime -> screenModel.getManga(initialanime = anime) },
+                        onClickGlobalSearch = { navigator.push(GlobalAnimeSearchRoute()) },
                     )
                 }
             }

@@ -1,16 +1,24 @@
 package tachiyomi.presentation.core.components.material
 
 import androidx.annotation.IntRange
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import kotlin.math.roundToInt
 
 @Composable
@@ -25,11 +33,25 @@ fun Slider(
     colors: SliderColors = SliderDefaults.colors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     thumb: @Composable (SliderState) -> Unit = {
-        SliderDefaults.Thumb(
-            interactionSource = interactionSource,
-            colors = colors,
-            enabled = enabled,
+        val isDragged by interactionSource.collectIsDraggedAsState()
+        val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+        val thumbScale by animateFloatAsState(
+            targetValue = if (isDragged && enabled && !reduceMotion) 1.18f else 1f,
+            animationSpec = if (reduceMotion) snap() else AppleMotion.SnappySpring,
+            label = "appleSliderThumbScale",
         )
+        Box(
+            modifier = Modifier.graphicsLayer {
+                scaleX = thumbScale
+                scaleY = thumbScale
+            },
+        ) {
+            SliderDefaults.Thumb(
+                interactionSource = interactionSource,
+                colors = colors,
+                enabled = enabled,
+            )
+        }
     },
     track: @Composable (SliderState) -> Unit = { sliderState ->
         SliderDefaults.Track(colors = colors, enabled = enabled, sliderState = sliderState)

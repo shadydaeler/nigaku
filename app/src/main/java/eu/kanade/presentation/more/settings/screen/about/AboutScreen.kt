@@ -2,14 +2,13 @@ package eu.kanade.presentation.more.settings.screen.about
 
 import android.content.Context
 import android.text.format.DateFormat
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,10 +52,17 @@ import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
 import tachiyomi.presentation.core.components.LinkIcon
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 import java.util.Locale
 import kotlin.time.Instant
 
@@ -72,7 +78,10 @@ fun AboutScreen() {
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val is24HourSystem = rememberIs24HourSystem()
 
+    val appleColors = LocalAppleColors.current
+
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(MR.strings.pref_category_about),
@@ -86,122 +95,151 @@ fun AboutScreen() {
         },
     ) { contentPadding ->
         ScrollbarLazyColumn(
-            contentPadding = contentPadding,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding + PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item {
+            item(key = "about_header") {
                 LogoHeader(
-                    iconPadding = PaddingValues(vertical = 56.dp),
+                    iconPadding = PaddingValues(vertical = 28.dp),
                 )
             }
 
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.version),
-                    subtitle = remember(is24HourSystem) {
-                        getVersionName(context, withBuildDate = true, dateFormat = uiPreferences.dateFormat.get())
-                    },
-                    onPreferenceClick = {
-                        val deviceInfo = crashLogUtil.getDebugInfo()
-                        context.copyToClipboard("Debug information", deviceInfo)
-                    },
-                )
-            }
-
-            if (updaterEnabled) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.check_for_updates),
-                        widget = {
-                            AnimatedVisibility(visible = isCheckingUpdates) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(28.dp),
-                                    strokeWidth = 3.dp,
-                                )
-                            }
-                        },
-                        onPreferenceClick = {
-                            if (!isCheckingUpdates) {
-                                scope.launch {
-                                    isCheckingUpdates = true
-
-                                    checkVersion(
-                                        context = context,
-                                        onAvailableUpdate = { result ->
-                                            val updateScreen = NewUpdateRoute(
-                                                versionName = result.release.version,
-                                                changelogInfo = result.release.info,
-                                                releaseLink = result.release.releaseLink,
-                                                downloadLink = result.release.downloadLink,
-                                            )
-                                            navigator.push(updateScreen)
-                                        },
-                                        onFinish = {
-                                            isCheckingUpdates = false
-                                        },
-                                    )
-                                }
-                            }
-                        },
-                    )
-                }
-            }
-
-            if (!BuildConfig.DEBUG) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.whats_new),
-                        onPreferenceClick = { uriHandler.openUri(RELEASE_URL) },
-                    )
-                }
-            }
-
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.help_translate),
-                    onPreferenceClick = {
-                        uriHandler.openUri(
-                            "https://aniyomi.org/docs/contribute#translation",
-                        )
-                    },
-                )
-            }
-
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.licenses),
-                    onPreferenceClick = { navigator.push(OpenSourceLicensesRoute) },
-                )
-            }
-
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.privacy_policy),
-                    onPreferenceClick = { uriHandler.openUri("https://aniyomi.org/privacy/") },
-                )
-            }
-
-            item {
-                Row(
+            item(key = "about_version_group") {
+                AppleGroupedCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.Center,
+                        .padding(horizontal = 16.dp),
+                    shape = AppleShapes.Medium,
                 ) {
-                    LinkIcon(
-                        label = stringResource(MR.strings.website),
-                        icon = MaterialSymbols.Rounded.Public,
-                        url = "https://akiled.org",
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.version),
+                        subtitle = remember(is24HourSystem) {
+                            getVersionName(context, withBuildDate = true, dateFormat = uiPreferences.dateFormat.get())
+                        },
+                        showDisclosure = false,
+                        onPreferenceClick = {
+                            val deviceInfo = crashLogUtil.getDebugInfo()
+                            context.copyToClipboard("Debug information", deviceInfo)
+                        },
                     )
-                    LinkIcon(
-                        label = "Discord",
-                        icon = SimpleIcons.Discord,
-                        url = Constants.URL_DISCORD,
+
+                    if (updaterEnabled) {
+                        AppleInsetDivider(startIndent = 16.dp)
+                        TextPreferenceWidget(
+                            title = stringResource(MR.strings.check_for_updates),
+                            widget = if (isCheckingUpdates) {
+                                {
+                                    AppleActivitySpinner(
+                                        modifier = Modifier.size(20.dp),
+                                        color = appleColors.accent,
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onPreferenceClick = {
+                                if (!isCheckingUpdates) {
+                                    scope.launch {
+                                        isCheckingUpdates = true
+
+                                        checkVersion(
+                                            context = context,
+                                            onAvailableUpdate = { result ->
+                                                val updateScreen = NewUpdateRoute(
+                                                    versionName = result.release.version,
+                                                    changelogInfo = result.release.info,
+                                                    releaseLink = result.release.releaseLink,
+                                                    downloadLink = result.release.downloadLink,
+                                                )
+                                                navigator.push(updateScreen)
+                                            },
+                                            onFinish = {
+                                                isCheckingUpdates = false
+                                            },
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            item(key = "about_links_group") {
+                AppleGroupedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    shape = AppleShapes.Medium,
+                ) {
+                    var hasPrevious = false
+                    if (!BuildConfig.DEBUG) {
+                        TextPreferenceWidget(
+                            title = stringResource(MR.strings.whats_new),
+                            onPreferenceClick = { uriHandler.openUri(RELEASE_URL) },
+                        )
+                        hasPrevious = true
+                    }
+
+                    if (hasPrevious) {
+                        AppleInsetDivider(startIndent = 16.dp)
+                    }
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.help_translate),
+                        onPreferenceClick = {
+                            uriHandler.openUri(
+                                "https://aniyomi.org/docs/contribute#translation",
+                            )
+                        },
                     )
-                    LinkIcon(
-                        label = "GitHub",
-                        icon = SimpleIcons.Github,
-                        url = "https://github.com/Animetailapp/Animetail",
+
+                    AppleInsetDivider(startIndent = 16.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.licenses),
+                        onPreferenceClick = { navigator.push(OpenSourceLicensesRoute) },
                     )
+
+                    AppleInsetDivider(startIndent = 16.dp)
+                    TextPreferenceWidget(
+                        title = stringResource(MR.strings.privacy_policy),
+                        onPreferenceClick = { uriHandler.openUri("https://aniyomi.org/privacy/") },
+                    )
+                }
+            }
+
+            item(key = "about_social_group") {
+                AppleGroupedCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    shape = AppleShapes.Medium,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                    ) {
+                        LinkIcon(
+                            label = stringResource(MR.strings.website),
+                            icon = MaterialSymbols.Rounded.Public,
+                            url = "https://akiled.org",
+                            modifier = Modifier.applePressable(pressedScale = 0.92f),
+                        )
+                        LinkIcon(
+                            label = "Discord",
+                            icon = SimpleIcons.Discord,
+                            url = Constants.URL_DISCORD,
+                            modifier = Modifier.applePressable(pressedScale = 0.92f),
+                        )
+                        LinkIcon(
+                            label = "GitHub",
+                            icon = SimpleIcons.Github,
+                            url = "https://github.com/Animetailapp/Animetail",
+                            modifier = Modifier.applePressable(pressedScale = 0.92f),
+                        )
+                    }
                 }
             }
         }

@@ -1,25 +1,19 @@
 package mihon.feature.migration.config
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Deselect
-import androidx.compose.material.icons.outlined.DragHandle
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -30,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -40,6 +35,7 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.browse.BrowseGroupedRowContainer
 import eu.kanade.presentation.browse.anime.components.AnimeSourceIcon
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
@@ -53,18 +49,28 @@ import kotlinx.coroutines.flow.update
 import mihon.core.navigation.AnimeMigrationListRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateAnimeSearchRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
+import mihon.icons.materialsymbols.rounded.Deselect
+import mihon.icons.materialsymbols.rounded.DragHandle
+import mihon.icons.materialsymbols.rounded.SelectAll
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.Pill
+import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.plus
 import tachiyomi.presentation.core.util.shouldExpandFAB
 
 @Composable
@@ -95,7 +101,13 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
         return
     }
 
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val lazyListState = rememberLazyListState()
+
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(MR.strings.migrationConfigScreen_selectedHeader),
@@ -105,18 +117,27 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
                         persistentListOf(
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationConfigScreen_selectEnabledLabel),
-                                icon = Icons.Outlined.SelectAll,
-                                onClick = { screenModel.selectAllEnabled() },
+                                icon = MaterialSymbols.Rounded.SelectAll,
+                                onClick = {
+                                    haptics.lightImpact()
+                                    screenModel.selectAllEnabled()
+                                },
                             ),
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationConfigScreen_selectPinnedLabel),
-                                icon = Icons.Outlined.SelectAll,
-                                onClick = { screenModel.selectAllPinned() },
+                                icon = MaterialSymbols.Rounded.SelectAll,
+                                onClick = {
+                                    haptics.lightImpact()
+                                    screenModel.selectAllPinned()
+                                },
                             ),
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationConfigScreen_selectNoneLabel),
-                                icon = Icons.Outlined.Deselect,
-                                onClick = { screenModel.unselectAll() },
+                                icon = MaterialSymbols.Rounded.Deselect,
+                                onClick = {
+                                    haptics.lightImpact()
+                                    screenModel.unselectAll()
+                                },
                             ),
                         ),
                     )
@@ -125,43 +146,62 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
             )
         },
         floatingActionButton = {
-            val lazyListState = rememberLazyListState()
-            SmallExtendedFloatingActionButton(
+            ExtendedFloatingActionButton(
                 text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
                 icon = {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
+                        imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
                         contentDescription = null,
                     )
                 },
-                onClick = { continueMigration(true, null) },
+                onClick = {
+                    haptics.lightImpact()
+                    continueMigration(true, null)
+                },
                 expanded = lazyListState.shouldExpandFAB(),
             )
         },
     ) { contentPadding ->
-        val lazyListState = rememberLazyListState()
         val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
+            haptics.contextClick()
             screenModel.reorderSources(from.index, to.index)
         }
 
         FastScrollLazyColumn(
             state = lazyListState,
-            contentPadding = contentPadding,
+            contentPadding = contentPadding + PaddingValues(top = 8.dp, bottom = 88.dp),
         ) {
             itemsIndexed(
                 items = state.sources,
                 key = { _, source -> source.id },
             ) { index, source ->
                 ReorderableItem(reorderableState, key = source.id) { isDragging ->
-                    val elevation by animateDpAsState(if (isDragging) 4.dp else 0.dp)
-                    ElevatedCard(
-                        shape = RoundedCornerShape(0.dp),
-                        elevation = CardDefaults.elevatedCardElevation(defaultElevation = elevation),
+                    val dragScale by animateFloatAsState(
+                        targetValue = if (isDragging && !reduceMotion) 1.02f else 1f,
+                        label = "migrationSourceDragScale",
+                    )
+                    val isSelected = source.id in state.includedSourceIds
+                    BrowseGroupedRowContainer(
+                        isFirst = index == 0,
+                        isLast = index == state.sources.lastIndex,
+                        dividerStartIndent = 64.dp,
+                        containerColor = if (isSelected) {
+                            appleColors.accent.copy(alpha = if (appleColors.isDark) 0.16f else 0.08f)
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = dragScale
+                            scaleY = dragScale
+                        },
                     ) {
                         MigrationSourceItem(
                             source = source,
-                            isSelected = source.id in state.includedSourceIds,
-                            onSelect = { screenModel.toggleSource(source.id) },
+                            isSelected = isSelected,
+                            onSelect = {
+                                haptics.segmentTick()
+                                screenModel.toggleSource(source.id)
+                            },
                         )
                     }
                 }
@@ -291,22 +331,29 @@ private fun ReorderableCollectionItemScope.MigrationSourceItem(
     isSelected: Boolean,
     onSelect: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     ListItem(
         modifier = Modifier.clickable(onClick = onSelect),
         supportingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     text = LocaleHelper.getDisplayName(source.lang),
+                    style = AppleTypography.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (source.isStub) {
                     Pill(
                         text = stringResource(MR.strings.not_installed),
-                        style = MaterialTheme.typography.labelMedium,
+                        color = appleColors.destructive.copy(alpha = 0.14f),
+                        contentColor = appleColors.destructive,
+                        style = AppleTypography.caption2,
                     )
                 }
             }
@@ -314,33 +361,37 @@ private fun ReorderableCollectionItemScope.MigrationSourceItem(
         leadingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Checkbox(
                     checked = isSelected,
                     onCheckedChange = null,
                 )
-                AnimeSourceIcon(source = source)
-            }
-        },
-        trailingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.DragHandle,
-                    contentDescription = null,
-                    modifier = Modifier.draggableHandle(),
+                AnimeSourceIcon(
+                    source = source,
+                    modifier = Modifier.size(40.dp),
                 )
             }
         },
+        trailingContent = {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.DragHandle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .draggableHandle(
+                        onDragStarted = { haptics.contextClick() },
+                    ),
+            )
+        },
         colors = ListItemDefaults.colors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+            containerColor = Color.Transparent,
         ),
         content = {
             Text(
                 text = source.name,
+                style = AppleTypography.callout,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

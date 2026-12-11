@@ -16,7 +16,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastForEach
 import com.cheonjaeung.compose.grid.SimpleGridCells
 import com.cheonjaeung.compose.grid.VerticalGrid
@@ -27,12 +26,14 @@ import kotlinx.datetime.plusMonth
 import kotlinx.datetime.toJavaDayOfWeek
 import mihon.core.designsystem.utils.isExpandedWidthWindow
 import mihon.core.designsystem.utils.isMediumWidthWindow
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 
-private val FontSize = 16.sp
 private const val DAYS_OF_WEEK = 7
 
 @Composable
@@ -42,26 +43,35 @@ fun Calendar(
     setSelectedYearMonth: (YearMonth) -> Unit,
     onClickDay: (day: LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    selectedDate: LocalDate? = null,
 ) {
-    Column(
+    AppleGroupedCard(
         modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        shape = AppleShapes.Large,
     ) {
-        CalenderHeader(
-            yearMonth = selectedYearMonth,
-            onPreviousClick = { setSelectedYearMonth(selectedYearMonth.minusMonth()) },
-            onNextClick = { setSelectedYearMonth(selectedYearMonth.plusMonth()) },
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = MaterialTheme.padding.small)
-                .padding(start = MaterialTheme.padding.medium),
-        )
-        CalendarGrid(
-            selectedYearMonth = selectedYearMonth,
-            events = events,
-            onClickDay = onClickDay,
-        )
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CalenderHeader(
+                yearMonth = selectedYearMonth,
+                onPreviousClick = { setSelectedYearMonth(selectedYearMonth.minusMonth()) },
+                onNextClick = { setSelectedYearMonth(selectedYearMonth.plusMonth()) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp),
+            )
+            AppleInsetDivider(startIndent = 0.dp)
+            CalendarGrid(
+                selectedYearMonth = selectedYearMonth,
+                events = events,
+                selectedDate = selectedDate,
+                onClickDay = onClickDay,
+            )
+        }
     }
 }
 
@@ -69,6 +79,7 @@ fun Calendar(
 private fun CalendarGrid(
     selectedYearMonth: YearMonth,
     events: Map<LocalDate, Int>,
+    selectedDate: LocalDate?,
     onClickDay: (day: LocalDate) -> Unit,
 ) {
     val locale = LocalLocale.current.platformLocale
@@ -86,15 +97,16 @@ private fun CalendarGrid(
         modifier = if (isMediumWidthWindow() && !isExpandedWidthWindow()) {
             Modifier.widthIn(max = 360.dp)
         } else {
-            Modifier
+            Modifier.fillMaxWidth()
         },
     ) {
         weekDays.fastForEach { item ->
             Text(
                 text = item.getDisplayName(TextStyle.NARROW, locale),
                 textAlign = TextAlign.Center,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = FontSize,
+                style = AppleTypography.caption1.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 6.dp),
             )
         }
         repeat(emptyFieldCount) { Box { } }
@@ -102,8 +114,9 @@ private fun CalendarGrid(
             val localDate = LocalDate(selectedYearMonth.year, selectedYearMonth.month, dayIndex + 1)
             CalendarDay(
                 date = localDate,
-                onDayClick = { onClickDay(localDate) },
                 events = events[localDate] ?: 0,
+                isSelected = localDate == selectedDate,
+                onDayClick = { onClickDay(localDate) },
             )
         }
     }

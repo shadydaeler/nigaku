@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,10 +51,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInteropFilter
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -68,11 +68,15 @@ import mihon.icons.materialsymbols.roundedfilled.DisabledByDefault
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.toggle
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.collectAsState
 
 object SettingsItemsPaddings {
@@ -93,7 +97,10 @@ fun HeadingItem(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.header,
+        style = AppleTypography.footnote.copy(
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontWeight = FontWeight.SemiBold,
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .padding(
@@ -179,6 +186,7 @@ fun CheckboxItem(
     checked: Boolean,
     onClick: () -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
     BaseSettingsItem(
         label = label,
         widget = {
@@ -188,6 +196,7 @@ fun CheckboxItem(
             )
         },
         onClick = onClick,
+        onHaptic = { haptics.segmentTick() },
     )
 }
 
@@ -197,6 +206,7 @@ fun RadioItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
     BaseSettingsItem(
         label = label,
         widget = {
@@ -206,6 +216,7 @@ fun RadioItem(
             )
         },
         onClick = onClick,
+        onHaptic = { haptics.segmentTick() },
     )
 }
 
@@ -217,7 +228,7 @@ fun SliderItem(
     onChange: (Int) -> Unit,
     steps: Int = with(valueRange) { (last - first) - 1 },
     valueText: String = value.toString(),
-    labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    labelStyle: TextStyle = AppleTypography.subheadline,
     pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
     BaseSliderItem(
@@ -245,15 +256,15 @@ fun BaseSliderItem(
     modifier: Modifier = Modifier,
     steps: Int = with(valueRange) { (last - first) - 1 },
     valueText: String = value.toString(),
-    labelStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    labelStyle: TextStyle = AppleTypography.subheadline,
     pillColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptics = currentAppleHaptics()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .then(modifier),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -266,7 +277,7 @@ fun BaseSliderItem(
             )
             Pill(
                 text = valueText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.caption1.tabular(),
                 color = pillColor,
             )
         }
@@ -276,7 +287,7 @@ fun BaseSliderItem(
             onValueChange = f@{
                 if (it == value) return@f
                 onChange(it)
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                haptics.segmentTick()
             },
             valueRange = valueRange,
             steps = steps,
@@ -309,6 +320,7 @@ fun SelectItem(
     onSelect: (Int) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val haptics = currentAppleHaptics()
 
     ExposedDropdownMenuBox(
         expanded = expanded,
@@ -327,6 +339,8 @@ fun SelectItem(
             onValueChange = {},
             readOnly = true,
             singleLine = true,
+            textStyle = AppleTypography.subheadline,
+            shape = AppleShapes.Medium,
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(
                     expanded = expanded,
@@ -342,8 +356,9 @@ fun SelectItem(
         ) {
             options.forEachIndexed { index, text ->
                 DropdownMenuItem(
-                    text = { Text(text.toString()) },
+                    text = { Text(text.toString(), style = AppleTypography.subheadline) },
                     onClick = {
+                        haptics.segmentTick()
                         onSelect(index)
                         expanded = false
                     },
@@ -361,11 +376,14 @@ fun TriStateItem(
     enabled: Boolean = true,
     onClick: ((TriState) -> Unit)?,
 ) {
+    val haptics = currentAppleHaptics()
     Row(
         modifier = Modifier
+            .defaultMinSize(minHeight = 48.dp)
             .clickable(
                 enabled = enabled && onClick != null,
                 onClick = {
+                    haptics.segmentTick()
                     when (state) {
                         TriState.DISABLED -> onClick?.invoke(TriState.ENABLED_IS)
                         TriState.ENABLED_IS -> onClick?.invoke(TriState.ENABLED_NOT)
@@ -402,7 +420,7 @@ fun TriStateItem(
         Text(
             text = label,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = stateAlpha),
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.subheadline,
         )
     }
 }
@@ -417,6 +435,7 @@ fun <T> SelectItem(
     toString: (T) -> String = { it.toString() },
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val haptics = currentAppleHaptics()
 
     ExposedDropdownMenuBox(
         modifier = modifier,
@@ -436,6 +455,8 @@ fun <T> SelectItem(
             onValueChange = {},
             readOnly = true,
             singleLine = true,
+            textStyle = AppleTypography.subheadline,
+            shape = AppleShapes.Medium,
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(
                     expanded = expanded,
@@ -451,8 +472,9 @@ fun <T> SelectItem(
         ) {
             options.forEachIndexed { index, option ->
                 DropdownMenuItem(
-                    text = { Text(toString(option)) },
+                    text = { Text(toString(option), style = AppleTypography.subheadline) },
                     onClick = {
+                        haptics.segmentTick()
                         onSelect(index)
                         expanded = false
                     },
@@ -477,14 +499,20 @@ fun RepeatingIconButton(
     var pressed by remember { mutableStateOf(false) }
 
     IconButton(
-        modifier = modifier.pointerInteropFilter {
-            pressed = when (it.action) {
-                MotionEvent.ACTION_DOWN -> true
-                else -> false
-            }
+        modifier = modifier
+            .applePressable(
+                pressedScale = 0.90f,
+                enabled = enabled,
+                interactionSource = interactionSource,
+            )
+            .pointerInteropFilter {
+                pressed = when (it.action) {
+                    MotionEvent.ACTION_DOWN -> true
+                    else -> false
+                }
 
-            true
-        },
+                true
+            },
         onClick = {},
         enabled = enabled,
         interactionSource = interactionSource,
@@ -515,12 +543,14 @@ fun OutlinedNumericChooser(
     onValueChanged: (Int) -> Unit,
 ) {
     var currentValue = value
+    val haptics = currentAppleHaptics()
 
     val updateValue: (Boolean) -> Unit = {
         currentValue += if (it) step else -step
 
         if (min != null) currentValue = if (currentValue < min) min else currentValue
 
+        haptics.segmentTick()
         onValueChanged(currentValue)
     }
 
@@ -545,6 +575,8 @@ fun OutlinedNumericChooser(
             suffix = { Text(text = suffix) },
 
             singleLine = true,
+            textStyle = AppleTypography.subheadline.tabular(),
+            shape = AppleShapes.Medium,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
 
@@ -568,6 +600,8 @@ fun TextItem(
         value = value,
         onValueChange = onChange,
         singleLine = true,
+        textStyle = AppleTypography.subheadline,
+        shape = AppleShapes.Medium,
     )
 }
 
@@ -586,6 +620,7 @@ fun SettingsChipRow(
                 bottom = SettingsItemsPaddings.Vertical,
             ),
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
             content = content,
         )
     }
@@ -614,22 +649,28 @@ private fun BaseSettingsItem(
     label: String,
     widget: @Composable RowScope.() -> Unit,
     onClick: () -> Unit,
+    onHaptic: (() -> Unit)? = null,
 ) {
+    val haptics = currentAppleHaptics()
     Row(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable {
+                onHaptic?.invoke() ?: haptics.lightImpact()
+                onClick()
+            }
             .fillMaxWidth()
             .padding(
                 horizontal = SettingsItemsPaddings.Horizontal,
                 vertical = SettingsItemsPaddings.Vertical,
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         widget(this)
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.subheadline,
         )
     }
 }

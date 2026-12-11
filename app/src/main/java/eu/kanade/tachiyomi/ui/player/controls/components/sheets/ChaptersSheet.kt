@@ -18,6 +18,7 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,14 +26,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -75,25 +81,43 @@ fun ChapterTrack(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.segmentTick()
+                    onClick()
+                },
+            )
             .padding(vertical = MaterialTheme.padding.small, horizontal = MaterialTheme.padding.medium),
         horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(AYMR.strings.player_sheets_track_title_wo_lang, index + 1, chapter.name),
-            fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
+            text = stringResource(AYMR.strings.player_sheets_track_title_wo_lang, index + 1, chapter.name),
+            style = AppleTypography.subheadline.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             modifier = Modifier.weight(1f),
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            Utils.prettyTime(chapter.start.toInt()),
-            fontStyle = if (selected) FontStyle.Italic else FontStyle.Normal,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
+            text = Utils.prettyTime(chapter.start.toInt()),
+            style = AppleTypography.caption1.tabular().copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

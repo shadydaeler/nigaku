@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="appwidget_background">@color/tachiyomi_surface</color>
+    <color name="appwidget_background">#F9F9FB</color>
     <color name="appwidget_coverscreen_background">#00000000</color>
-    <color name="appwidget_secondary_container">@color/tachiyomi_secondaryContainer</color>
-    <color name="appwidget_on_secondary_container">@color/tachiyomi_onSecondaryContainer</color>
+    <color name="appwidget_secondary_container">#F2F2F7</color>
+    <color name="appwidget_on_secondary_container">#1C1C1E</color>
+    <color name="appwidget_stroke">#1F3C3C43</color>
 </resources>

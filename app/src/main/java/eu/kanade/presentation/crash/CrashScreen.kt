@@ -1,7 +1,5 @@
 package eu.kanade.presentation.crash
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -10,16 +8,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BugReport
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.InfoScreen
 
@@ -48,17 +49,16 @@ fun CrashScreen(
         rejectText = stringResource(MR.strings.crash_screen_restart_application),
         onRejectClick = onRestartClick,
     ) {
-        Box(
+        AppleGroupedCard(
             modifier = Modifier
-                .padding(vertical = MaterialTheme.padding.small)
-                .clip(MaterialTheme.shapes.small)
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .padding(vertical = 12.dp)
+                .fillMaxSize(),
+            shape = AppleShapes.Medium,
         ) {
             Text(
                 text = exception.toString(),
-                modifier = Modifier
-                    .padding(all = MaterialTheme.padding.small),
+                modifier = Modifier.padding(16.dp),
+                style = AppleTypography.footnote.copy(fontFamily = FontFamily.Monospace),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

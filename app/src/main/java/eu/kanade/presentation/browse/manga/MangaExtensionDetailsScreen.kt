@@ -4,24 +4,25 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.util.DisplayMetrics
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
@@ -38,11 +39,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.extension.manga.interactor.MangaExtensionSourceItem
+import eu.kanade.presentation.browse.BrowseGroupedRowContainer
 import eu.kanade.presentation.browse.components.ExtensionPill
 import eu.kanade.presentation.browse.components.label
 import eu.kanade.presentation.browse.manga.components.MangaExtensionIcon
@@ -60,10 +63,20 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Settings
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleSwitch
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun MangaExtensionDetailsScreen(
@@ -78,6 +91,9 @@ fun MangaExtensionDetailsScreen(
     onClickIncognito: (Boolean) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
+    val appleColors = LocalAppleColors.current
+
+    @Suppress("UNUSED_VARIABLE")
     val url = remember(state.extension) {
         val regex = """https://raw.githubusercontent.com/(.+?)/(.+?)/.+""".toRegex()
         regex.find(state.extension.store?.indexUrl.orEmpty())
@@ -89,6 +105,7 @@ fun MangaExtensionDetailsScreen(
     }
 
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(MR.strings.label_extension_info),
@@ -150,7 +167,7 @@ private fun ExtensionDetails(
     val contentWarning = extension.contentWarning.label
 
     ScrollbarLazyColumn(
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + PaddingValues(bottom = 24.dp),
     ) {
         if (extension.isObsolete) {
             item {
@@ -178,16 +195,28 @@ private fun ExtensionDetails(
             )
         }
 
-        items(
+        if (sources.isNotEmpty()) {
+            item {
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+
+        itemsIndexed(
             items = sources,
-            key = { it.source.id },
-        ) { source ->
-            SourceSwitchPreference(
+            key = { _, it -> it.source.id },
+        ) { index, source ->
+            BrowseGroupedRowContainer(
+                isFirst = index == 0,
+                isLast = index == sources.lastIndex,
+                dividerStartIndent = 16.dp,
                 modifier = Modifier.animateItem(),
-                source = source,
-                onClickSourcePreferences = onClickSourcePreferences,
-                onClickSource = onClickSource,
-            )
+            ) {
+                SourceSwitchPreference(
+                    source = source,
+                    onClickSourcePreferences = onClickSourcePreferences,
+                    onClickSource = onClickSource,
+                )
+            }
         }
     }
     if (showContentWarning && contentWarning != null) {
@@ -212,18 +241,18 @@ private fun DetailsHeader(
     onExtIncognitoChange: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     val contentWarning = extension.contentWarning.label
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(
-                    top = MaterialTheme.padding.medium,
-                    bottom = MaterialTheme.padding.small,
-                )
+                .padding(top = MaterialTheme.padding.medium)
                 .clickable {
+                    haptics.lightImpact()
                     val extDebugInfo = buildString {
                         append(
                             """
@@ -254,21 +283,24 @@ private fun DetailsHeader(
         ) {
             MangaExtensionIcon(
                 modifier = Modifier
-                    .size(112.dp),
+                    .size(96.dp)
+                    .clip(AppleShapes.Large),
                 extension = extension,
                 density = DisplayMetrics.DENSITY_XXXHIGH,
             )
 
+            Spacer(modifier = Modifier.height(10.dp))
+
             Text(
                 text = extension.name,
-                style = MaterialTheme.typography.headlineSmall,
+                style = AppleTypography.title2,
                 textAlign = TextAlign.Center,
             )
 
             Text(
                 text = extension.pkgName,
                 textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodySmall,
+                style = AppleTypography.footnote,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
@@ -276,105 +308,116 @@ private fun DetailsHeader(
                 Text(
                     text = store.name,
                     modifier = Modifier
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(AppleShapes.Small)
                         .clickable(enabled = onClickStore != null) { onClickStore?.invoke() }
-                        .padding(
-                            horizontal = MaterialTheme.padding.extraSmall,
-                            vertical = MaterialTheme.padding.extraSmall / 2,
-                        ),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                    color = appleColors.accent,
                 )
             }
 
             if ((extension as? MangaExtension.Loaded)?.isShared == false) {
                 ExtensionPill(
                     text = stringResource(MR.strings.ext_installer_private),
-                    modifier = Modifier.padding(top = MaterialTheme.padding.small),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
+            }
+        }
+
+        AppleGroupedCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = AppleShapes.Medium,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                InfoText(
+                    modifier = Modifier.weight(1f),
+                    primaryText = extension.versionName,
+                    secondaryText = stringResource(MR.strings.ext_info_version),
+                )
+
+                InfoDivider()
+
+                InfoText(
+                    modifier = Modifier.weight(1f),
+                    primaryText = LocaleHelper.getSourceDisplayName(extension.lang, context),
+                    secondaryText = stringResource(MR.strings.ext_info_language),
+                )
+
+                if (contentWarning != null) {
+                    InfoDivider()
+
+                    InfoText(
+                        modifier = Modifier.weight(1f),
+                        primaryText = stringResource(contentWarning.title),
+                        primaryTextColor = contentWarning.color,
+                        secondaryText = stringResource(MR.strings.ext_info_warning),
+                        onClick = onClickContentWarning,
+                    )
+                }
             }
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = MaterialTheme.padding.medium,
-                    vertical = MaterialTheme.padding.small,
-                ),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            InfoText(
-                modifier = Modifier.weight(1f),
-                primaryText = extension.versionName,
-                secondaryText = stringResource(MR.strings.ext_info_version),
-            )
-
-            InfoDivider()
-
-            InfoText(
-                modifier = Modifier.weight(1f),
-                primaryText = LocaleHelper.getSourceDisplayName(extension.lang, context),
-                secondaryText = stringResource(MR.strings.ext_info_language),
-            )
-
-            if (contentWarning != null) {
-                InfoDivider()
-
-                InfoText(
-                    modifier = Modifier.weight(1f),
-                    primaryText = stringResource(contentWarning.title),
-                    primaryTextColor = contentWarning.color,
-                    secondaryText = stringResource(MR.strings.ext_info_warning),
-                    onClick = onClickContentWarning,
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .padding(horizontal = MaterialTheme.padding.medium)
-                .padding(top = MaterialTheme.padding.small),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
-        ) {
-            OutlinedButton(
+            ApplePillButton(
                 modifier = Modifier.weight(1f),
                 onClick = onClickUninstall,
+                containerColor = appleColors.destructive.copy(alpha = 0.14f),
+                contentColor = appleColors.destructive,
             ) {
                 Text(stringResource(MR.strings.ext_uninstall))
             }
 
             if (onClickAppInfo != null) {
-                FilledTonalButton(
+                ApplePillButton(
                     modifier = Modifier.weight(1f),
                     onClick = onClickAppInfo,
+                    containerColor = appleColors.accent.copy(alpha = 0.14f),
+                    contentColor = appleColors.accent,
                 ) {
                     Text(stringResource(MR.strings.ext_app_info))
                 }
             }
         }
 
-        TextPreferenceWidget(
-            modifier = Modifier.padding(horizontal = MaterialTheme.padding.small),
-            title = stringResource(MR.strings.pref_incognito_mode),
-            subtitle = stringResource(MR.strings.pref_incognito_mode_extension_summary),
-            icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
-            widget = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Switch(
+        AppleGroupedCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = AppleShapes.Medium,
+        ) {
+            TextPreferenceWidget(
+                title = stringResource(MR.strings.pref_incognito_mode),
+                subtitle = stringResource(MR.strings.pref_incognito_mode_extension_summary),
+                icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
+                widget = {
+                    AppleSwitch(
                         checked = extIncognitoMode,
                         onCheckedChange = onExtIncognitoChange,
                         modifier = Modifier.padding(start = TrailingWidgetBuffer),
                     )
-                }
-            },
-        )
-
-        HorizontalDivider()
+                },
+                hapticOnClick = false,
+                onPreferenceClick = {
+                    val next = !extIncognitoMode
+                    if (next) haptics.toggleOn() else haptics.toggleOff()
+                    onExtIncognitoChange(next)
+                },
+            )
+        }
     }
 }
 
@@ -386,8 +429,12 @@ private fun InfoText(
     primaryTextColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
 ) {
+    val haptics = currentAppleHaptics()
     val clickableModifier = if (onClick != null) {
-        Modifier.clickable(interactionSource = null, indication = null, onClick = onClick)
+        Modifier.clickable(interactionSource = null, indication = null) {
+            haptics.lightImpact()
+            onClick()
+        }
     } else {
         Modifier
     }
@@ -400,7 +447,7 @@ private fun InfoText(
         Text(
             text = primaryText,
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleSmall,
+            style = AppleTypography.headline,
             color = primaryTextColor,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -409,8 +456,8 @@ private fun InfoText(
         Text(
             text = secondaryText + if (onClick != null) " ⓘ" else "",
             textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+            style = AppleTypography.caption1,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -419,8 +466,9 @@ private fun InfoText(
 private fun InfoDivider() {
     VerticalDivider(
         modifier = Modifier
-            .padding(horizontal = MaterialTheme.padding.small)
-            .height(24.dp),
+            .padding(horizontal = 8.dp)
+            .height(26.dp),
+        color = LocalAppleColors.current.separator,
     )
 }
 
@@ -432,6 +480,8 @@ private fun SourceSwitchPreference(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     TextPreferenceWidget(
         modifier = modifier,
@@ -443,48 +493,77 @@ private fun SourceSwitchPreference(
         widget = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (source.source is ConfigurableSource) {
-                    FilledTonalIconButton(onClick = { onClickSourcePreferences(source.source.id) }) {
+                    val settingsInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .applePressable(pressedScale = 0.92f, interactionSource = settingsInteraction)
+                            .clip(AppleShapes.Capsule)
+                            .background(appleColors.tertiaryGroupedBackground, AppleShapes.Capsule)
+                            .clickable(
+                                interactionSource = settingsInteraction,
+                                indication = null,
+                                onClick = {
+                                    haptics.lightImpact()
+                                    onClickSourcePreferences(source.source.id)
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(
                             imageVector = MaterialSymbols.Rounded.Settings,
                             contentDescription = stringResource(MR.strings.label_settings),
+                            tint = appleColors.accent,
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
 
-                Switch(
+                AppleSwitch(
                     checked = source.enabled,
                     onCheckedChange = null,
-                    modifier = Modifier.padding(start = TrailingWidgetBuffer),
                 )
             }
         },
-        onPreferenceClick = { onClickSource(source.source.id) },
+        hapticOnClick = false,
+        onPreferenceClick = {
+            if (!source.enabled) haptics.toggleOn() else haptics.toggleOff()
+            onClickSource(source.source.id)
+        },
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContentWarningDialog(
     label: StringResource,
     description: StringResource,
     onClickConfirm: () -> Unit,
 ) {
-    AlertDialog(
-        title = {
-            Text(
-                text = stringResource(label),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        },
-        text = {
-            Text(text = stringResource(description))
-        },
-        confirmButton = {
-            TextButton(onClick = onClickConfirm) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-        onDismissRequest = onClickConfirm,
-    )
+    val appleColors = LocalAppleColors.current
+
+    BasicAlertDialog(onDismissRequest = onClickConfirm) {
+        AlertDialogContent(
+            title = {
+                Text(text = stringResource(label))
+            },
+            text = {
+                Text(text = stringResource(description))
+            },
+            buttons = {
+                TextButton(
+                    onClick = onClickConfirm,
+                    colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                ) {
+                    Text(
+                        text = stringResource(MR.strings.action_ok),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            },
+        )
+    }
 }

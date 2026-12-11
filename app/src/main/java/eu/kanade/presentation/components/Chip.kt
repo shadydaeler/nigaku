@@ -42,6 +42,11 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
 import tachiyomi.presentation.core.util.animateElevation
 import androidx.compose.material3.SuggestionChipDefaults as SuggestionChipDefaultsM3
 
@@ -54,13 +59,13 @@ fun SuggestionChip(
     icon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = AppleShapes.Capsule,
     border: ChipBorder? = SuggestionChipDefaults.suggestionChipBorder(),
     colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(),
 ) = Chip(
     modifier = modifier,
     label = label,
-    labelTextStyle = MaterialTheme.typography.labelLarge,
+    labelTextStyle = AppleTypography.caption1,
     labelColor = colors.labelColor(enabled).value,
     leadingIcon = icon,
     avatar = null,
@@ -87,7 +92,7 @@ fun SuggestionChip(
     icon: @Composable (() -> Unit)? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
-    shape: Shape = MaterialTheme.shapes.small,
+    shape: Shape = AppleShapes.Capsule,
     border: ChipBorder? = SuggestionChipDefaults.suggestionChipBorder(),
     colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(),
 ) = Chip(
@@ -96,7 +101,7 @@ fun SuggestionChip(
     onLongClick = onLongClick,
     enabled = enabled,
     label = label,
-    labelTextStyle = MaterialTheme.typography.labelLarge,
+    labelTextStyle = AppleTypography.caption1,
     labelColor = colors.labelColor(enabled).value,
     leadingIcon = icon,
     avatar = null,
@@ -184,7 +189,11 @@ private fun Chip(
 ) {
     tachiyomi.presentation.core.components.material.Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.applePressable(
+            pressedScale = 0.96f,
+            enabled = enabled,
+            interactionSource = interactionSource,
+        ),
         onLongClick = onLongClick,
         enabled = enabled,
         shape = shape,
@@ -328,10 +337,10 @@ object SuggestionChipDefaults {
      */
     @Composable
     fun suggestionChipBorder(
-        borderColor: Color = MaterialTheme.colorScheme.outline,
+        borderColor: Color = LocalAppleColors.current.separator,
         disabledBorderColor: Color = MaterialTheme.colorScheme.onSurface
             .copy(alpha = 0.12f),
-        borderWidth: Dp = 1.0.dp,
+        borderWidth: Dp = if (LocalAppleAccessibility.current.increaseContrast) 1.0.dp else 0.5.dp,
     ): ChipBorder = ChipBorder(
         borderColor = borderColor,
         disabledBorderColor = disabledBorderColor,

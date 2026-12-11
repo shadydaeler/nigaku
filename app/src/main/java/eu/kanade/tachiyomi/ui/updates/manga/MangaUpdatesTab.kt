@@ -1,14 +1,6 @@
 package eu.kanade.tachiyomi.ui.updates.manga
 
 import android.content.Context
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SelectAll
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +12,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
 import eu.kanade.presentation.updates.UpdatesFilterDialog
+import eu.kanade.presentation.updates.UpdatesGlassActionOrb
 import eu.kanade.presentation.updates.manga.MangaUpdateScreen
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
@@ -32,11 +25,17 @@ import kotlinx.coroutines.flow.collectLatest
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.UpcomingMangaRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.CalendarMonth
+import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.materialsymbols.rounded.FlipToBack
+import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.theme.active
 
 @Composable
 fun mangaUpdatesTab(
@@ -54,6 +53,13 @@ fun mangaUpdatesTab(
     } else {
         null
     }
+
+    val selectAllTitle = stringResource(MR.strings.action_select_all)
+    val invertSelectionTitle = stringResource(MR.strings.action_select_inverse)
+    val filterTitle = stringResource(MR.strings.action_filter)
+    val viewUpcomingTitle = stringResource(MR.strings.action_view_upcoming)
+    val updateLibraryTitle = stringResource(MR.strings.action_update_library)
+    val activeFilterTint = if (state.hasActiveFilters) LocalAppleColors.current.accent else null
 
     return TabContent(
         titleRes = AYMR.strings.label_updates,
@@ -143,39 +149,46 @@ fun mangaUpdatesTab(
         actions =
         if (state.selected.isNotEmpty()) {
             persistentListOf(
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_select_all),
-                    icon = Icons.Outlined.SelectAll,
-                    onClick = { viewModel.toggleAllSelection(true) },
-                ),
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_select_inverse),
-                    icon = Icons.Outlined.FlipToBack,
-                    onClick = { viewModel.invertSelection() },
-                ),
+                AppBar.ActionCompose(title = selectAllTitle) {
+                    UpdatesGlassActionOrb(
+                        title = selectAllTitle,
+                        icon = MaterialSymbols.Rounded.SelectAll,
+                        onClick = { viewModel.toggleAllSelection(true) },
+                    )
+                },
+                AppBar.ActionCompose(title = invertSelectionTitle) {
+                    UpdatesGlassActionOrb(
+                        title = invertSelectionTitle,
+                        icon = MaterialSymbols.Rounded.FlipToBack,
+                        onClick = { viewModel.invertSelection() },
+                    )
+                },
             )
         } else {
             persistentListOf(
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_filter),
-                    icon = Icons.Outlined.FilterList,
-                    iconTint = if (state.hasActiveFilters) {
-                        MaterialTheme.colorScheme.active
-                    } else {
-                        LocalContentColor.current
-                    },
-                    onClick = { viewModel.showFilterDialog() },
-                ),
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_view_upcoming),
-                    icon = Icons.Outlined.CalendarMonth,
-                    onClick = { navigator.push(UpcomingMangaRoute) },
-                ),
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_update_library),
-                    icon = Icons.Outlined.Refresh,
-                    onClick = { viewModel.updateLibrary() },
-                ),
+                AppBar.ActionCompose(title = filterTitle) {
+                    UpdatesGlassActionOrb(
+                        title = filterTitle,
+                        icon = MaterialSymbols.Rounded.FilterList,
+                        iconTint = activeFilterTint,
+                        showActiveDot = state.hasActiveFilters,
+                        onClick = { viewModel.showFilterDialog() },
+                    )
+                },
+                AppBar.ActionCompose(title = viewUpcomingTitle) {
+                    UpdatesGlassActionOrb(
+                        title = viewUpcomingTitle,
+                        icon = MaterialSymbols.Rounded.CalendarMonth,
+                        onClick = { navigator.push(UpcomingMangaRoute) },
+                    )
+                },
+                AppBar.ActionCompose(title = updateLibraryTitle) {
+                    UpdatesGlassActionOrb(
+                        title = updateLibraryTitle,
+                        icon = MaterialSymbols.Rounded.Refresh,
+                        onClick = { viewModel.updateLibrary() },
+                    )
+                },
             )
         },
         navigateUp = navigateUp,

@@ -11,6 +11,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.apple.LocalAppleHazeState
+import tachiyomi.presentation.core.apple.appleHazeSource
+import tachiyomi.presentation.core.apple.rememberAppleHazeState
 
 @Composable
 fun Scaffold(
@@ -42,28 +46,33 @@ fun Scaffold(
 ) {
     var fabHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
+    val hazeState = LocalAppleHazeState.current ?: rememberAppleHazeState()
 
-    androidx.compose.material3.Scaffold(
-        modifier = modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
-        topBar = { topBar(topBarScrollBehavior) },
-        bottomBar = bottomBar,
-        snackbarHost = snackbarHost,
-        floatingActionButton = {
-            Box(Modifier.onSizeChanged { fabHeight = it.height }) {
-                floatingActionButton()
+    CompositionLocalProvider(LocalAppleHazeState provides hazeState) {
+        androidx.compose.material3.Scaffold(
+            modifier = modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
+            topBar = { topBar(topBarScrollBehavior) },
+            bottomBar = bottomBar,
+            snackbarHost = snackbarHost,
+            floatingActionButton = {
+                Box(Modifier.onSizeChanged { fabHeight = it.height }) {
+                    floatingActionButton()
+                }
+            },
+            floatingActionButtonPosition = floatingActionButtonPosition,
+            containerColor = containerColor,
+            contentColor = contentColor,
+            contentWindowInsets = contentWindowInsets,
+        ) { contentPadding ->
+            val paddingValues = remember(contentPadding) {
+                FabAwarePaddingValues(contentPadding) {
+                    if (fabHeight == 0) 0.dp else with(density) { fabHeight.toDp() } + FabSpacing
+                }
             }
-        },
-        floatingActionButtonPosition = floatingActionButtonPosition,
-        containerColor = containerColor,
-        contentColor = contentColor,
-        contentWindowInsets = contentWindowInsets,
-    ) { contentPadding ->
-        val paddingValues = remember(contentPadding) {
-            FabAwarePaddingValues(contentPadding) {
-                if (fabHeight == 0) 0.dp else with(density) { fabHeight.toDp() } + FabSpacing
+            Box(modifier = Modifier.appleHazeSource(state = hazeState)) {
+                content(paddingValues)
             }
         }
-        content(paddingValues)
     }
 }
 

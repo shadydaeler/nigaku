@@ -1,56 +1,38 @@
 package eu.kanade.presentation.home
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation3.runtime.result.LocalResultEventBus
-import coil3.compose.AsyncImage
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.tachiyomi.ui.home.HomeFeedScreenModel
 import eu.kanade.tachiyomi.ui.home.HomeTab
@@ -65,17 +47,21 @@ import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
-import tachiyomi.domain.entries.anime.model.Anime
-import tachiyomi.domain.entries.manga.model.Manga
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleHazeSource
+import tachiyomi.presentation.core.apple.rememberAppleHazeState
 import tachiyomi.presentation.core.components.material.PullRefresh
+import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 /**
- * Pantalla completa de Inicio (Home Feed) conectada a datos reales de la base de datos.
+ * Full Home Feed screen connected to real database & tracker data, styled with floating glass chrome
+ * and edge-to-edge hero storytelling.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeFeedScreen(
     screenModel: HomeFeedScreenModel = metroViewModel(),
@@ -85,9 +71,12 @@ fun HomeFeedScreen(
     val scope = rememberCoroutineScope()
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
-    val model = screenModel
-    val state by model.state.collectAsState()
-    var selectedMediaType by remember { mutableStateOf(MediaType.ALL) }
+    val appleColors = LocalAppleColors.current
+    val density = LocalDensity.current
+    val tabletUi = isTabletUi()
+
+    val state by screenModel.state.collectAsState()
+    var selectedMediaType by rememberSaveable { mutableStateOf(MediaType.ALL) }
     var showSettingsDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -112,7 +101,7 @@ fun HomeFeedScreen(
         }
     }
 
-    // Acción directa de reproductor / lector al tocar "Continuar viendo y leyendo"
+    // Direct player/reader action for Continue Watching / Reading
     val onContinueItemClick: (HomeItemData) -> Unit = { item ->
         if (item.isAnime && item.episodeId != null) {
             scope.launch {
@@ -128,206 +117,278 @@ fun HomeFeedScreen(
     if (showSettingsDialog) {
         HomeFeedSettingsDialog(
             state = state,
-            onToggleSection = { model.toggleSection(it) },
-            onSetMediaFilter = { model.setMediaFilter(it) },
-            onToggleAutoScrollHero = { model.toggleAutoScrollHero() },
-            onSetHeroSource = { model.setHeroSource(it) },
-            onSetItemsPerSection = { model.setItemsPerSection(it) },
-            onToggleHideCompleted = { model.toggleHideCompletedInRecommended() },
-            onToggleEnableTmdb = { model.toggleEnableTmdb() },
-            onToggleEnableAnilist = { model.toggleEnableAnilist() },
+            onToggleSection = { screenModel.toggleSection(it) },
+            onSetMediaFilter = { screenModel.setMediaFilter(it) },
+            onToggleAutoScrollHero = { screenModel.toggleAutoScrollHero() },
+            onSetHeroSource = { screenModel.setHeroSource(it) },
+            onSetItemsPerSection = { screenModel.setItemsPerSection(it) },
+            onToggleHideCompleted = { screenModel.toggleHideCompletedInRecommended() },
+            onToggleEnableTmdb = { screenModel.toggleEnableTmdb() },
+            onToggleEnableAnilist = { screenModel.toggleEnableAnilist() },
             onDismissRequest = { showSettingsDialog = false },
         )
     }
 
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomClearance = if (tabletUi) {
+        navBarBottom + 24.dp
+    } else {
+        navBarBottom + 96.dp
+    }
+
+    val feedHazeState = rememberAppleHazeState()
+    val listState = rememberLazyListState()
+    var headerHeightPx by remember { mutableIntStateOf(0) }
+    val headerHeightDp = with(density) { headerHeightPx.toDp() }
+
+    val isScrolled by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 24
+        }
+    }
+
+    val filteredHeroList = remember(state.heroList, selectedMediaType) {
+        state.heroList.filterByMediaType(selectedMediaType)
+    }
+    val filteredContinue = remember(state.continueList, selectedMediaType) {
+        state.continueList.filterByMediaType(selectedMediaType)
+    }
+    val filteredBecauseYouWatched = remember(state.becauseYouWatchedList, selectedMediaType, state.itemsPerSection) {
+        state.becauseYouWatchedList.filterByMediaType(selectedMediaType).take(state.itemsPerSection)
+    }
+    val filteredRecommended = remember(state.recommendedList, selectedMediaType, state.itemsPerSection) {
+        state.recommendedList.filterByMediaType(selectedMediaType).take(state.itemsPerSection)
+    }
+    val filteredMovies = remember(state.movieList, selectedMediaType, state.itemsPerSection) {
+        state.movieList.filterByMediaType(selectedMediaType).take(state.itemsPerSection)
+    }
+    val filteredSeries = remember(state.seriesList, selectedMediaType, state.itemsPerSection) {
+        state.seriesList.filterByMediaType(selectedMediaType).take(state.itemsPerSection)
+    }
+    val filteredAnime = remember(state.animeList, selectedMediaType, state.itemsPerSection) {
+        state.animeList.filterByMediaType(selectedMediaType).take(state.itemsPerSection)
+    }
+    val filteredManga = remember(state.mangaList, selectedMediaType, state.itemsPerSection) {
+        state.mangaList.filterByMediaType(selectedMediaType).take(state.itemsPerSection)
+    }
+
+    val hasHero = state.showFeatured && filteredHeroList.isNotEmpty()
+    val hasAnySection =
+        (state.showContinue && filteredContinue.isNotEmpty()) ||
+            (
+                state.showBecauseYouWatched && state.becauseYouWatchedTitle != null &&
+                    filteredBecauseYouWatched.isNotEmpty()
+                ) ||
+            (state.showRecommended && filteredRecommended.isNotEmpty()) ||
+            (state.showPopularMovies && filteredMovies.isNotEmpty()) ||
+            (state.showPopularSeries && filteredSeries.isNotEmpty()) ||
+            (state.showPopularAnime && filteredAnime.isNotEmpty()) ||
+            (state.showPopularManga && filteredManga.isNotEmpty())
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(MR.strings.label_home),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                actions = {
-                    IconButton(onClick = { resultEventBus.sendResult(result = TabEvent.Browse()) }) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(MR.strings.action_search),
-                        )
-                    }
-                    IconButton(onClick = { resultEventBus.sendResult(result = TabEvent.Updates) }) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = stringResource(MR.strings.label_notifications),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
-        },
+        containerColor = appleColors.groupedBackground,
+        contentWindowInsets = WindowInsets(0),
     ) { padding ->
-        tachiyomi.presentation.core.components.material.PullRefresh(
-            refreshing = state.isRefreshing,
-            onRefresh = { model.refresh() },
-            enabled = true,
-            indicatorPadding = padding,
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
         ) {
-            if (state.isLoading) {
-                LoadingScreen(
-                    modifier = modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                )
-            } else {
-                LazyColumn(
-                    modifier = modifier
-                        .fillMaxSize()
-                        .padding(padding),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    // 1. Chips de Filtro Horizontal (Todo, Películas, Series, Anime, Manga)
-                    item {
-                        MediaFormatFilterChips(
-                            selectedMediaType = selectedMediaType,
-                            onMediaTypeSelected = { selectedMediaType = it },
-                        )
-                    }
-
-                    // 2. Banner Destacado (Hero Carousel con avance automático de 7+ ítems)
-                    val filteredHeroList = if (selectedMediaType == MediaType.ALL) {
-                        state.heroList
-                    } else {
-                        state.heroList.filter { it.mediaType == selectedMediaType }
-                    }
-                    if (state.showFeatured && filteredHeroList.isNotEmpty()) {
-                        item {
-                            HeroMediaCarousel(
-                                heroList = filteredHeroList,
-                                onItemClick = onContinueItemClick,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                autoScrollHero = state.autoScrollHero,
-                            )
+            PullRefresh(
+                refreshing = state.isRefreshing,
+                onRefresh = { screenModel.refresh() },
+                enabled = true,
+                indicatorPadding = PaddingValues(top = headerHeightDp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .appleHazeSource(state = feedHazeState),
+            ) {
+                if (state.isLoading) {
+                    LoadingScreen(
+                        modifier = modifier
+                            .fillMaxSize()
+                            .padding(top = headerHeightDp, bottom = bottomClearance),
+                    )
+                } else if (!hasHero && !hasAnySection) {
+                    EmptyScreen(
+                        stringRes = MR.strings.information_no_entries_found,
+                        modifier = modifier
+                            .fillMaxSize()
+                            .padding(top = headerHeightDp, bottom = bottomClearance),
+                    )
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = bottomClearance),
+                        verticalArrangement = Arrangement.spacedBy(22.dp),
+                    ) {
+                        // 1. Edge-to-edge Cinematic Hero Carousel (or top spacer when hidden/empty)
+                        if (hasHero) {
+                            item(key = "hero_carousel") {
+                                HeroMediaCarousel(
+                                    heroList = filteredHeroList,
+                                    onItemClick = onContinueItemClick,
+                                    onLibraryClick = onItemClick,
+                                    autoScrollHero = state.autoScrollHero,
+                                    topClearance = headerHeightDp,
+                                )
+                            }
+                        } else {
+                            item(key = "top_header_clearance") {
+                                Spacer(modifier = Modifier.height(headerHeightDp + 4.dp))
+                            }
                         }
-                    }
 
-                    // 3. Sección "Continuar viendo y leyendo"
-                    if (state.showContinue && state.continueList.isNotEmpty()) {
-                        item {
-                            SectionHeader(title = stringResource(MR.strings.label_continue_watching_reading))
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                val filteredContinue = if (selectedMediaType == MediaType.ALL) {
-                                    state.continueList
+                        // 2. Continue Watching & Reading
+                        if (state.showContinue && filteredContinue.isNotEmpty()) {
+                            item(key = "continue_section") {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    SectionHeader(title = stringResource(MR.strings.label_continue_watching_reading))
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalAlignment = Alignment.Bottom,
+                                    ) {
+                                        itemsIndexed(
+                                            items = filteredContinue,
+                                            key = { index, item ->
+                                                "continue_${index}_${item.mediaType.name}_${item.id}"
+                                            },
+                                        ) { _, item ->
+                                            ContinueWatchingReadingCard(
+                                                title = item.title,
+                                                subtitle = item.subtitle,
+                                                coverUrl = item.coverUrl,
+                                                coverData = item.coverData,
+                                                mediaType = item.mediaType,
+                                                progress = item.progress,
+                                                remainingInfo = item.remainingInfo,
+                                                onClick = { onContinueItemClick(item) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 3. Smart "Because you watched / read [Title]..."
+                        if (state.showBecauseYouWatched &&
+                            state.becauseYouWatchedTitle != null &&
+                            filteredBecauseYouWatched.isNotEmpty()
+                        ) {
+                            item(key = "because_you_watched_section") {
+                                val headerText = if (state.becauseYouWatchedIsAnime) {
+                                    stringResource(MR.strings.because_you_watched, state.becauseYouWatchedTitle!!)
                                 } else {
-                                    state.continueList.filter { it.mediaType == selectedMediaType }
+                                    stringResource(MR.strings.because_you_read, state.becauseYouWatchedTitle!!)
                                 }
-
-                                items(filteredContinue) { item ->
-                                    ContinueWatchingReadingCard(
-                                        title = item.title,
-                                        subtitle = item.subtitle,
-                                        coverUrl = item.coverUrl,
-                                        coverData = item.coverData,
-                                        mediaType = item.mediaType,
-                                        progress = item.progress,
-                                        remainingInfo = item.remainingInfo,
-                                        onClick = { onContinueItemClick(item) },
-                                    )
-                                }
+                                HomeFeedSection(
+                                    title = headerText,
+                                    items = filteredBecauseYouWatched,
+                                    selectedMediaType = selectedMediaType,
+                                    itemsPerSection = state.itemsPerSection,
+                                    shouldFilterByType = false,
+                                    onItemClick = onItemClick,
+                                )
                             }
                         }
-                    }
 
-                    // 4. Sección Inteligente "Porque viste / leíste [Título]..."
-                    if (state.showBecauseYouWatched && state.becauseYouWatchedTitle != null) {
-                        item {
-                            val headerText = if (state.becauseYouWatchedIsAnime) {
-                                stringResource(MR.strings.because_you_watched, state.becauseYouWatchedTitle!!)
-                            } else {
-                                stringResource(MR.strings.because_you_read, state.becauseYouWatchedTitle!!)
+                        // 4. Recommended for you
+                        if (state.showRecommended && filteredRecommended.isNotEmpty()) {
+                            item(key = "recommended_section") {
+                                HomeFeedSection(
+                                    title = stringResource(MR.strings.label_recommended_for_you),
+                                    items = filteredRecommended,
+                                    selectedMediaType = selectedMediaType,
+                                    itemsPerSection = state.itemsPerSection,
+                                    shouldFilterByType = false,
+                                    onItemClick = onItemClick,
+                                )
                             }
-                            HomeFeedSection(
-                                title = headerText,
-                                items = state.becauseYouWatchedList,
-                                selectedMediaType = selectedMediaType,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
                         }
-                    }
 
-                    // 5. Sección "Recomendados para ti"
-                    if (state.showRecommended) {
-                        item {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_recommended_for_you),
-                                items = state.recommendedList,
-                                selectedMediaType = selectedMediaType,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
+                        // 5. Popular Movies (TMDB)
+                        if (state.showPopularMovies && filteredMovies.isNotEmpty()) {
+                            item(key = "popular_movies_section") {
+                                HomeFeedSection(
+                                    title = stringResource(MR.strings.label_popular_movies),
+                                    items = filteredMovies,
+                                    selectedMediaType = selectedMediaType,
+                                    itemsPerSection = state.itemsPerSection,
+                                    shouldFilterByType = false,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
 
-                    // 6. Sección "Películas populares" (TMDB)
-                    if (state.showPopularMovies) {
-                        item {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_movies),
-                                items = state.movieList,
-                                selectedMediaType = selectedMediaType,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
+                        // 6. Popular Series (TMDB)
+                        if (state.showPopularSeries && filteredSeries.isNotEmpty()) {
+                            item(key = "popular_series_section") {
+                                HomeFeedSection(
+                                    title = stringResource(MR.strings.label_popular_series),
+                                    items = filteredSeries,
+                                    selectedMediaType = selectedMediaType,
+                                    itemsPerSection = state.itemsPerSection,
+                                    shouldFilterByType = false,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
 
-                    // 7. Sección "Series populares" (TMDB)
-                    if (state.showPopularSeries) {
-                        item {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_series),
-                                items = state.seriesList,
-                                selectedMediaType = selectedMediaType,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
+                        // 7. Popular Anime
+                        if (state.showPopularAnime && filteredAnime.isNotEmpty()) {
+                            item(key = "popular_anime_section") {
+                                HomeFeedSection(
+                                    title = stringResource(MR.strings.label_popular_anime),
+                                    items = filteredAnime,
+                                    selectedMediaType = selectedMediaType,
+                                    itemsPerSection = state.itemsPerSection,
+                                    shouldFilterByType = false,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
-                    }
 
-                    // 8. Sección "Anime populares"
-                    if (state.showPopularAnime) {
-                        item {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_anime),
-                                items = state.animeList,
-                                selectedMediaType = selectedMediaType,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
-                        }
-                    }
-
-                    // 9. Sección "Manga populares"
-                    if (state.showPopularManga) {
-                        item {
-                            HomeFeedSection(
-                                title = stringResource(MR.strings.label_popular_manga),
-                                items = state.mangaList,
-                                selectedMediaType = selectedMediaType,
-                                itemsPerSection = state.itemsPerSection,
-                                onItemClick = onItemClick,
-                            )
+                        // 8. Popular Manga
+                        if (state.showPopularManga && filteredManga.isNotEmpty()) {
+                            item(key = "popular_manga_section") {
+                                HomeFeedSection(
+                                    title = stringResource(MR.strings.label_popular_manga),
+                                    items = filteredManga,
+                                    selectedMediaType = selectedMediaType,
+                                    itemsPerSection = state.itemsPerSection,
+                                    shouldFilterByType = false,
+                                    onItemClick = onItemClick,
+                                )
+                            }
                         }
                     }
                 }
-            } // end else (not loading)
+            }
+
+            // Floating transparent/glass top area over hero & scrollable feed
+            HomeFloatingTopHeader(
+                selectedMediaType = selectedMediaType,
+                onMediaTypeSelected = { selectedMediaType = it },
+                onSearchClick = { resultEventBus.sendResult(result = TabEvent.Browse()) },
+                onUpdatesClick = { resultEventBus.sendResult(result = TabEvent.Updates) },
+                onSettingsClick = { showSettingsDialog = true },
+                isScrolled = isScrolled,
+                hasHero = hasHero,
+                hazeState = feedHazeState,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .onSizeChanged { headerHeightPx = it.height },
+            )
         }
+    }
+}
+
+private fun List<HomeItemData>.filterByMediaType(mediaType: MediaType): List<HomeItemData> {
+    return if (mediaType == MediaType.ALL) {
+        this
+    } else {
+        filter { it.mediaType == mediaType }
     }
 }

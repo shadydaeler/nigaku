@@ -1,12 +1,17 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import eu.kanade.presentation.entries.DownloadAction
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -18,6 +23,7 @@ fun EntryDownloadDropdownMenu(
     isManga: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
     val downloadAmount = if (isManga) MR.plurals.download_amount else AYMR.plurals.download_amount_anime
     val downloadUnviewed = if (isManga) MR.strings.download_unread else AYMR.strings.download_unseen
     val options = buildList {
@@ -36,13 +42,25 @@ fun EntryDownloadDropdownMenu(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
     ) {
-        options.map { (downloadAction, string) ->
+        options.forEach { (downloadAction, string) ->
+            val interactionSource = remember { MutableInteractionSource() }
             DropdownMenuItem(
-                text = { Text(text = string) },
+                text = {
+                    Text(
+                        text = string,
+                        style = AppleTypography.callout,
+                    )
+                },
                 onClick = {
+                    haptics.lightImpact()
                     onDownloadClicked(downloadAction)
                     onDismissRequest()
                 },
+                interactionSource = interactionSource,
+                modifier = Modifier.applePressable(
+                    pressedScale = 0.97f,
+                    interactionSource = interactionSource,
+                ),
             )
         }
     }

@@ -1,23 +1,34 @@
 package eu.kanade.presentation.browse.manga
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.browse.BrowseGroupedRowContainer
+import eu.kanade.presentation.browse.BrowseSpotlightSearchPill
+import eu.kanade.presentation.browse.BrowseTintedCapsuleButton
 import eu.kanade.presentation.browse.manga.components.BaseMangaSourceItem
+import eu.kanade.presentation.browse.rememberBrowseTabBottomPadding
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceViewModel.Listing
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -28,14 +39,19 @@ import tachiyomi.domain.source.manga.model.Pin
 import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
-import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.plus
 import tachiyomi.source.local.entries.manga.LocalMangaSource
 
@@ -46,49 +62,81 @@ fun MangaSourcesScreen(
     onClickItem: (Source, Listing) -> Unit,
     onClickPin: (Source) -> Unit,
     onLongClickItem: (Source) -> Unit,
+    onClickGlobalSearch: (() -> Unit)? = null,
 ) {
-    when {
-        state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
+    val appleColors = LocalAppleColors.current
+    val extraBottomPadding = rememberBrowseTabBottomPadding()
 
-        state.isEmpty -> EmptyScreen(
-            stringRes = MR.strings.source_empty_screen,
-            modifier = Modifier.padding(contentPadding),
-        )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(appleColors.groupedBackground),
+    ) {
+        when {
+            state.isLoading -> LoadingScreen(Modifier.padding(contentPadding))
 
-        else -> {
-            ScrollbarLazyColumn(
-                contentPadding = contentPadding + topSmallPaddingValues,
-            ) {
-                items(
-                    items = state.items,
-                    contentType = {
-                        when (it) {
-                            is MangaSourceUiModel.Header -> "header"
-                            is MangaSourceUiModel.Item -> "item"
-                        }
-                    },
-                    key = {
-                        when (it) {
-                            is MangaSourceUiModel.Header -> it.hashCode()
-                            is MangaSourceUiModel.Item -> "source-${it.source.key()}"
-                        }
-                    },
-                ) { model ->
-                    when (model) {
-                        is MangaSourceUiModel.Header -> {
-                            SourceHeader(
-                                modifier = Modifier.animateItem(),
-                                language = model.language,
+            state.isEmpty -> EmptyScreen(
+                stringRes = MR.strings.source_empty_screen,
+                modifier = Modifier.padding(contentPadding),
+            )
+
+            else -> {
+                ScrollbarLazyColumn(
+                    contentPadding = contentPadding +
+                        topSmallPaddingValues +
+                        PaddingValues(bottom = extraBottomPadding),
+                ) {
+                    if (onClickGlobalSearch != null) {
+                        item(key = "manga-sources-spotlight-search", contentType = "search") {
+                            BrowseSpotlightSearchPill(
+                                placeholder = stringResource(MR.strings.action_global_search),
+                                onClick = onClickGlobalSearch,
                             )
                         }
+                    }
 
-                        is MangaSourceUiModel.Item -> SourceItem(
-                            modifier = Modifier.animateItem(),
-                            source = model.source,
-                            onClickItem = onClickItem,
-                            onLongClickItem = onLongClickItem,
-                            onClickPin = onClickPin,
-                        )
+                    itemsIndexed(
+                        items = state.items,
+                        contentType = { _, it ->
+                            when (it) {
+                                is MangaSourceUiModel.Header -> "header"
+                                is MangaSourceUiModel.Item -> "item"
+                            }
+                        },
+                        key = { _, it ->
+                            when (it) {
+                                is MangaSourceUiModel.Header -> it.hashCode()
+                                is MangaSourceUiModel.Item -> "source-${it.source.key()}"
+                            }
+                        },
+                    ) { index, model ->
+                        when (model) {
+                            is MangaSourceUiModel.Header -> {
+                                SourceHeader(
+                                    modifier = Modifier.animateItem(),
+                                    language = model.language,
+                                )
+                            }
+
+                            is MangaSourceUiModel.Item -> {
+                                val prevIsItem = index > 0 && state.items[index - 1] is MangaSourceUiModel.Item
+                                val nextIsItem = index < state.items.lastIndex &&
+                                    state.items[index + 1] is MangaSourceUiModel.Item
+                                BrowseGroupedRowContainer(
+                                    isFirst = !prevIsItem,
+                                    isLast = !nextIsItem,
+                                    dividerStartIndent = 64.dp,
+                                    modifier = Modifier.animateItem(),
+                                ) {
+                                    SourceItem(
+                                        source = model.source,
+                                        onClickItem = onClickItem,
+                                        onLongClickItem = onLongClickItem,
+                                        onClickPin = onClickPin,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -106,10 +154,13 @@ private fun SourceHeader(
         text = LocaleHelper.getSourceDisplayName(language, context),
         modifier = modifier
             .padding(
-                horizontal = MaterialTheme.padding.medium,
-                vertical = MaterialTheme.padding.small,
+                start = 20.dp,
+                end = 20.dp,
+                top = 14.dp,
+                bottom = 8.dp,
             ),
-        style = MaterialTheme.typography.header,
+        style = AppleTypography.title3,
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }
 
@@ -128,14 +179,10 @@ private fun SourceItem(
         onLongClickItem = { onLongClickItem(source) },
         action = {
             if (source.supportsLatest) {
-                TextButton(onClick = { onClickItem(source, Listing.Latest) }) {
-                    Text(
-                        text = stringResource(MR.strings.latest),
-                        style = LocalTextStyle.current.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                        ),
-                    )
-                }
+                BrowseTintedCapsuleButton(
+                    text = stringResource(MR.strings.latest),
+                    onClick = { onClickItem(source, Listing.Latest) },
+                )
             }
             SourcePinButton(
                 isPinned = Pin.Pinned in source.pin,
@@ -150,16 +197,26 @@ private fun SourcePinButton(
     isPinned: Boolean,
     onClick: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     val icon = if (isPinned) MaterialSymbols.RoundedFilled.PushPin else MaterialSymbols.Rounded.PushPin
     val tint = if (isPinned) {
-        MaterialTheme.colorScheme.primary
+        appleColors.accent
     } else {
-        MaterialTheme.colorScheme.onBackground.copy(
-            alpha = SECONDARY_ALPHA,
-        )
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = SECONDARY_ALPHA)
     }
     val description = if (isPinned) MR.strings.action_unpin else MR.strings.action_pin
-    IconButton(onClick = onClick) {
+    IconButton(
+        onClick = {
+            haptics.lightImpact()
+            onClick()
+        },
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .clip(AppleShapes.Capsule)
+            .applePressable(pressedScale = 0.88f, interactionSource = interactionSource),
+    ) {
         Icon(
             imageVector = icon,
             tint = tint,
@@ -168,6 +225,7 @@ private fun SourcePinButton(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MangaSourceOptionsDialog(
     source: Source,
@@ -178,49 +236,80 @@ fun MangaSourceOptionsDialog(
     // SY <--
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        title = {
-            Text(text = source.visualName)
-        },
-        text = {
-            Column {
-                val textId = if (Pin.Pinned in source.pin) MR.strings.action_unpin else MR.strings.action_pin
-                Text(
-                    text = stringResource(textId),
-                    modifier = Modifier
-                        .clickable(onClick = onClickPin)
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp),
-                )
-                if (source.id != LocalMangaSource.ID) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        AlertDialogContent(
+            title = {
+                Text(text = source.visualName)
+            },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    val textId = if (Pin.Pinned in source.pin) MR.strings.action_unpin else MR.strings.action_pin
                     Text(
-                        text = stringResource(MR.strings.action_disable),
+                        text = stringResource(textId),
+                        style = AppleTypography.callout,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .clickable(onClick = onClickDisable)
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
+                            .clip(AppleShapes.Small)
+                            .clickable {
+                                haptics.lightImpact()
+                                onClickPin()
+                            }
+                            .padding(vertical = 14.dp, horizontal = 4.dp),
                     )
+                    if (source.id != LocalMangaSource.ID) {
+                        AppleInsetDivider(startIndent = 4.dp)
+                        Text(
+                            text = stringResource(MR.strings.action_disable),
+                            style = AppleTypography.callout,
+                            color = appleColors.destructive,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(AppleShapes.Small)
+                                .clickable {
+                                    haptics.lightImpact()
+                                    onClickDisable()
+                                }
+                                .padding(vertical = 14.dp, horizontal = 4.dp),
+                        )
+                    }
+                    // SY -->
+                    if (onClickToggleDataSaver != null) {
+                        AppleInsetDivider(startIndent = 4.dp)
+                        Text(
+                            text = if (source.isExcludedFromDataSaver) {
+                                stringResource(AYMR.strings.data_saver_stop_exclude)
+                            } else {
+                                stringResource(AYMR.strings.data_saver_exclude)
+                            },
+                            style = AppleTypography.callout,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(AppleShapes.Small)
+                                .clickable {
+                                    haptics.lightImpact()
+                                    onClickToggleDataSaver()
+                                }
+                                .padding(vertical = 14.dp, horizontal = 4.dp),
+                        )
+                    }
+                    // SY <--
                 }
-                // SY -->
-                if (onClickToggleDataSaver != null) {
-                    Text(
-                        text = if (source.isExcludedFromDataSaver) {
-                            stringResource(AYMR.strings.data_saver_stop_exclude)
-                        } else {
-                            stringResource(AYMR.strings.data_saver_exclude)
-                        },
-                        modifier = Modifier
-                            .clickable(onClick = onClickToggleDataSaver)
-                            .fillMaxWidth()
-                            .padding(vertical = 16.dp),
-                    )
+            },
+            buttons = {
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                ) {
+                    Text(text = stringResource(MR.strings.action_cancel))
                 }
-                // SY <--
-            }
-        },
-        onDismissRequest = onDismiss,
-        confirmButton = {},
-    )
+            },
+        )
+    }
 }
 
 sealed interface MangaSourceUiModel {

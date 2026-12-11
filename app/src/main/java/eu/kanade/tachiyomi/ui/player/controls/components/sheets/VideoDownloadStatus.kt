@@ -14,10 +14,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -42,13 +47,20 @@ fun VideoDownloadStatus(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         DownloadProgress(download = download, modifier = Modifier.weight(1f))
         if (download.isActive) {
-            IconButton(onClick = onCancel) {
+            IconButton(
+                onClick = {
+                    haptics.lightImpact()
+                    onCancel()
+                },
+                modifier = Modifier.applePressable(0.88f),
+            ) {
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = stringResource(MR.strings.action_cancel),
@@ -77,14 +89,14 @@ private fun DownloadProgress(
                     AnimeDownload.State.ERROR -> stringResource(AYMR.strings.player_download_failed)
                     else -> stringResource(AYMR.strings.player_download_waiting)
                 },
-                style = MaterialTheme.typography.labelLarge,
+                style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
                 color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             if (download.status == AnimeDownload.State.DOWNLOADING) {
                 Text(
                     text = "${download.progress}%",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AppleTypography.subheadline.tabular().copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -92,7 +104,7 @@ private fun DownloadProgress(
         download.videoTitle?.let { videoTitle ->
             Text(
                 text = videoTitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = AppleTypography.footnote,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,

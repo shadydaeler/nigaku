@@ -1,11 +1,6 @@
 package eu.kanade.tachiyomi.ui.updates.anime
 
 import android.content.Context
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,6 +12,7 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.presentation.updates.UpdatesDeleteConfirmationDialog
+import eu.kanade.presentation.updates.UpdatesGlassActionOrb
 import eu.kanade.presentation.updates.anime.AnimeUpdateScreen
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
@@ -29,6 +25,11 @@ import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.EpisodeOptionsDialogRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.UpcomingAnimeRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.CalendarMonth
+import mihon.icons.materialsymbols.rounded.FlipToBack
+import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
@@ -58,6 +59,11 @@ fun animeUpdatesTab(
         val extPlayer = playerPreferences.alwaysUseExternalPlayer().get() != altPlayer
         MainActivity.startPlayerActivity(context, update.animeId, update.episodeId, extPlayer, update.sourceId)
     }
+
+    val selectAllTitle = stringResource(MR.strings.action_select_all)
+    val invertSelectionTitle = stringResource(MR.strings.action_select_inverse)
+    val viewUpcomingTitle = stringResource(MR.strings.action_view_upcoming)
+    val updateLibraryTitle = stringResource(MR.strings.action_update_library)
 
     return TabContent(
         titleRes = AYMR.strings.label_anime_updates,
@@ -156,29 +162,37 @@ fun animeUpdatesTab(
         actions =
         if (state.selected.isNotEmpty()) {
             persistentListOf(
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_select_all),
-                    icon = Icons.Outlined.SelectAll,
-                    onClick = { viewModel.toggleAllSelection(true) },
-                ),
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_select_inverse),
-                    icon = Icons.Outlined.FlipToBack,
-                    onClick = { viewModel.invertSelection() },
-                ),
+                AppBar.ActionCompose(title = selectAllTitle) {
+                    UpdatesGlassActionOrb(
+                        title = selectAllTitle,
+                        icon = MaterialSymbols.Rounded.SelectAll,
+                        onClick = { viewModel.toggleAllSelection(true) },
+                    )
+                },
+                AppBar.ActionCompose(title = invertSelectionTitle) {
+                    UpdatesGlassActionOrb(
+                        title = invertSelectionTitle,
+                        icon = MaterialSymbols.Rounded.FlipToBack,
+                        onClick = { viewModel.invertSelection() },
+                    )
+                },
             )
         } else {
             persistentListOf(
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_view_upcoming),
-                    icon = Icons.Outlined.CalendarMonth,
-                    onClick = { navigator.push(UpcomingAnimeRoute) },
-                ),
-                AppBar.Action(
-                    title = stringResource(MR.strings.action_update_library),
-                    icon = Icons.Outlined.Refresh,
-                    onClick = { viewModel.updateLibrary() },
-                ),
+                AppBar.ActionCompose(title = viewUpcomingTitle) {
+                    UpdatesGlassActionOrb(
+                        title = viewUpcomingTitle,
+                        icon = MaterialSymbols.Rounded.CalendarMonth,
+                        onClick = { navigator.push(UpcomingAnimeRoute) },
+                    )
+                },
+                AppBar.ActionCompose(title = updateLibraryTitle) {
+                    UpdatesGlassActionOrb(
+                        title = updateLibraryTitle,
+                        icon = MaterialSymbols.Rounded.Refresh,
+                        onClick = { viewModel.updateLibrary() },
+                    )
+                },
             )
         },
         navigateUp = navigateUp,

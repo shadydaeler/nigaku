@@ -61,10 +61,16 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.player.components.OutlinedNumericChooser
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
+import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.round
@@ -215,10 +221,13 @@ fun DelayCard(
     modifier: Modifier = Modifier,
     extraSettings: @Composable ColumnScope.() -> Unit = {},
 ) {
+    val haptics = currentAppleHaptics()
     Card(
         modifier = modifier
             .widthIn(max = CARDS_MAX_WIDTH)
+            .playerPanelGlass()
             .animateContentSize(),
+        shape = AppleShapes.Large,
         colors = panelCardsColors(),
     ) {
         Column(
@@ -231,6 +240,7 @@ fun DelayCard(
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
         ) {
             title()
+            AppleInsetDivider(startIndent = 0.dp)
             OutlinedNumericChooser(
                 label = { Text(stringResource(AYMR.strings.player_sheets_sub_delay_delay)) },
                 value = delay,
@@ -304,14 +314,21 @@ fun DelayCard(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
                 Button(
-                    onClick = onApply,
-                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        haptics.confirm()
+                        onApply()
+                    },
+                    modifier = Modifier.weight(1f).applePressable(0.96f),
                     enabled = isDirectionPositive == null,
                 ) {
                     Text(stringResource(AYMR.strings.player_sheets_delay_set_as_default))
                 }
                 FilledIconButton(
-                    onClick = onReset,
+                    onClick = {
+                        haptics.lightImpact()
+                        onReset()
+                    },
+                    modifier = Modifier.applePressable(0.90f),
                     enabled = isDirectionPositive == null,
                 ) {
                     Icon(Icons.Default.Refresh, null)
@@ -328,21 +345,30 @@ fun SubtitleDelayTitle(
     onTypeChange: (SubtitleDelayType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
     Row(
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(
             stringResource(AYMR.strings.player_sheets_sub_delay_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style = AppleTypography.title3,
         )
         var showDropDownMenu by remember { mutableStateOf(false) }
-        Row(modifier = Modifier.clickable { showDropDownMenu = true }) {
+        Row(
+            modifier = Modifier
+                .applePressable(0.95f)
+                .clickable {
+                    haptics.lightImpact()
+                    showDropDownMenu = true
+                },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(affectedSubtitle.title),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.subheadline,
             )
             Icon(Icons.Default.ArrowDropDown, null)
             DropdownMenu(
@@ -351,8 +377,9 @@ fun SubtitleDelayTitle(
             ) {
                 SubtitleDelayType.entries.forEach {
                     DropdownMenuItem(
-                        text = { Text(stringResource(it.title)) },
+                        text = { Text(stringResource(it.title), style = AppleTypography.subheadline) },
                         onClick = {
+                            haptics.segmentTick()
                             onTypeChange(it)
                             showDropDownMenu = false
                         },
@@ -361,11 +388,17 @@ fun SubtitleDelayTitle(
             }
         }
         Spacer(Modifier.weight(1f))
-        IconButton(onClose) {
+        IconButton(
+            onClick = {
+                haptics.lightImpact()
+                onClose()
+            },
+            modifier = Modifier.applePressable(0.88f),
+        ) {
             Icon(
                 Icons.Default.Close,
                 null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
     }

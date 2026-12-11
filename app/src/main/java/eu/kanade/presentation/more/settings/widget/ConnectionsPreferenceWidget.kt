@@ -22,6 +22,10 @@ import eu.kanade.presentation.components.ConnectionsLogoIcon
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 @Composable
 @Suppress("ModifierNotUsedAtRoot", "MagicNumber")
@@ -32,12 +36,19 @@ fun ConnectionsPreferenceWidget(
     onClick: (() -> Unit)? = null,
 ) {
     val highlighted = LocalPreferenceHighlighted.current
+    val haptics = currentAppleHaptics()
     Box(modifier = Modifier.highlightBackground(highlighted)) {
         Row(
             modifier = modifier
-                .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
+                .clickable(
+                    enabled = onClick != null,
+                    onClick = {
+                        haptics.lightImpact()
+                        onClick?.invoke()
+                    },
+                )
                 .fillMaxWidth()
-                .padding(horizontal = PrefsHorizontalPadding, vertical = 8.dp),
+                .padding(horizontal = PrefsHorizontalPadding, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ConnectionsLogoIcon(service)
@@ -47,17 +58,25 @@ fun ConnectionsPreferenceWidget(
                     .weight(1f)
                     .padding(horizontal = 16.dp),
                 maxLines = 1,
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = TitleFontSize,
+                style = AppleTypography.body,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (checked) {
                 Icon(
                     imageVector = Icons.Outlined.Done,
                     modifier = Modifier
                         .padding(4.dp)
-                        .size(32.dp),
-                    tint = Color(0xFF4CAF50),
+                        .size(24.dp),
+                    tint = Color(0xFF34C759),
                     contentDescription = stringResource(R.string.login_success),
+                )
+            }
+            if (onClick != null) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

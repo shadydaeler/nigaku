@@ -1,8 +1,6 @@
 package eu.kanade.tachiyomi.ui.history.manga
 
 import android.content.Context
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,6 +29,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.DeleteSweep
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.i18n.MR
@@ -178,7 +178,7 @@ fun mangaHistoryTab(
         persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.pref_clear_history),
-                icon = Icons.Outlined.DeleteSweep,
+                icon = MaterialSymbols.Rounded.DeleteSweep,
                 onClick = { viewModel.setDialog(MangaHistoryViewModel.Dialog.DeleteAll) },
             ),
         ),

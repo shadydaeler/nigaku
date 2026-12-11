@@ -7,6 +7,7 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSearchViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter
 import tachiyomi.domain.entries.manga.model.Manga
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.Scaffold
 
 @Composable
@@ -24,6 +25,7 @@ fun MigrateMangaSearchScreen(
     onLongClickItem: (Manga) -> Unit,
 ) {
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             GlobalMangaSearchToolbar(
                 searchQuery = state.searchQuery,

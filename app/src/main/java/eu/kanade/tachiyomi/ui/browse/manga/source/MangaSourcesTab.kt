@@ -51,6 +51,7 @@ fun mangaSourcesTab(): TabContent {
                 },
                 onClickPin = viewModel::togglePin,
                 onLongClickItem = viewModel::showSourceDialog,
+                onClickGlobalSearch = { navigator.push(GlobalMangaSearchRoute()) },
             )
 
             state.dialog?.let { dialog ->

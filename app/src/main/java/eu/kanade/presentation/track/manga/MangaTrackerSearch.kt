@@ -2,6 +2,7 @@ package eu.kanade.presentation.track.manga
 
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -9,6 +10,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,30 +23,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,12 +57,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.text.capitalize
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.toLowerCase
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.entries.components.ItemCover
@@ -77,7 +72,25 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import kotlinx.coroutines.launch
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
+import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.materialsymbols.rounded.VisibilityOff
+import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -99,99 +112,159 @@ fun MangaTrackerSearch(
     onDismissRequest: () -> Unit,
     supportsPrivateTracking: Boolean,
 ) {
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val haptics = currentAppleHaptics()
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val dispatchQueryAndClearFocus: () -> Unit = {
         onDispatchQuery()
         focusManager.clearFocus()
     }
+    val searchFieldBg = if (appleColors.isDark) {
+        appleColors.tertiaryGroupedBackground
+    } else {
+        appleColors.groupedBackground
+    }
 
     Scaffold(
+        containerColor = appleColors.secondaryGroupedBackground,
         topBar = {
             Column {
-                TopAppBar(
-                    navigationIcon = {
-                        IconButton(onClick = onDismissRequest) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    },
-                    title = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val backInteraction = remember { MutableInteractionSource() }
+                    IconButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onDismissRequest()
+                        },
+                        interactionSource = backInteraction,
+                        modifier = Modifier
+                            .clip(AppleShapes.Capsule)
+                            .applePressable(pressedScale = 0.90f, interactionSource = backInteraction),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                            contentDescription = stringResource(MR.strings.action_close),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                            .clip(AppleShapes.Capsule)
+                            .background(searchFieldBg, AppleShapes.Capsule)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = MaterialSymbols.Rounded.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
                         BasicTextField(
                             state = state,
                             modifier = Modifier
-                                .fillMaxWidth()
+                                .weight(1f)
                                 .focusRequester(focusRequester)
                                 .runOnEnterKeyPressed(action = dispatchQueryAndClearFocus),
-                            textStyle = MaterialTheme.typography.bodyLarge
-                                .copy(color = MaterialTheme.colorScheme.onSurface),
+                            textStyle = AppleTypography.body.copy(color = MaterialTheme.colorScheme.onSurface),
                             lineLimits = TextFieldLineLimits.SingleLine,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             onKeyboardAction = { dispatchQueryAndClearFocus() },
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            decorator = {
+                            cursorBrush = SolidColor(appleColors.accent),
+                            decorator = { innerTextField ->
                                 if (state.text.isEmpty()) {
                                     Text(
                                         text = stringResource(MR.strings.action_search_hint),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodyLarge,
+                                        style = AppleTypography.body,
                                     )
                                 }
-                                it()
+                                innerTextField()
                             },
                         )
-                    },
-                    actions = {
                         if (state.text.isNotEmpty()) {
                             IconButton(
                                 onClick = {
+                                    haptics.lightImpact()
                                     state.clearText()
                                     focusRequester.requestFocus()
                                 },
+                                modifier = Modifier.size(24.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = MaterialSymbols.Rounded.Close,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
-                    },
-                )
-                HorizontalDivider()
+                    }
+                }
+                AppleInsetDivider(startIndent = 0.dp)
             }
         },
         bottomBar = {
             AnimatedVisibility(
                 visible = selected != null,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = slideOutVertically { it / 2 } + fadeOut(),
+                enter = if (reduceMotion) {
+                    fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    fadeIn(appleSpring(0.30f, 1.0f)) +
+                        slideInVertically(appleSpring<IntOffset>(0.30f, 0.85f)) { it / 2 }
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    slideOutVertically(appleSpring<IntOffset>(0.25f, 1.0f)) { it / 2 } +
+                        fadeOut(tween(150))
+                },
             ) {
                 Row(
                     modifier = Modifier
-                        .padding(MaterialTheme.padding.small)
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                         .windowInsetsPadding(WindowInsets.navigationBars)
                         .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Button(
-                        onClick = { onConfirmSelection(false) },
+                    ApplePillButton(
+                        onClick = {
+                            haptics.confirm()
+                            onConfirmSelection(false)
+                        },
                         modifier = Modifier.weight(1f),
-                        elevation = ButtonDefaults.elevatedButtonElevation(),
                     ) {
-                        Text(text = stringResource(MR.strings.action_track))
+                        Text(
+                            text = stringResource(MR.strings.action_track),
+                            style = AppleTypography.headline,
+                        )
                     }
                     if (supportsPrivateTracking) {
-                        Button(
-                            onClick = { onConfirmSelection(true) },
-                            elevation = ButtonDefaults.elevatedButtonElevation(),
+                        ApplePillButton(
+                            onClick = {
+                                haptics.confirm()
+                                onConfirmSelection(true)
+                            },
+                            containerColor = searchFieldBg,
+                            contentColor = appleColors.accent,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.VisibilityOff,
+                                imageVector = MaterialSymbols.Rounded.VisibilityOff,
                                 contentDescription = stringResource(MR.strings.action_toggle_private_on),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
@@ -212,7 +285,7 @@ fun MangaTrackerSearch(
                 } else {
                     ScrollbarLazyColumn(
                         contentPadding = innerPadding + PaddingValues(vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         items(
                             items = availableTracks,
@@ -246,120 +319,144 @@ private fun SearchResultItem(
     val context = LocalContext.current
     val clipboard: Clipboard = LocalClipboard.current
     val focusManager = LocalFocusManager.current
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+
     val type = trackSearch.publishing_type.toLowerCase(Locale.current).capitalize(Locale.current)
     val status = trackSearch.publishing_status.toLowerCase(Locale.current).capitalize(Locale.current)
     val description = trackSearch.summary.trim()
-    val shape = RoundedCornerShape(16.dp)
-    val borderColor = if (selected) MaterialTheme.colorScheme.outline else Color.Transparent
+    val cardColor = if (appleColors.isDark) {
+        appleColors.tertiaryGroupedBackground
+    } else {
+        appleColors.groupedBackground
+    }
+    val borderColor = if (selected) appleColors.accent else appleColors.separator.copy(alpha = 0.5f)
+    val borderWidth = if (selected) 2.dp else 0.5.dp
     var dropDownMenuExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Box(
+
+    AppleGroupedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 14.dp)
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
             .border(
-                width = 2.dp,
+                width = borderWidth,
                 color = borderColor,
-                shape = shape,
+                shape = AppleShapes.Medium,
             )
             .combinedClickable(
-                onLongClick = { dropDownMenuExpanded = true },
+                interactionSource = interactionSource,
+                indication = null,
+                onLongClick = {
+                    haptics.contextClick()
+                    dropDownMenuExpanded = true
+                },
                 onClick = {
+                    haptics.segmentTick()
                     focusManager.clearFocus()
                     onClick()
                 },
-            )
-            .padding(12.dp),
+            ),
+        shape = AppleShapes.Medium,
+        containerColor = cardColor,
     ) {
-        if (selected) {
-            Icon(
-                imageVector = Icons.Filled.CheckCircle,
-                contentDescription = null,
-                modifier = Modifier.align(Alignment.TopEnd),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Column {
-            Row {
-                ItemCover.Book(
-                    data = trackSearch.cover_url,
-                    modifier = Modifier.height(96.dp),
+        Box(modifier = Modifier.padding(12.dp)) {
+            if (selected) {
+                Icon(
+                    imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(20.dp),
+                    tint = appleColors.accent,
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = trackSearch.title,
-                        modifier = Modifier.padding(end = 28.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium,
+            }
+            Column {
+                Row {
+                    ItemCover.Book(
+                        data = trackSearch.cover_url,
+                        shape = AppleShapes.Small,
+                        modifier = Modifier.height(96.dp),
                     )
-                    SearchResultItemDropDownMenu(
-                        expanded = dropDownMenuExpanded,
-                        onCollapseMenu = { dropDownMenuExpanded = false },
-                        onCopyName = {
-                            scope.launch {
-                                val clipEntry = ClipData.newPlainText(
-                                    trackSearch.title,
-                                    trackSearch.title,
-                                ).toClipEntry()
-                                clipboard.setClipEntry(clipEntry)
-                            }
-                        },
-                        onOpenInBrowser = {
-                            val url = trackSearch.tracking_url
-                            if (url.isNotBlank()) {
-                                context.openInBrowser(url)
-                            }
-                        },
-                    )
-                    if (trackSearch.authors.isNotEmpty() || trackSearch.artists.isNotEmpty()) {
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = (trackSearch.authors + trackSearch.artists).distinct().joinToString(),
-                            modifier = Modifier.secondaryItemAlpha(),
-                            maxLines = 1,
+                            text = trackSearch.title,
+                            modifier = Modifier.padding(end = 28.dp),
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AppleTypography.headline,
                         )
-                    }
-                    if (type.isNotBlank()) {
-                        SearchResultItemDetails(
-                            title = stringResource(MR.strings.track_type),
-                            text = type,
+                        SearchResultItemDropDownMenu(
+                            expanded = dropDownMenuExpanded,
+                            onCollapseMenu = { dropDownMenuExpanded = false },
+                            onCopyName = {
+                                scope.launch {
+                                    val clipEntry = ClipData.newPlainText(
+                                        trackSearch.title,
+                                        trackSearch.title,
+                                    ).toClipEntry()
+                                    clipboard.setClipEntry(clipEntry)
+                                }
+                            },
+                            onOpenInBrowser = {
+                                val url = trackSearch.tracking_url
+                                if (url.isNotBlank()) {
+                                    context.openInBrowser(url)
+                                }
+                            },
                         )
-                    }
-                    if (trackSearch.start_date.isNotBlank()) {
-                        SearchResultItemDetails(
-                            title = stringResource(MR.strings.label_started),
-                            text = trackSearch.start_date,
-                        )
-                    }
-                    if (status.isNotBlank()) {
-                        SearchResultItemDetails(
-                            title = stringResource(MR.strings.track_status),
-                            text = status,
-                        )
-                    }
-                    if (trackSearch.score != -1.0) {
-                        SearchResultItemDetails(
-                            title = stringResource(MR.strings.score),
-                            text = trackSearch.score.toString(),
-                        )
+                        if (trackSearch.authors.isNotEmpty() || trackSearch.artists.isNotEmpty()) {
+                            Text(
+                                text = (trackSearch.authors + trackSearch.artists).distinct().joinToString(),
+                                modifier = Modifier.secondaryItemAlpha(),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = AppleTypography.footnote,
+                            )
+                        }
+                        if (type.isNotBlank()) {
+                            SearchResultItemDetails(
+                                title = stringResource(MR.strings.track_type),
+                                text = type,
+                            )
+                        }
+                        if (trackSearch.start_date.isNotBlank()) {
+                            SearchResultItemDetails(
+                                title = stringResource(MR.strings.label_started),
+                                text = trackSearch.start_date,
+                            )
+                        }
+                        if (status.isNotBlank()) {
+                            SearchResultItemDetails(
+                                title = stringResource(MR.strings.track_status),
+                                text = status,
+                            )
+                        }
+                        if (trackSearch.score != -1.0) {
+                            SearchResultItemDetails(
+                                title = stringResource(MR.strings.score),
+                                text = trackSearch.score.toString(),
+                            )
+                        }
                     }
                 }
-            }
-            if (description.isNotBlank()) {
-                Text(
-                    text = description,
-                    modifier = Modifier
-                        .paddingFromBaseline(top = 24.dp)
-                        .secondaryItemAlpha(),
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                if (description.isNotBlank()) {
+                    Text(
+                        text = description,
+                        modifier = Modifier
+                            .paddingFromBaseline(top = 20.dp)
+                            .secondaryItemAlpha(),
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        style = AppleTypography.footnote,
+                    )
+                }
             }
         }
     }
@@ -401,7 +498,7 @@ private fun SearchResultItemDetails(
         Text(
             text = title,
             maxLines = 1,
-            style = MaterialTheme.typography.titleSmall,
+            style = AppleTypography.caption1.copy(fontWeight = FontWeight.SemiBold),
         )
         Text(
             text = text,
@@ -410,7 +507,7 @@ private fun SearchResultItemDetails(
                 .secondaryItemAlpha(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.caption1.tabular(),
         )
     }
 }

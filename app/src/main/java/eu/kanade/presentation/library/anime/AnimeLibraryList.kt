@@ -31,6 +31,7 @@ internal fun AnimeLibraryList(
     onClickContinueWatching: ((LibraryAnime) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
+    sharedElementEnabled: Boolean = false,
 ) {
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -78,6 +79,7 @@ internal fun AnimeLibraryList(
                 },
                 entries = entries,
                 containerHeight = containerHeight,
+                sharedElementKey = "anime_cover_${anime.id}".takeIf { sharedElementEnabled },
             )
         }
     }

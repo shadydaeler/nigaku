@@ -1,28 +1,37 @@
 package eu.kanade.presentation.entries.manga.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.EditNote
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.Button
-import tachiyomi.presentation.core.components.material.ButtonDefaults
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -33,49 +42,62 @@ fun MangaNotesSection(
     modifier: Modifier = Modifier,
 ) {
     if (content.isBlank()) return
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    AppleGroupedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp),
+        shape = AppleShapes.Medium,
     ) {
-        MangaNotesDisplay(
-            content = content,
-            modifier = modifier.fillMaxWidth(),
-        )
-        if (expanded) {
-            Button(
-                onClick = onEditNotes,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ),
-                shape = RoundedCornerShape(8.dp),
+        Column(modifier = Modifier.fillMaxWidth()) {
+            MangaNotesDisplay(
+                content = content,
                 modifier = Modifier
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
-            ) {
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            )
+            if (expanded) {
+                AppleInsetDivider(startIndent = 14.dp)
+                val interactionSource = remember { MutableInteractionSource() }
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .applePressable(
+                            pressedScale = 0.98f,
+                            interactionSource = interactionSource,
+                        )
+                        .clip(AppleShapes.Small)
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = {
+                                haptics.lightImpact()
+                                onEditNotes()
+                            },
+                        )
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.EditNote,
                         contentDescription = null,
-                        modifier = Modifier
-                            .size(16.dp),
+                        tint = appleColors.accent,
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        stringResource(MR.strings.action_edit_notes),
+                        text = stringResource(MR.strings.action_edit_notes),
+                        style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
+                        color = appleColors.accent,
                     )
                 }
+            } else {
+                Spacer(modifier = Modifier.height(2.dp))
             }
         }
-
-        HorizontalDivider(
-            modifier = Modifier
-                .padding(
-                    top = if (expanded) 0.dp else 12.dp,
-                    bottom = if (expanded) 16.dp else 12.dp,
-                ),
-        )
     }
 }
 

@@ -1,5 +1,6 @@
 package eu.kanade.presentation.track
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -9,32 +10,45 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.WheelNumberPicker
 import tachiyomi.presentation.core.components.WheelTextPicker
@@ -50,40 +64,67 @@ fun TrackStatusSelector(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val entries = remember(selections) { selections.entries.toList() }
+
     BaseSelector(
         title = stringResource(MR.strings.status),
         content = {
             val state = rememberLazyListState()
-            ScrollbarLazyColumn(state = state) {
-                selections.forEach { (key, value) ->
-                    val isSelected = selection == key
-                    item {
+            AppleGroupedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppleShapes.Medium,
+                containerColor = appleColors.tertiaryGroupedBackground,
+            ) {
+                ScrollbarLazyColumn(
+                    state = state,
+                    modifier = Modifier.heightIn(max = 320.dp),
+                ) {
+                    itemsIndexed(entries) { index, (key, value) ->
+                        if (index > 0) {
+                            AppleInsetDivider(startIndent = 16.dp)
+                        }
+                        val isSelected = selection == key
+                        val interactionSource = remember { MutableInteractionSource() }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .fillMaxWidth()
+                                .applePressable(pressedScale = 0.985f, interactionSource = interactionSource)
                                 .selectable(
                                     selected = isSelected,
-                                    onClick = { onSelectionChange(key) },
+                                    role = Role.RadioButton,
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                    onClick = {
+                                        haptics.segmentTick()
+                                        onSelectionChange(key)
+                                    },
                                 )
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize(),
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                         ) {
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = null,
-                            )
                             Text(
                                 text = value?.let { stringResource(it) } ?: "",
-                                style = MaterialTheme.typography.bodyLarge.merge(),
-                                modifier = Modifier.padding(start = 24.dp),
+                                style = AppleTypography.body.copy(
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                ),
+                                color = if (isSelected) appleColors.accent else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
                             )
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Check,
+                                    contentDescription = stringResource(MR.strings.selected),
+                                    tint = appleColors.accent,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
             }
-            if (state.canScrollBackward) HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
-            if (state.canScrollForward) HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter))
         },
         onConfirm = onConfirm,
         onDismissRequest = onDismissRequest,
@@ -138,6 +179,7 @@ fun TrackScoreSelector(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TrackDateSelector(
     title: String,
@@ -147,13 +189,20 @@ fun TrackDateSelector(
     onRemove: (() -> Unit)?,
     onDismissRequest: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     val pickerState = rememberDatePickerState(
         initialSelectedDateMillis = initialSelectedDateMillis,
         selectableDates = selectableDates,
     )
     AlertDialogContent(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
-        title = { Text(text = title) },
+        title = {
+            Text(
+                text = title,
+                style = AppleTypography.title3,
+            )
+        },
         content = {
             Column {
                 DatePicker(
@@ -162,26 +211,48 @@ fun TrackDateSelector(
                     headline = null,
                     showModeToggle = false,
                 )
+                AppleInsetDivider(startIndent = 0.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 24.dp),
+                        .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(
                         MaterialTheme.padding.small,
                         Alignment.End,
                     ),
                 ) {
                     if (onRemove != null) {
-                        TextButton(onClick = onRemove) {
+                        TextButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                onRemove()
+                            },
+                            colors = ButtonDefaults.textButtonColors(contentColor = appleColors.destructive),
+                        ) {
                             Text(text = stringResource(MR.strings.action_remove))
                         }
                         Spacer(modifier = Modifier.weight(1f))
                     }
-                    TextButton(onClick = onDismissRequest) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
                         Text(text = stringResource(MR.strings.action_cancel))
                     }
-                    TextButton(onClick = { onConfirm(pickerState.selectedDateMillis!!) }) {
-                        Text(text = stringResource(MR.strings.action_ok))
+                    TextButton(
+                        onClick = {
+                            haptics.confirm()
+                            onConfirm(pickerState.selectedDateMillis!!)
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_ok),
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
             }
@@ -197,9 +268,17 @@ fun BaseSelector(
     onDismissRequest: () -> Unit,
     thirdButton: @Composable (RowScope.() -> Unit)? = null,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     AlertDialogContent(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
-        title = { Text(text = title) },
+        title = {
+            Text(
+                text = title,
+                style = AppleTypography.title3,
+            )
+        },
         text = {
             Box(
                 modifier = Modifier.fillMaxWidth(),
@@ -218,11 +297,26 @@ fun BaseSelector(
                     thirdButton()
                     Spacer(modifier = Modifier.weight(1f))
                 }
-                TextButton(onClick = onDismissRequest) {
+                TextButton(
+                    onClick = {
+                        haptics.reject()
+                        onDismissRequest()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                ) {
                     Text(text = stringResource(MR.strings.action_cancel))
                 }
-                TextButton(onClick = onConfirm) {
-                    Text(text = stringResource(MR.strings.action_ok))
+                TextButton(
+                    onClick = {
+                        haptics.confirm()
+                        onConfirm()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                ) {
+                    Text(
+                        text = stringResource(MR.strings.action_ok),
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         },

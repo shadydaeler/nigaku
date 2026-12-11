@@ -28,6 +28,7 @@ import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.source.manga.model.StubMangaSource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -169,6 +170,7 @@ internal fun MissingSourceScreen(
     navigateUp: () -> Unit,
 ) {
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = source.name,

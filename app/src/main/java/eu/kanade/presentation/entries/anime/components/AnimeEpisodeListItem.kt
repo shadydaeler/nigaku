@@ -1,66 +1,100 @@
 package eu.kanade.presentation.entries.anime.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.BookmarkRemove
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Done
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.FileDownloadOff
 import androidx.compose.material.icons.outlined.NewLabel
-import androidx.compose.material.icons.outlined.RemoveDone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
-import me.saket.swipe.SwipeableActionsBox
+import kotlinx.coroutines.launch
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.BookmarkAdd
+import mihon.icons.materialsymbols.rounded.BookmarkRemove
+import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.Done
+import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.FileDownloadOff
+import mihon.icons.materialsymbols.rounded.RemoveDone
+import mihon.icons.materialsymbols.rounded.Schedule
+import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.apple.project
+import tachiyomi.presentation.core.apple.rubberband
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
-import tachiyomi.presentation.core.util.selectedBackground
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 
 @Composable
 fun AnimeEpisodeListItem(
@@ -88,87 +122,306 @@ fun AnimeEpisodeListItem(
     fileSize: Long?,
     // <-- AM (FILE_SIZE)
     modifier: Modifier = Modifier,
+    isFirstInGroup: Boolean = true,
+    isLastInGroup: Boolean = true,
 ) {
-    val start = getSwipeAction(
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val reduceMotion = accessibility.reduceMotion
+    val haptics = currentAppleHaptics()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+
+    val downloadState = downloadStateProvider()
+    val startAction = rememberEpisodeSwipeAction(
         action = episodeSwipeStartAction,
         seen = seen,
         bookmark = bookmark,
         fillermark = fillermark,
-        downloadState = downloadStateProvider(),
-        background = MaterialTheme.colorScheme.primaryContainer,
+        downloadState = downloadState,
         onSwipe = { onEpisodeSwipe(episodeSwipeStartAction) },
     )
-    val end = getSwipeAction(
+    val endAction = rememberEpisodeSwipeAction(
         action = episodeSwipeEndAction,
         seen = seen,
         bookmark = bookmark,
         fillermark = fillermark,
-        downloadState = downloadStateProvider(),
-        background = MaterialTheme.colorScheme.primaryContainer,
+        downloadState = downloadState,
         onSwipe = { onEpisodeSwipe(episodeSwipeEndAction) },
     )
 
-    SwipeableActionsBox(
-        modifier = modifier.clipToBounds(),
-        startActions = listOfNotNull(start),
-        endActions = listOfNotNull(end),
-        swipeThreshold = swipeActionThreshold,
-        backgroundUntilSwipeThreshold = MaterialTheme.colorScheme.surfaceContainerLowest,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .selectedBackground(selected)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                )
-                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
-        ) {
-            if (previewUrl.isNullOrBlank() && summary.isNullOrBlank()) {
-                SimpleEpisodeListItemImpl(
-                    title = title,
-                    date = date,
-                    watchProgress = watchProgress,
-                    fillermark = fillermark,
-                    scanlator = scanlator,
-                    seen = seen,
-                    bookmark = bookmark,
-                    downloadIndicatorEnabled = downloadIndicatorEnabled,
-                    downloadStateProvider = downloadStateProvider,
-                    downloadProgressProvider = downloadProgressProvider,
-                    onDownloadClick = onDownloadClick,
-                    fileSize = fileSize ?: 0L, // AM (FILE_SIZE
+    val topRadius = if (isFirstInGroup) 14.dp else 0.dp
+    val bottomRadius = if (isLastInGroup) 14.dp else 0.dp
+    val groupShape = RoundedCornerShape(
+        topStart = topRadius,
+        topEnd = topRadius,
+        bottomStart = bottomRadius,
+        bottomEnd = bottomRadius,
+    )
 
+    val baseRowColor = if (selected) {
+        appleColors.accent.copy(alpha = 0.14f).compositeOver(appleColors.secondaryGroupedBackground)
+    } else {
+        appleColors.secondaryGroupedBackground
+    }
+
+    val swipeThresholdPx = with(density) { swipeActionThreshold.toPx() }
+    val maxPullPx = with(density) { 104.dp.toPx() }
+    val offsetX = remember { Animatable(0f) }
+    var rawDragX by remember { mutableFloatStateOf(0f) }
+    var thresholdReached by remember { mutableStateOf(false) }
+
+    val latestStartAction by rememberUpdatedState(startAction)
+    val latestEndAction by rememberUpdatedState(endAction)
+    val canSwipe = !isAnyEpisodeSelected && (startAction != null || endAction != null)
+
+    val draggableState = rememberDraggableState { delta ->
+        val nextRaw = rawDragX + delta
+        rawDragX = when {
+            nextRaw > 0f && latestStartAction == null -> 0f
+            nextRaw < 0f && latestEndAction == null -> 0f
+            else -> nextRaw
+        }
+        val absRaw = abs(rawDragX)
+        val visualAbs = if (absRaw <= swipeThresholdPx) {
+            absRaw
+        } else {
+            swipeThresholdPx + rubberband(
+                overshoot = absRaw - swipeThresholdPx,
+                dimension = (maxPullPx - swipeThresholdPx).coerceAtLeast(1f),
+            )
+        }
+        val visualOffset = sign(rawDragX) * visualAbs
+        val nowReached = absRaw >= swipeThresholdPx
+        if (nowReached && !thresholdReached) {
+            haptics.gestureThreshold()
+        } else if (!nowReached && thresholdReached) {
+            haptics.segmentTick()
+        }
+        thresholdReached = nowReached
+        scope.launch { offsetX.snapTo(visualOffset) }
+    }
+
+    Column(
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .clip(groupShape)
+            .background(baseRowColor)
+            .then(
+                if (accessibility.increaseContrast) {
+                    Modifier.border(0.5.dp, appleColors.separator, groupShape)
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clipToBounds()
+                .draggable(
+                    state = draggableState,
+                    orientation = Orientation.Horizontal,
+                    enabled = canSwipe,
+                    onDragStarted = {
+                        rawDragX = offsetX.value
+                        thresholdReached = abs(offsetX.value) >= swipeThresholdPx
+                    },
+                    onDragStopped = { velocity ->
+                        val current = offsetX.value
+                        val projected = current + project(velocity, decelRate = 0.998f)
+                        val startCandidate = latestStartAction
+                        val endCandidate = latestEndAction
+
+                        val triggerStart = startCandidate != null && current > 0f && (
+                            (current >= swipeThresholdPx && velocity >= -300f) ||
+                                projected >= swipeThresholdPx * 1.15f
+                            )
+                        val triggerEnd = endCandidate != null && current < 0f && (
+                            (current <= -swipeThresholdPx && velocity <= 300f) ||
+                                projected <= -swipeThresholdPx * 1.15f
+                            )
+
+                        when {
+                            triggerStart -> {
+                                if (!thresholdReached) haptics.gestureThreshold()
+                                startCandidate!!.onSwipe()
+                            }
+
+                            triggerEnd -> {
+                                if (!thresholdReached) haptics.gestureThreshold()
+                                endCandidate!!.onSwipe()
+                            }
+                        }
+
+                        thresholdReached = false
+                        rawDragX = 0f
+                        scope.launch {
+                            if (reduceMotion) {
+                                offsetX.snapTo(0f)
+                            } else {
+                                offsetX.animateTo(
+                                    targetValue = 0f,
+                                    initialVelocity = velocity,
+                                    animationSpec = appleSpring(response = 0.32f, damping = 0.85f),
+                                )
+                            }
+                        }
+                    },
+                ),
+        ) {
+            val activeOffset = offsetX.value
+            val activeSwipe = when {
+                activeOffset > 0.5f -> startAction
+                activeOffset < -0.5f -> endAction
+                else -> null
+            }
+            if (activeSwipe != null) {
+                val isActivated = abs(activeOffset) >= swipeThresholdPx
+                val swipeBg by animateColorAsState(
+                    targetValue = if (isActivated) {
+                        activeSwipe.background
+                    } else {
+                        appleColors.tertiaryGroupedBackground
+                    },
+                    animationSpec = tween(durationMillis = 120),
+                    label = "episodeSwipeBg",
                 )
-                return@Row
+                val iconTint by animateColorAsState(
+                    targetValue = if (isActivated) {
+                        activeSwipe.iconTint
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    animationSpec = tween(durationMillis = 120),
+                    label = "episodeSwipeIconTint",
+                )
+                val iconScale by animateFloatAsState(
+                    targetValue = if (isActivated && !reduceMotion) 1.18f else 0.95f,
+                    animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.25f, damping = 0.75f),
+                    label = "episodeSwipeIconScale",
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(swipeBg)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = if (activeOffset > 0f) Alignment.CenterStart else Alignment.CenterEnd,
+                ) {
+                    Icon(
+                        imageVector = activeSwipe.icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = iconScale
+                            scaleY = iconScale
+                        },
+                    )
+                }
             }
 
-            Column {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    EpisodeThumbnail(previewUrl = previewUrl)
-
+            val rowInteraction = remember { MutableInteractionSource() }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                    .fillMaxWidth()
+                    .background(baseRowColor)
+                    .applePressable(
+                        pressedScale = 0.99f,
+                        interactionSource = rowInteraction,
+                    )
+                    .combinedClickable(
+                        interactionSource = rowInteraction,
+                        indication = null,
+                        onClick = {
+                            haptics.lightImpact()
+                            onClick()
+                        },
+                        onLongClick = {
+                            onLongClick()
+                        },
+                    )
+                    .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+            ) {
+                if (previewUrl.isNullOrBlank() && summary.isNullOrBlank()) {
+                    SimpleEpisodeListItemImpl(
+                        title = title,
+                        date = date,
+                        watchProgress = watchProgress,
+                        fillermark = fillermark,
+                        scanlator = scanlator,
+                        seen = seen,
+                        bookmark = bookmark,
+                        downloadIndicatorEnabled = downloadIndicatorEnabled,
+                        downloadStateProvider = downloadStateProvider,
+                        downloadProgressProvider = downloadProgressProvider,
+                        onDownloadClick = onDownloadClick,
+                        fileSize = fileSize ?: 0L, // AM (FILE_SIZE
+                    )
+                } else {
                     Column {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            EpisodeThumbnail(previewUrl = previewUrl)
+
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    val titleLines = if (previewUrl == null) 1 else 2
+                                    Text(
+                                        text = title,
+                                        style = AppleTypography.subheadline.tabular().copy(
+                                            fontWeight = FontWeight.Medium,
+                                        ),
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = titleLines,
+                                        minLines = titleLines,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = LocalContentColor.current.copy(
+                                            alpha = if (seen) DISABLED_ALPHA else 1f,
+                                        ),
+                                    )
+
+                                    if (previewUrl == null) {
+                                        BookmarkDownloadIcons(
+                                            bookmark = bookmark,
+                                            downloadIndicatorEnabled = downloadIndicatorEnabled,
+                                            downloadStateProvider = downloadStateProvider,
+                                            downloadProgressProvider = downloadProgressProvider,
+                                            onDownloadClick = onDownloadClick,
+                                            fileSize = fileSize ?: 0L, // AM (FILE_SIZE
+                                        )
+                                    }
+                                }
+
+                                EpisodeSummary(
+                                    seen = seen,
+                                    isAnyEpisodeSelected = isAnyEpisodeSelected,
+                                    summary = summary,
+                                )
+                            }
+                        }
+
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            val titleLines = if (previewUrl == null) 1 else 2
-                            Text(
-                                text = title,
-                                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 14.sp),
-                                modifier = Modifier.weight(1f),
-                                maxLines = titleLines,
-                                minLines = titleLines,
-                                overflow = TextOverflow.Ellipsis,
-                                color = LocalContentColor.current.copy(alpha = if (seen) DISABLED_ALPHA else 1f),
+                            EpisodeInformation(
+                                seen = seen,
+                                date = date,
+                                watchProgress = watchProgress,
+                                fillermark = fillermark,
+                                scanlator = scanlator,
                             )
 
-                            if (previewUrl == null) {
+                            if (previewUrl != null) {
                                 BookmarkDownloadIcons(
                                     bookmark = bookmark,
                                     downloadIndicatorEnabled = downloadIndicatorEnabled,
@@ -179,40 +432,13 @@ fun AnimeEpisodeListItem(
                                 )
                             }
                         }
-
-                        EpisodeSummary(
-                            seen = seen,
-                            isAnyEpisodeSelected = isAnyEpisodeSelected,
-                            summary = summary,
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    EpisodeInformation(
-                        seen = seen,
-                        date = date,
-                        watchProgress = watchProgress,
-                        fillermark = fillermark,
-                        scanlator = scanlator,
-                    )
-
-                    if (previewUrl != null) {
-                        BookmarkDownloadIcons(
-                            bookmark = bookmark,
-                            downloadIndicatorEnabled = downloadIndicatorEnabled,
-                            downloadStateProvider = downloadStateProvider,
-                            downloadProgressProvider = downloadProgressProvider,
-                            onDownloadClick = onDownloadClick,
-                            fileSize = fileSize ?: 0L, // AM (FILE_SIZE
-                        )
                     }
                 }
             }
+        }
+
+        if (!isLastInGroup) {
+            AppleInsetDivider(startIndent = 16.dp)
         }
     }
 }
@@ -235,11 +461,11 @@ private fun RowScope.SimpleEpisodeListItemImpl(
 ) {
     Column(
         modifier = modifier.weight(1f),
-        verticalArrangement = Arrangement.spacedBy(if (fillermark) 0.dp else 6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (fillermark) 2.dp else 4.dp),
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.subheadline.tabular().copy(fontWeight = FontWeight.Medium),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             color = LocalContentColor.current.copy(alpha = if (seen) DISABLED_ALPHA else 1f),
@@ -264,46 +490,66 @@ private fun RowScope.SimpleEpisodeListItemImpl(
     )
 }
 
-private fun getSwipeAction(
+private data class EpisodeSwipeConfig(
+    val icon: ImageVector,
+    val background: Color,
+    val iconTint: Color,
+    val onSwipe: () -> Unit,
+)
+
+@Composable
+private fun rememberEpisodeSwipeAction(
     action: LibraryPreferences.EpisodeSwipeAction,
     seen: Boolean,
     bookmark: Boolean,
     fillermark: Boolean,
     downloadState: AnimeDownload.State,
-    background: Color,
     onSwipe: () -> Unit,
-): me.saket.swipe.SwipeAction? {
+): EpisodeSwipeConfig? {
+    val appleColors = LocalAppleColors.current
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+
     return when (action) {
-        LibraryPreferences.EpisodeSwipeAction.ToggleSeen -> swipeAction(
-            icon = if (!seen) Icons.Outlined.Done else Icons.Outlined.RemoveDone,
-            background = background,
-            isUndo = seen,
+        LibraryPreferences.EpisodeSwipeAction.ToggleSeen -> EpisodeSwipeConfig(
+            icon = if (!seen) MaterialSymbols.Rounded.Done else MaterialSymbols.Rounded.RemoveDone,
+            background = appleColors.accent,
+            iconTint = onAccent,
             onSwipe = onSwipe,
         )
 
-        LibraryPreferences.EpisodeSwipeAction.ToggleBookmark -> swipeAction(
-            icon = if (!bookmark) Icons.Outlined.BookmarkAdd else Icons.Outlined.BookmarkRemove,
-            background = background,
-            isUndo = bookmark,
+        LibraryPreferences.EpisodeSwipeAction.ToggleBookmark -> EpisodeSwipeConfig(
+            icon = if (!bookmark) MaterialSymbols.Rounded.BookmarkAdd else MaterialSymbols.Rounded.BookmarkRemove,
+            background = appleColors.accent,
+            iconTint = onAccent,
             onSwipe = onSwipe,
         )
 
-        LibraryPreferences.EpisodeSwipeAction.ToggleFillermark -> swipeAction(
+        LibraryPreferences.EpisodeSwipeAction.ToggleFillermark -> EpisodeSwipeConfig(
             icon = if (!fillermark) Icons.Outlined.NewLabel else Icons.AutoMirrored.Outlined.LabelOff,
-            background = background,
-            isUndo = fillermark,
+            background = MaterialTheme.colorScheme.tertiary,
+            iconTint = MaterialTheme.colorScheme.onTertiary,
             onSwipe = onSwipe,
         )
 
-        LibraryPreferences.EpisodeSwipeAction.Download -> swipeAction(
-            icon = when (downloadState) {
-                AnimeDownload.State.NOT_DOWNLOADED, AnimeDownload.State.ERROR -> Icons.Outlined.Download
-                AnimeDownload.State.QUEUE, AnimeDownload.State.DOWNLOADING -> Icons.Outlined.FileDownloadOff
-                AnimeDownload.State.DOWNLOADED -> Icons.Outlined.Delete
-            },
-            background = background,
-            onSwipe = onSwipe,
-        )
+        LibraryPreferences.EpisodeSwipeAction.Download -> {
+            val isDelete = downloadState == AnimeDownload.State.DOWNLOADED
+            EpisodeSwipeConfig(
+                icon = when (downloadState) {
+                    AnimeDownload.State.NOT_DOWNLOADED,
+                    AnimeDownload.State.ERROR,
+                    -> MaterialSymbols.Rounded.Download
+
+                    AnimeDownload.State.QUEUE,
+                    AnimeDownload.State.DOWNLOADING,
+                    -> MaterialSymbols.Rounded.FileDownloadOff
+
+                    AnimeDownload.State.DOWNLOADED -> MaterialSymbols.Rounded.Delete
+                },
+                background = if (isDelete) appleColors.destructive else appleColors.accent,
+                iconTint = if (isDelete) Color.White else onAccent,
+                onSwipe = onSwipe,
+            )
+        }
 
         LibraryPreferences.EpisodeSwipeAction.Disabled -> null
     }
@@ -315,56 +561,53 @@ fun NextEpisodeAiringListItem(
     date: String,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+    val appleColors = LocalAppleColors.current
+    AppleGroupedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .border(
+                width = 0.5.dp,
+                color = appleColors.accent.copy(alpha = 0.28f),
+                shape = AppleShapes.Medium,
+            ),
+        shape = AppleShapes.Medium,
+        containerColor = appleColors.accent.copy(alpha = 0.12f),
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Schedule,
+                contentDescription = null,
+                tint = appleColors.accent,
+                modifier = Modifier.size(18.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 14.sp),
+                    style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.alpha(SECONDARY_ALPHA),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(modifier = Modifier.alpha(SECONDARY_ALPHA)) {
-                ProvideTextStyle(
-                    value = MaterialTheme.typography.bodySmall,
-                ) {
-                    Text(
-                        text = date,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
+                Text(
+                    text = date,
+                    style = AppleTypography.subheadline.tabular(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = appleColors.accent,
+                )
             }
         }
     }
-}
-
-private fun swipeAction(
-    onSwipe: () -> Unit,
-    icon: ImageVector,
-    background: Color,
-    isUndo: Boolean = false,
-): me.saket.swipe.SwipeAction {
-    return me.saket.swipe.SwipeAction(
-        icon = {
-            Icon(
-                modifier = Modifier.padding(16.dp),
-                imageVector = icon,
-                tint = contentColorFor(background),
-                contentDescription = null,
-            )
-        },
-        background = background,
-        onSwipe = onSwipe,
-        isUndo = isUndo,
-    )
 }
 
 private val swipeActionThreshold = 56.dp
@@ -379,8 +622,8 @@ private fun EpisodeThumbnail(
         BoxWithConstraints {
             ItemCover.Thumb(
                 modifier = Modifier
-                    .width(minOf(maxWidth * 0.4f, 250.dp))
-                    .padding(end = 8.dp),
+                    .width(minOf(maxWidth * 0.4f, 250.dp)),
+                shape = AppleShapes.Small,
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(previewUrl)
                     .crossfade(true)
@@ -400,17 +643,15 @@ private fun EpisodeSummary(
     if (summary != null) {
         Text(
             text = summary,
-            style = MaterialTheme.typography.labelMedium,
+            style = AppleTypography.caption1,
             maxLines = if (expandSummary) Int.MAX_VALUE else 3,
             minLines = 3,
-            fontWeight = FontWeight.Normal,
-            fontSize = 10.sp,
-            lineHeight = 11.sp,
             overflow = TextOverflow.Ellipsis,
             color = LocalContentColor.current.copy(
                 alpha = if (seen) DISABLED_ALPHA else SECONDARY_ALPHA,
             ),
-            modifier = Modifier.padding(bottom = 4.dp, start = 4.dp, end = 4.dp)
+            modifier = Modifier
+                .padding(top = 4.dp, bottom = 4.dp)
                 .then(
                     if (isAnyEpisodeSelected) {
                         Modifier
@@ -431,7 +672,7 @@ private fun EpisodeInformation(
     scanlator: String?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val subtitleStyle = MaterialTheme.typography.bodySmall
+        val subtitleStyle = AppleTypography.footnote.tabular()
             .merge(color = LocalContentColor.current.copy(alpha = if (seen) DISABLED_ALPHA else SECONDARY_ALPHA))
         ProvideTextStyle(value = subtitleStyle) {
             if (fillermark) {
@@ -439,7 +680,9 @@ private fun EpisodeInformation(
                     imageVector = Icons.AutoMirrored.Filled.Label,
                     contentDescription = stringResource(AYMR.strings.filler),
                     tint = MaterialTheme.colorScheme.tertiary.copy(alpha = subtitleStyle.alpha),
-                    modifier = Modifier.padding(end = 4.dp),
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .size(14.dp),
                 )
                 Text(
                     text = stringResource(AYMR.strings.filler),
@@ -488,12 +731,13 @@ private fun BookmarkDownloadIcons(
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (bookmark) {
             Icon(
-                imageVector = Icons.Filled.Bookmark,
+                imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                 contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                 modifier = Modifier
                     .secondaryItemAlpha()
-                    .padding(start = 4.dp),
-                tint = MaterialTheme.colorScheme.primary,
+                    .padding(start = 4.dp)
+                    .size(18.dp),
+                tint = LocalAppleColors.current.accent,
             )
         }
 
@@ -507,7 +751,6 @@ private fun BookmarkDownloadIcons(
             // AM (FILE_SIZE) -->
             fileSize = fileSize,
             // <-- AM (FILE_SIZE)
-
         )
     }
 }

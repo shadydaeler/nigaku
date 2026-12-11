@@ -1,11 +1,11 @@
 package eu.kanade.presentation.home
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Book
-import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Tv
-import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.rounded.Book
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -16,11 +16,11 @@ import tachiyomi.presentation.core.i18n.stringResource
  * Representa los diferentes formatos de contenido soportados en la plataforma.
  */
 enum class MediaType(val icon: ImageVector, val color: Color) {
-    ALL(Icons.Default.VideoLibrary, Color(0xFF6366F1)),
-    MOVIES(Icons.Default.Movie, Color(0xFFEAB308)),
-    SERIES(Icons.Default.Tv, Color(0xFFA855F7)),
-    ANIME(Icons.Default.PlayArrow, Color(0xFFEF4444)),
-    MANGA(Icons.Default.Book, Color(0xFFF97316)),
+    ALL(Icons.Rounded.VideoLibrary, Color(0xFF6366F1)),
+    MOVIES(Icons.Rounded.Movie, Color(0xFFEAB308)),
+    SERIES(Icons.Rounded.Tv, Color(0xFFA855F7)),
+    ANIME(Icons.Rounded.PlayArrow, Color(0xFFEF4444)),
+    MANGA(Icons.Rounded.Book, Color(0xFFF97316)),
 }
 
 /**

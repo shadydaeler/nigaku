@@ -120,6 +120,10 @@ class UiPreferences(
         preferenceStore.getBoolean("top_align_cover", false)
     // KMK <--
 
+    val reduceMotion: Preference<Boolean> = preferenceStore.getBoolean("pref_ui_reduce_motion", false)
+    val reduceTransparency: Preference<Boolean> = preferenceStore.getBoolean("pref_ui_reduce_transparency", false)
+    val increaseContrast: Preference<Boolean> = preferenceStore.getBoolean("pref_ui_increase_contrast", false)
+
     companion object {
         fun dateFormat(format: String, locale: Locale = Locale.getDefault()): DateTimeFormatter = when (format) {
             "" -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(locale)

@@ -31,6 +31,7 @@ internal fun MangaLibraryList(
     onClickContinueReading: ((LibraryManga) -> Unit)?,
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
+    sharedElementEnabled: Boolean = false,
 ) {
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -78,6 +79,7 @@ internal fun MangaLibraryList(
                 },
                 entries = entries,
                 containerHeight = containerHeight,
+                sharedElementKey = "manga_cover_${manga.id}".takeIf { sharedElementEnabled },
             )
         }
     }

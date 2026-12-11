@@ -1,36 +1,35 @@
 package eu.kanade.presentation.updates.anime
+
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,20 +38,31 @@ import eu.kanade.presentation.entries.anime.components.EpisodeDownloadAction
 import eu.kanade.presentation.entries.anime.components.EpisodeDownloadIndicator
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.updates.UpdatesDateSection
+import eu.kanade.presentation.updates.UpdatesStickyDateHeader
+import eu.kanade.presentation.updates.updatesGroupedShape
 import eu.kanade.presentation.util.relativeTimeSpanString
-import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadProvider
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesItem
+import kotlinx.datetime.LocalDate
 import mihon.app.di.appGraph
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.roundedfilled.Bookmark
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.updates.anime.model.AnimeUpdatesWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.ListGroupHeader
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.selectedBackground
 import java.util.concurrent.TimeUnit
 
 internal fun LazyListScope.animeUpdatesLastUpdatedItem(
@@ -62,17 +72,44 @@ internal fun LazyListScope.animeUpdatesLastUpdatedItem(
         Box(
             modifier = Modifier
                 .animateItem(fadeInSpec = null, fadeOutSpec = null)
-                .padding(
-                    horizontal = MaterialTheme.padding.medium,
-                    vertical = MaterialTheme.padding.small,
-                ),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             Text(
                 text = stringResource(MR.strings.updates_last_update_info, relativeTimeSpanString(lastUpdated)),
+                style = AppleTypography.footnote.tabular(),
                 fontStyle = FontStyle.Italic,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
+}
+
+private fun groupAnimeUpdatesByDate(
+    uiModels: List<AnimeUpdatesUiModel>,
+): List<UpdatesDateSection<AnimeUpdatesItem>> {
+    val sections = mutableListOf<UpdatesDateSection<AnimeUpdatesItem>>()
+    var currentDate: LocalDate? = null
+    var currentItems = mutableListOf<AnimeUpdatesItem>()
+
+    for (model in uiModels) {
+        when (model) {
+            is AnimeUpdatesUiModel.Header -> {
+                if (currentItems.isNotEmpty()) {
+                    sections.add(UpdatesDateSection(currentDate, currentItems))
+                    currentItems = mutableListOf()
+                }
+                currentDate = model.date
+            }
+
+            is AnimeUpdatesUiModel.Item -> {
+                currentItems.add(model.item)
+            }
+        }
+    }
+    if (currentItems.isNotEmpty()) {
+        sections.add(UpdatesDateSection(currentDate, currentItems))
+    }
+    return sections
 }
 
 internal fun LazyListScope.animeUpdatesUiItems(
@@ -83,69 +120,85 @@ internal fun LazyListScope.animeUpdatesUiItems(
     onClickUpdate: (AnimeUpdatesItem, altPlayer: Boolean) -> Unit,
     onDownloadEpisode: (List<AnimeUpdatesItem>, EpisodeDownloadAction) -> Unit,
 ) {
-    items(
-        items = uiModels,
-        contentType = {
-            when (it) {
-                is AnimeUpdatesUiModel.Header -> "header"
-                is AnimeUpdatesUiModel.Item -> "item"
-            }
-        },
-        key = {
-            when (it) {
-                is AnimeUpdatesUiModel.Header -> "animeUpdatesHeader-${it.hashCode()}"
-                is AnimeUpdatesUiModel.Item -> "animeUpdates-${it.item.update.animeId}-${it.item.update.episodeId}"
-            }
-        },
-    ) { item ->
-        when (item) {
-            is AnimeUpdatesUiModel.Header -> {
-                ListGroupHeader(
+    val sections = groupAnimeUpdatesByDate(uiModels)
+
+    sections.forEach { section ->
+        if (section.date != null) {
+            stickyHeader(key = "${STICKY_HEADER_KEY_PREFIX}animeUpdatesHeader-${section.date}") {
+                UpdatesStickyDateHeader(
                     modifier = Modifier.animateItem(),
-                    text = relativeDateText(item.date),
+                    text = relativeDateText(section.date),
                 )
             }
+        }
 
-            is AnimeUpdatesUiModel.Item -> {
-                val updatesItem = item.item
-                AnimeUpdatesUiItem(
-                    modifier = Modifier.animateItem(),
-                    update = updatesItem.update,
-                    selected = updatesItem.selected,
-                    watchProgress = updatesItem.update.lastSecondSeen
-                        .takeIf { !updatesItem.update.seen && it > 0L }
-                        ?.let {
-                            stringResource(
-                                AYMR.strings.episode_progress,
-                                formatProgress(it),
-                                formatProgress(updatesItem.update.totalSeconds),
-                            )
+        itemsIndexed(
+            items = section.items,
+            contentType = { _, _ -> "item" },
+            key = { _, item -> "animeUpdates-${item.update.animeId}-${item.update.episodeId}" },
+        ) { index, updatesItem ->
+            val isFirst = index == 0
+            val isLast = index == section.items.lastIndex
+            val appleColors = LocalAppleColors.current
+            val cardShape = updatesGroupedShape(isFirst = isFirst, isLast = isLast)
+            val selectedColor = if (updatesItem.selected) {
+                appleColors.accent.copy(alpha = if (appleColors.isDark) 0.22f else 0.14f)
+            } else {
+                null
+            }
+
+            Column(
+                modifier = Modifier
+                    .animateItem()
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .then(if (isLast) Modifier.padding(bottom = 12.dp) else Modifier),
+            ) {
+                AppleGroupedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = cardShape,
+                    containerColor = selectedColor,
+                ) {
+                    AnimeUpdatesUiItem(
+                        update = updatesItem.update,
+                        watchProgress = updatesItem.update.lastSecondSeen
+                            .takeIf { !updatesItem.update.seen && it > 0L }
+                            ?.let {
+                                stringResource(
+                                    AYMR.strings.episode_progress,
+                                    formatProgress(it),
+                                    formatProgress(updatesItem.update.totalSeconds),
+                                )
+                            },
+                        onLongClick = {
+                            onUpdateSelected(updatesItem, !updatesItem.selected, true, true)
                         },
-                    onLongClick = {
-                        onUpdateSelected(updatesItem, !updatesItem.selected, true, true)
-                    },
-                    onClick = {
-                        when {
-                            selectionMode -> onUpdateSelected(
-                                updatesItem,
-                                !updatesItem.selected,
-                                true,
-                                false,
-                            )
+                        onClick = {
+                            when {
+                                selectionMode -> onUpdateSelected(
+                                    updatesItem,
+                                    !updatesItem.selected,
+                                    true,
+                                    false,
+                                )
 
-                            else -> onClickUpdate(updatesItem, false)
-                        }
-                    },
-                    onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
-                    onDownloadEpisode = { action: EpisodeDownloadAction ->
-                        onDownloadEpisode(listOf(updatesItem), action)
-                    }.takeIf { !selectionMode },
-                    downloadStateProvider = updatesItem.downloadStateProvider,
-                    downloadProgressProvider = updatesItem.downloadProgressProvider,
-                    // AM (FILE_SIZE) -->
-                    updatesItem = updatesItem,
-                    // <-- AM (FILE_SIZE)
-                )
+                                else -> onClickUpdate(updatesItem, false)
+                            }
+                        },
+                        onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
+                        onDownloadEpisode = { action: EpisodeDownloadAction ->
+                            onDownloadEpisode(listOf(updatesItem), action)
+                        }.takeIf { !selectionMode },
+                        downloadStateProvider = updatesItem.downloadStateProvider,
+                        downloadProgressProvider = updatesItem.downloadProgressProvider,
+                        // AM (FILE_SIZE) -->
+                        updatesItem = updatesItem,
+                        // <-- AM (FILE_SIZE)
+                    )
+                    if (!isLast) {
+                        AppleInsetDivider(startIndent = 72.dp)
+                    }
+                }
             }
         }
     }
@@ -154,7 +207,6 @@ internal fun LazyListScope.animeUpdatesUiItems(
 @Composable
 private fun AnimeUpdatesUiItem(
     update: AnimeUpdatesWithRelations,
-    selected: Boolean,
     watchProgress: String?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -168,101 +220,111 @@ private fun AnimeUpdatesUiItem(
     // <-- AM (FILE_SIZE)
     modifier: Modifier = Modifier,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     val textAlpha = if (update.seen) DISABLED_ALPHA else 1f
 
     Row(
         modifier = modifier
-            .selectedBackground(selected)
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 64.dp)
+            .applePressable(
+                pressedScale = 0.985f,
+                interactionSource = interactionSource,
+            )
             .combinedClickable(
-                onClick = onClick,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
                 onLongClick = {
+                    haptics.contextClick()
                     onLongClick()
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 },
             )
-            .height(56.dp)
-            .padding(horizontal = MaterialTheme.padding.medium),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Square(
             modifier = Modifier
-                .padding(vertical = 6.dp)
-                .fillMaxHeight(),
+                .size(48.dp)
+                .then(
+                    if (onClickCover != null) {
+                        Modifier.applePressable(pressedScale = 0.92f)
+                    } else {
+                        Modifier
+                    },
+                ),
             data = update.coverData,
+            shape = AppleShapes.Small,
             onClick = onClickCover,
         )
         Column(
             modifier = Modifier
-                .padding(horizontal = MaterialTheme.padding.medium)
+                .padding(horizontal = 12.dp)
                 .weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = update.animeTitle,
                 maxLines = 1,
-                style = MaterialTheme.typography.bodyMedium,
-                color = LocalContentColor.current.copy(alpha = textAlpha),
+                style = AppleTypography.headline,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = textAlpha),
                 overflow = TextOverflow.Ellipsis,
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                var textHeight by remember { mutableIntStateOf(0) }
                 if (!update.seen) {
-                    Icon(
-                        imageVector = Icons.Filled.Circle,
-                        contentDescription = stringResource(MR.strings.unread),
+                    Box(
                         modifier = Modifier
-                            .height(8.dp)
-                            .padding(end = 4.dp),
-                        tint = MaterialTheme.colorScheme.primary,
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(appleColors.accent),
                     )
+                    Spacer(modifier = Modifier.width(6.dp))
                 }
                 if (update.bookmark) {
                     Icon(
-                        imageVector = Icons.Filled.Bookmark,
+                        imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                         contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                        modifier = Modifier
-                            .sizeIn(
-                                maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp },
-                            ),
-                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                        tint = appleColors.accent,
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
                 }
                 if (update.fillermark) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Label,
                         contentDescription = stringResource(AYMR.strings.action_filter_fillermarked),
-                        modifier = Modifier
-                            .sizeIn(
-                                maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp },
-                            ),
+                        modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.tertiary,
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
                 }
                 Text(
                     text = update.episodeName,
                     maxLines = 1,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = LocalContentColor.current.copy(alpha = textAlpha),
+                    style = AppleTypography.subheadline.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = textAlpha),
                     overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { textHeight = it.size.height },
-                    modifier = Modifier
-                        .weight(weight = 1f, fill = false),
+                    modifier = Modifier.weight(weight = 1f, fill = false),
                 )
                 if (watchProgress != null) {
                     DotSeparatorText()
                     Text(
                         text = watchProgress,
                         maxLines = 1,
-                        color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
+                        style = AppleTypography.footnote.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DISABLED_ALPHA),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
-// AM (FILE_SIZE) -->
+        // AM (FILE_SIZE) -->
         val context = androidx.compose.ui.platform.LocalContext.current
         val appGraph = remember(context) { context.appGraph }
         val downloadState = downloadStateProvider()

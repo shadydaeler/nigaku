@@ -1,6 +1,5 @@
 package eu.kanade.presentation.browse.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,90 +8,131 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
-import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.ArrowDownward
+import mihon.icons.materialsymbols.rounded.ArrowUpward
+import mihon.icons.materialsymbols.rounded.Delete
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.i18n.stringResource
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SourceFeedAddDialog(
     onDismissRequest: () -> Unit,
     name: String,
     addFeed: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            TextButton(onClick = addFeed) {
-                Text(text = stringResource(MR.strings.action_add))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-        title = {
-            Text(text = stringResource(TLMR.strings.feed))
-        },
-        text = {
-            Text(text = stringResource(TLMR.strings.feed_add, name))
-        },
-    )
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        AlertDialogContent(
+            title = {
+                Text(text = stringResource(TLMR.strings.feed))
+            },
+            text = {
+                Text(text = stringResource(TLMR.strings.feed_add, name))
+            },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            haptics.confirm()
+                            addFeed()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_add),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SourceFeedDeleteDialog(
     onDismissRequest: () -> Unit,
     deleteFeed: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            TextButton(onClick = deleteFeed) {
-                Text(text = stringResource(MR.strings.action_delete))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-        title = {
-            Text(text = stringResource(TLMR.strings.feed))
-        },
-        text = {
-            Text(text = stringResource(TLMR.strings.feed_delete))
-        },
-    )
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        AlertDialogContent(
+            title = {
+                Text(text = stringResource(TLMR.strings.feed))
+            },
+            text = {
+                Text(text = stringResource(TLMR.strings.feed_delete))
+            },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            haptics.confirm()
+                            deleteFeed()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.destructive),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_delete),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 
 // KMK -->
-private val PaddingSize = 16.dp
-
-private val ButtonPadding = PaddingValues(top = 16.dp, bottom = 16.dp)
-private val TitlePadding = PaddingValues(bottom = 16.dp, top = 8.dp)
+private val TitlePadding = PaddingValues(bottom = 12.dp, top = 8.dp)
 
 @Composable
 fun FeedActionsDialog(
@@ -106,7 +146,8 @@ fun FeedActionsDialog(
     onMoveDown: (FeedSavedSearch) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val minHeight = LocalPreferenceMinHeight.current
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     AdaptiveSheet(
         modifier = modifier,
@@ -123,65 +164,61 @@ fun FeedActionsDialog(
             Text(
                 modifier = Modifier.padding(TitlePadding),
                 text = title,
-                style = MaterialTheme.typography.headlineMedium,
+                style = AppleTypography.title3,
             )
 
-            Spacer(Modifier.height(PaddingSize))
-
-            if (canMoveUp) {
-                TextPreferenceWidget(
-                    title = stringResource(TLMR.strings.action_move_up),
-                    icon = Icons.Outlined.ArrowUpward,
-                    onPreferenceClick = {
-                        onDismissRequest()
-                        onMoveUp(feed)
-                    },
-                )
-
-                HorizontalDivider()
-            }
-
-            if (canMoveDown) {
-                TextPreferenceWidget(
-                    title = stringResource(TLMR.strings.action_move_down),
-                    icon = Icons.Outlined.ArrowDownward,
-                    onPreferenceClick = {
-                        onDismissRequest()
-                        onMoveDown(feed)
-                    },
-                )
-
-                HorizontalDivider()
-            }
-
-            TextPreferenceWidget(
-                title = stringResource(MR.strings.action_delete),
-                icon = Icons.Outlined.Delete,
-                onPreferenceClick = {
-                    onDismissRequest()
-                    onClickDelete(feed)
-                },
-            )
-
-            Row(
-                modifier = Modifier
-                    .sizeIn(minHeight = minHeight)
-                    .clickable { onDismissRequest.invoke() }
-                    .padding(ButtonPadding)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+            AppleGroupedCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AppleShapes.Medium,
+                containerColor = appleColors.tertiaryGroupedBackground,
             ) {
-                OutlinedButton(onClick = onDismissRequest, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        modifier = Modifier
-                            .padding(vertical = 8.dp),
-                        text = stringResource(MR.strings.action_cancel),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = 16.sp,
+                if (canMoveUp) {
+                    TextPreferenceWidget(
+                        title = stringResource(TLMR.strings.action_move_up),
+                        icon = MaterialSymbols.Rounded.ArrowUpward,
+                        onPreferenceClick = {
+                            haptics.contextClick()
+                            onDismissRequest()
+                            onMoveUp(feed)
+                        },
                     )
+                    AppleInsetDivider(startIndent = 52.dp)
                 }
+
+                if (canMoveDown) {
+                    TextPreferenceWidget(
+                        title = stringResource(TLMR.strings.action_move_down),
+                        icon = MaterialSymbols.Rounded.ArrowDownward,
+                        onPreferenceClick = {
+                            haptics.contextClick()
+                            onDismissRequest()
+                            onMoveDown(feed)
+                        },
+                    )
+                    AppleInsetDivider(startIndent = 52.dp)
+                }
+
+                TextPreferenceWidget(
+                    title = stringResource(MR.strings.action_delete),
+                    icon = MaterialSymbols.Rounded.Delete,
+                    iconTint = appleColors.destructive,
+                    onPreferenceClick = {
+                        haptics.lightImpact()
+                        onDismissRequest()
+                        onClickDelete(feed)
+                    },
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            ApplePillButton(
+                onClick = onDismissRequest,
+                containerColor = appleColors.tertiaryGroupedBackground,
+                contentColor = appleColors.accent,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(MR.strings.action_cancel))
             }
         }
     }
@@ -208,32 +245,50 @@ private fun FeedActionsDialogPreview() {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedSortAlphabeticallyDialog(
     onDismissRequest: () -> Unit,
     onSort: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            TextButton(onClick = {
-                onSort()
-                onDismissRequest()
-            }) {
-                Text(text = stringResource(MR.strings.action_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-        title = {
-            Text(text = stringResource(TLMR.strings.action_sort_feed))
-        },
-        text = {
-            Text(text = stringResource(TLMR.strings.sort_feed_confirmation))
-        },
-    )
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    BasicAlertDialog(onDismissRequest = onDismissRequest) {
+        AlertDialogContent(
+            title = {
+                Text(text = stringResource(TLMR.strings.action_sort_feed))
+            },
+            text = {
+                Text(text = stringResource(TLMR.strings.sort_feed_confirmation))
+            },
+            buttons = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            haptics.reject()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(text = stringResource(MR.strings.action_cancel))
+                    }
+                    TextButton(
+                        onClick = {
+                            haptics.confirm()
+                            onSort()
+                            onDismissRequest()
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                    ) {
+                        Text(
+                            text = stringResource(MR.strings.action_ok),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }
 // KMK <--

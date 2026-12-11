@@ -43,6 +43,9 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -86,6 +89,7 @@ fun AudioDelayCardTitle(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -93,13 +97,19 @@ fun AudioDelayCardTitle(
     ) {
         Text(
             stringResource(AYMR.strings.player_sheets_audio_delay_title),
-            style = MaterialTheme.typography.headlineMedium,
+            style = AppleTypography.title3,
         )
-        IconButton(onClose) {
+        IconButton(
+            onClick = {
+                haptics.lightImpact()
+                onClose()
+            },
+            modifier = Modifier.applePressable(0.88f),
+        ) {
             Icon(
                 Icons.Default.Close,
                 null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(24.dp),
             )
         }
     }

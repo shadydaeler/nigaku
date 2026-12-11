@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -27,6 +26,8 @@ import eu.kanade.tachiyomi.ui.entries.manga.RelatedManga
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.entries.manga.model.MangaCover
 import tachiyomi.domain.entries.manga.model.asMangaCover
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
@@ -67,8 +68,8 @@ fun RelatedMangaCardRow(
     val loading = relatedMangas.filterIsInstance<RelatedManga.Loading>().firstOrNull()
 
     LazyRow(
-        contentPadding = PaddingValues(MaterialTheme.padding.small),
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(mangas, key = { "related-row-${it.url.hashCode()}" }) {
             val manga by getManga(it)
@@ -96,10 +97,10 @@ private fun MangaRelatedItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Box(modifier = Modifier.width(96.dp)) {
+    Box(modifier = Modifier.width(104.dp)) {
         EntryComfortableGridItem(
             title = title,
-            titleMaxLines = 3,
+            titleMaxLines = 2,
             coverData = cover,
             coverBadgeStart = {
                 InLibraryBadge(enabled = isFavorite)
@@ -115,15 +116,15 @@ private fun MangaRelatedItem(
 fun RelatedMangaLoadingItem() {
     Box(
         modifier = Modifier
-            .width(96.dp)
+            .width(104.dp)
             .aspectRatio(ItemCover.Book.ratio)
             .padding(vertical = MaterialTheme.padding.medium),
     ) {
-        CircularProgressIndicator(
+        AppleActivitySpinner(
             modifier = Modifier
-                .size(16.dp)
+                .size(20.dp)
                 .align(Alignment.Center),
-            strokeWidth = 2.dp,
+            color = LocalAppleColors.current.accent,
         )
     }
 }

@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.download.manga
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -11,6 +13,7 @@ import eu.kanade.presentation.download.DownloadQueueList
 import eu.kanade.tachiyomi.ui.download.DownloadQueueEntry
 import eu.kanade.tachiyomi.ui.download.DownloadQueueSection
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.screens.EmptyScreen
 
 @Composable
@@ -20,10 +23,15 @@ fun DownloadQueueScreen(
     downloadList: List<DownloadQueueSection>,
     nestedScrollConnection: NestedScrollConnection,
 ) {
+    val appleColors = LocalAppleColors.current
+
     if (downloadList.isEmpty()) {
         EmptyScreen(
             stringRes = MR.strings.information_no_downloads,
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(appleColors.groupedBackground)
+                .padding(contentPadding),
         )
     } else {
         DownloadQueueList(
@@ -37,7 +45,9 @@ fun DownloadQueueScreen(
             },
             onCancel = { screenModel.cancel(listOf((it as DownloadQueueEntry.Manga).download)) },
             onCancelSeries = { screenModel.cancelSeries((it as DownloadQueueEntry.Manga).download) },
-            modifier = Modifier.nestedScroll(nestedScrollConnection),
+            modifier = Modifier
+                .background(appleColors.groupedBackground)
+                .nestedScroll(nestedScrollConnection),
         )
     }
 }

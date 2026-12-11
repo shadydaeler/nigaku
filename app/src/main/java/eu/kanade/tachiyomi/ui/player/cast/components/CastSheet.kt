@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.player.cast.components
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,21 +10,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CastConnected
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,18 +38,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.theme.TachiyomiTheme
+import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
+import eu.kanade.tachiyomi.ui.player.controls.components.dialogs.PlayerDialog
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.i18n.stringResource
-import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 
 @SuppressLint("StateFlowValueCalledInComposition")
@@ -63,6 +72,7 @@ fun CastSheet(
     val castState by castManager.castState.collectAsState()
     var showQualityDialog by remember { mutableStateOf(false) }
     var showPlayerDialog by remember { mutableStateOf(false) }
+    val haptics = currentAppleHaptics()
 
     LaunchedEffect(Unit) {
         castManager.startDeviceDiscovery()
@@ -77,108 +87,152 @@ fun CastSheet(
         }
     }
 
-    ModalBottomSheet(
+    PlayerSheet(
         onDismissRequest = onDismissRequest,
     ) {
-        TachiyomiTheme {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-            ) {
-                Text(
-                    text = stringResource(TLMR.strings.cast_available_devices),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                if (castManager.backend == CastBackend.DIRECT) {
-                    DirectDiscoveryStatus(castManager = castManager, hasDevices = devices.isNotEmpty())
-                }
-                LazyColumn(
-                    modifier = Modifier.height(120.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(TLMR.strings.cast_available_devices),
+                style = AppleTypography.title3,
+            )
+            if (castManager.backend == CastBackend.DIRECT) {
+                DirectDiscoveryStatus(castManager = castManager, hasDevices = devices.isNotEmpty())
+            }
+            if (devices.isNotEmpty()) {
+                AppleGroupedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AppleShapes.Large,
                 ) {
-                    items(devices) { device ->
-                        ListItem(
-                            leadingContent = {
-                                Icon(
-                                    if (device.isConnected) {
-                                        Icons.Default.CastConnected
-                                    } else {
-                                        Icons.Default.Cast
-                                    },
-                                    contentDescription = null,
-                                    tint = if (device.isConnected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
-                                )
-                            },
-                            modifier = Modifier.clickable {
-                                if (device.isConnected) {
-                                    showPlayerDialog = true
-                                } else {
-                                    castManager.connectToDevice(device.id)
-                                }
-                            },
-                        ) {
-                            Text(
-                                text = device.name,
-                                style = if (device.isConnected) {
-                                    MaterialTheme.typography.bodyLarge.copy(
-                                        color = MaterialTheme.colorScheme.primary,
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 180.dp),
+                    ) {
+                        itemsIndexed(devices) { index, device ->
+                            val rowInteraction = remember { MutableInteractionSource() }
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .applePressable(
+                                            pressedScale = 0.98f,
+                                            interactionSource = rowInteraction,
+                                        )
+                                        .clickable(
+                                            interactionSource = rowInteraction,
+                                            indication = null,
+                                            onClick = {
+                                                haptics.segmentTick()
+                                                if (device.isConnected) {
+                                                    showPlayerDialog = true
+                                                } else {
+                                                    castManager.connectToDevice(device.id)
+                                                }
+                                            },
+                                        )
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (device.isConnected) {
+                                            Icons.Default.CastConnected
+                                        } else {
+                                            Icons.Default.Cast
+                                        },
+                                        contentDescription = null,
+                                        tint = if (device.isConnected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
                                     )
-                                } else {
-                                    MaterialTheme.typography.bodyLarge
-                                },
-                            )
+                                    Text(
+                                        text = device.name,
+                                        style = AppleTypography.subheadline.copy(
+                                            fontWeight = if (device.isConnected) {
+                                                FontWeight.SemiBold
+                                            } else {
+                                                FontWeight.Normal
+                                            },
+                                        ),
+                                        color = if (device.isConnected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (device.isConnected) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                                if (index < devices.lastIndex) {
+                                    AppleInsetDivider(startIndent = 48.dp)
+                                }
+                            }
                         }
                     }
                 }
+            }
 
-                if (castState == CastManager.CastState.CONNECTED) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            if (castState == CastManager.CastState.CONNECTED) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            showQualityDialog = true
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .applePressable(0.96f),
+                        contentPadding = PaddingValues(vertical = 10.dp),
                     ) {
-                        FilledTonalButton(
-                            onClick = { showQualityDialog = true },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 8.dp),
-                        ) {
-                            Text(stringResource(TLMR.strings.title_cast_quality))
-                        }
-                        FilledTonalButton(
-                            onClick = { showPlayerDialog = true },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(vertical = 8.dp),
-                        ) {
-                            Text(stringResource(TLMR.strings.cast_media_info))
-                        }
+                        Text(stringResource(TLMR.strings.title_cast_quality))
                     }
                     FilledTonalButton(
-                        onClick = { castManager.loadRemoteMedia() },
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(vertical = 8.dp),
+                        onClick = {
+                            haptics.lightImpact()
+                            showPlayerDialog = true
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .applePressable(0.96f),
+                        contentPadding = PaddingValues(vertical = 10.dp),
                     ) {
-                        Text(stringResource(TLMR.strings.cast_send_again))
+                        Text(stringResource(TLMR.strings.cast_media_info))
                     }
+                }
+                ApplePillButton(
+                    onClick = { castManager.loadRemoteMedia() },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 10.dp),
+                ) {
+                    Text(stringResource(TLMR.strings.cast_send_again))
+                }
 
-                    val queueItems by castManager.queueItems.collectAsState()
-                    if (queueItems.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(TLMR.strings.queue),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        LazyColumn(
-                            modifier = Modifier.height(120.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            items(queueItems) { item ->
-                                QueueItemRow(item = item, castManager = castManager)
-                            }
+                val queueItems by castManager.queueItems.collectAsState()
+                if (queueItems.isNotEmpty()) {
+                    Text(
+                        text = stringResource(TLMR.strings.queue),
+                        style = AppleTypography.headline,
+                    )
+                    LazyColumn(
+                        modifier = Modifier.height(120.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        items(queueItems) { item ->
+                            QueueItemRow(item = item, castManager = castManager)
                         }
                     }
                 }
@@ -208,30 +262,39 @@ fun CastSheet(
 private fun DirectDiscoveryStatus(castManager: CastManager, hasDevices: Boolean) {
     val isScanning by castManager.isScanning.collectAsState()
     var showIpDialog by remember { mutableStateOf(false) }
+    val haptics = currentAppleHaptics()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         when {
             isScanning -> {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                AppleActivitySpinner(modifier = Modifier.size(16.dp))
                 Text(
                     text = stringResource(TLMR.strings.cast_searching_devices),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppleTypography.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
             }
 
             !hasDevices -> Text(
                 text = stringResource(TLMR.strings.cast_no_devices_found),
-                style = MaterialTheme.typography.bodySmall,
+                style = AppleTypography.footnote,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
 
             else -> Spacer(modifier = Modifier.weight(1f))
         }
-        TextButton(onClick = { showIpDialog = true }) {
+        TextButton(
+            onClick = {
+                haptics.lightImpact()
+                showIpDialog = true
+            },
+            modifier = Modifier.applePressable(0.95f),
+        ) {
             Text(stringResource(TLMR.strings.cast_add_device_by_ip))
         }
     }
@@ -246,39 +309,40 @@ private fun AddCastDeviceDialog(castManager: CastManager, onDismiss: () -> Unit)
     val context = LocalContext.current
     var host by remember { mutableStateOf("") }
     var checking by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(TLMR.strings.cast_add_device_by_ip)) },
-        text = {
-            OutlinedTextField(
-                value = host,
-                onValueChange = { host = it.trim() },
-                singleLine = true,
-                placeholder = { Text(stringResource(TLMR.strings.cast_device_ip_hint)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = host.isNotBlank() && !checking,
-                onClick = {
-                    checking = true
-                    scope.launch {
-                        val found = castManager.addDeviceByIp(host)
-                        checking = false
-                        if (found) {
-                            onDismiss()
-                        } else {
-                            context.toast(context.stringResource(TLMR.strings.cast_device_not_found, host))
-                        }
+    val haptics = currentAppleHaptics()
+    PlayerDialog(
+        title = stringResource(TLMR.strings.cast_add_device_by_ip),
+        modifier = Modifier
+            .fillMaxWidth(0.85f)
+            .padding(16.dp),
+        onConfirmRequest = if (host.isNotBlank() && !checking) {
+            {
+                checking = true
+                scope.launch {
+                    val found = castManager.addDeviceByIp(host)
+                    checking = false
+                    if (found) {
+                        haptics.confirm()
+                        onDismiss()
+                    } else {
+                        haptics.reject()
+                        context.toast(context.stringResource(TLMR.strings.cast_device_not_found, host))
                     }
-                },
-            ) {
-                Text(stringResource(MR.strings.action_ok))
+                }
             }
+        } else {
+            null
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(MR.strings.action_cancel)) }
-        },
-    )
+        onDismissRequest = onDismiss,
+    ) {
+        OutlinedTextField(
+            value = host,
+            onValueChange = { host = it.trim() },
+            singleLine = true,
+            shape = AppleShapes.Medium,
+            placeholder = { Text(stringResource(TLMR.strings.cast_device_ip_hint)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }

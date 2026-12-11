@@ -1,10 +1,13 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import mihon.presentation.core.util.isTabletUi
+import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
 
 /**
@@ -18,6 +21,7 @@ fun AdaptiveSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     enableImplicitDismiss: Boolean = true,
+    dimBackground: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val isTabletUi = isTabletUi()
@@ -30,9 +34,12 @@ fun AdaptiveSheet(
             modifier = modifier,
             isTabletUi = isTabletUi,
             enableImplicitDismiss = enableImplicitDismiss,
+            dimBackground = dimBackground,
             onDismissRequest = onDismissRequest,
         ) {
-            content()
+            CompositionLocalProvider(LocalTextStyle provides AppleTypography.body) {
+                content()
+            }
         }
     }
 }

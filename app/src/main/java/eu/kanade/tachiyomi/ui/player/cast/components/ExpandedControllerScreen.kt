@@ -3,7 +3,9 @@ package eu.kanade.tachiyomi.ui.player.cast.components
 import android.annotation.SuppressLint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
@@ -37,7 +38,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -63,6 +64,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +92,17 @@ import kotlinx.coroutines.isActive
 import logcat.LogPriority
 import logcat.logcat
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleGlassTier
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleGlass
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.i18n.stringResource
 import java.util.concurrent.TimeUnit
 
@@ -172,325 +188,389 @@ fun ExpandedControllerScreen(
         }
     }
 
+    val appleColors = LocalAppleColors.current
+    val accessibility = LocalAppleAccessibility.current
+    val haptics = currentAppleHaptics()
+    val ambientAlpha = if (accessibility.reduceTransparency) 0.08f else 0.22f
+
     // UI
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            TopAppBar(
-                navigationIcon = navigationIcon,
-                title = {
-                    Column(
-                        modifier = Modifier.padding(start = 8.dp),
-                    ) {
-                        Text(
-                            text = mediaStatus?.mediaInfo?.metadata?.getString(MediaMetadata.KEY_TITLE)
-                                ?: title,
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = mediaStatus?.mediaInfo?.metadata?.getString(MediaMetadata.KEY_SUBTITLE)
-                                ?: subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { showSubtitleSettings = true },
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = stringResource(TLMR.strings.cast_subtitle_settings),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    IconButton(
-                        onClick = { showDisconnectDialog = true },
-                        modifier = Modifier.animateContentSize(),
-                    ) {
-                        val isConnected = castContext.sessionManager.currentCastSession?.isConnected == true
-                        Icon(
-                            imageVector = if (isConnected) {
-                                Icons.Default.CastConnected
-                            } else {
-                                Icons.Default.Cast
-                            },
-                            contentDescription = "Cast",
-                            tint = MaterialTheme.colorScheme.onSurface.copy(
-                                alpha = if (isConnected) 1f else 0.7f,
-                            ),
-                            modifier = Modifier
-                                .graphicsLayer {
-                                    scaleX = if (isConnected) 1.1f else 1f
-                                    scaleY = if (isConnected) 1.1f else 1f
-                                }
-                                .animateContentSize(),
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(8.dp),
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            appleColors.ambientHeroGlow.copy(alpha = ambientAlpha),
+                            MaterialTheme.colorScheme.background,
+                            MaterialTheme.colorScheme.background,
                         ),
-                ) {
-                    AsyncImage(
-                        model = thumbnail,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(8.dp),
-                    )
-                }
+                    ),
+                ),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                TopAppBar(
+                    navigationIcon = navigationIcon,
+                    title = {
+                        Column(
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) {
+                            Text(
+                                text = mediaStatus?.mediaInfo?.metadata?.getString(MediaMetadata.KEY_TITLE)
+                                    ?: title,
+                                style = AppleTypography.title2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = mediaStatus?.mediaInfo?.metadata?.getString(MediaMetadata.KEY_SUBTITLE)
+                                    ?: subtitle,
+                                style = AppleTypography.subheadline,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                showSubtitleSettings = true
+                            },
+                            modifier = Modifier.applePressable(0.88f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = stringResource(TLMR.strings.cast_subtitle_settings),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                showDisconnectDialog = true
+                            },
+                            modifier = Modifier
+                                .applePressable(0.88f)
+                                .animateContentSize(),
+                        ) {
+                            val isConnected = castContext.sessionManager.currentCastSession?.isConnected == true
+                            Icon(
+                                imageVector = if (isConnected) {
+                                    Icons.Default.CastConnected
+                                } else {
+                                    Icons.Default.Cast
+                                },
+                                contentDescription = "Cast",
+                                tint = if (isConnected) {
+                                    appleColors.accent
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                },
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        scaleX = if (isConnected) 1.1f else 1f
+                                        scaleY = if (isConnected) 1.1f else 1f
+                                    }
+                                    .animateContentSize(),
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    ),
+                )
 
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .shadow(elevation = 16.dp, shape = AppleShapes.Large, clip = false)
+                            .clip(AppleShapes.Large)
+                            .background(
+                                color = appleColors.secondaryGroupedBackground,
+                                shape = AppleShapes.Large,
+                            )
+                            .border(
+                                width = 0.5.dp,
+                                color = appleColors.separator,
+                                shape = AppleShapes.Large,
+                            ),
+                    ) {
+                        AsyncImage(
+                            model = thumbnail,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = formatDuration(dragPosition?.toLong() ?: currentPosition),
+                                    style = AppleTypography.caption1.tabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = formatDuration(duration),
+                                    style = AppleTypography.caption1.tabular(),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(36.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Slider(
+                                    value = (dragPosition ?: currentPosition.toFloat()).coerceIn(
+                                        0f,
+                                        duration.toFloat(),
+                                    ),
+                                    onValueChange = { dragPosition = it },
+                                    onValueChangeFinished = {
+                                        dragPosition?.let { position ->
+                                            haptics.lightImpact()
+                                            client?.seek(
+                                                MediaSeekOptions.Builder().setPosition(position.toLong()).build(),
+                                            )
+                                            currentPosition = position.toLong()
+                                        }
+                                        dragPosition = null
+                                    },
+                                    valueRange = 0f..duration.toFloat().coerceAtLeast(1f),
+                                    enabled = duration > 0,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = MaterialTheme.colorScheme.primary,
+                                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
+                                    ),
+                                )
+                            }
+                        }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 2.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                text = formatDuration(dragPosition?.toLong() ?: currentPosition),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            Text(
-                                text = formatDuration(duration),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    client?.let { remoteClient ->
+                                        val queue = remoteClient.mediaQueue
+                                        val currentItemId = remoteClient.currentItem?.itemId ?: return@let
+                                        val currentIndex = (0 until queue.itemCount).find {
+                                            queue.getItemAtIndex(it)?.itemId == currentItemId
+                                        } ?: return@let
+
+                                        if (currentIndex > 0) {
+                                            remoteClient.queueJumpToItem(
+                                                queue.getItemAtIndex(currentIndex - 1)?.itemId ?: return@let,
+                                                null,
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipPrevious,
+                                    contentDescription = stringResource(TLMR.strings.cast_previous_video),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    client?.seek(
+                                        MediaSeekOptions.Builder()
+                                            .setPosition(currentPosition - 30000)
+                                            .build(),
+                                    )
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Replay30,
+                                    contentDescription = stringResource(TLMR.strings.cast_rewind_30s),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    if (isPlaying) client?.pause() else client?.play()
+                                },
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                ),
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .applePressable(0.88f),
+                            ) {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = if (isPlaying) {
+                                        stringResource(TLMR.strings.cast_pause)
+                                    } else {
+                                        stringResource(TLMR.strings.cast_play)
+                                    },
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(34.dp),
+                                )
+                            }
+
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    client?.seek(
+                                        MediaSeekOptions.Builder()
+                                            .setPosition(currentPosition + 30000)
+                                            .build(),
+                                    )
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Forward30,
+                                    contentDescription = stringResource(TLMR.strings.cast_forward_30s),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    client?.let { remoteClient ->
+                                        val queue = remoteClient.mediaQueue
+                                        val currentItemId = remoteClient.currentItem?.itemId ?: return@let
+                                        val currentIndex = (0 until queue.itemCount).find {
+                                            queue.getItemAtIndex(it)?.itemId == currentItemId
+                                        } ?: return@let
+
+                                        if (currentIndex < queue.itemCount - 1) {
+                                            remoteClient.queueJumpToItem(
+                                                queue.getItemAtIndex(currentIndex + 1)?.itemId ?: return@let,
+                                                null,
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.applePressable(0.88f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.SkipNext,
+                                    contentDescription = stringResource(TLMR.strings.cast_next_video),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
                         }
 
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(36.dp),
-                            contentAlignment = Alignment.Center,
+                                .padding(top = 4.dp, bottom = 16.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Slider(
-                                value = (dragPosition ?: currentPosition.toFloat()).coerceIn(0f, duration.toFloat()),
-                                onValueChange = { dragPosition = it },
-                                onValueChangeFinished = {
-                                    dragPosition?.let { position ->
-                                        client?.seek(MediaSeekOptions.Builder().setPosition(position.toLong()).build())
-                                        currentPosition = position.toLong()
-                                    }
-                                    dragPosition = null
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    showSpeedDialog = true
                                 },
-                                valueRange = 0f..duration.toFloat().coerceAtLeast(1f),
-                                enabled = duration > 0,
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = SliderDefaults.colors(
-                                    thumbColor = MaterialTheme.colorScheme.primary,
-                                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                                    inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
+                                modifier = Modifier.applePressable(0.90f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
                                 ),
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FilledIconButton(
-                            onClick = {
-                                client?.let { remoteClient ->
-                                    val queue = remoteClient.mediaQueue
-                                    val currentItemId = remoteClient.currentItem?.itemId ?: return@let
-                                    val currentIndex = (0 until queue.itemCount).find {
-                                        queue.getItemAtIndex(it)?.itemId == currentItemId
-                                    } ?: return@let
-
-                                    if (currentIndex > 0) {
-                                        remoteClient.queueJumpToItem(
-                                            queue.getItemAtIndex(currentIndex - 1)?.itemId ?: return@let,
-                                            null,
-                                        )
-                                    }
-                                }
-                            },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SkipPrevious,
-                                contentDescription = stringResource(TLMR.strings.cast_previous_video),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        FilledIconButton(
-                            onClick = {
-                                client?.seek(
-                                    MediaSeekOptions.Builder()
-                                        .setPosition(currentPosition - 30000)
-                                        .build(),
+                            ) {
+                                Text(
+                                    text = "${currentSpeed}x",
+                                    style = AppleTypography.caption1.tabular().copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
-                            },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Replay30,
-                                contentDescription = stringResource(TLMR.strings.cast_rewind_30s),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                            }
 
-                        FilledIconButton(
-                            onClick = { if (isPlaying) client?.pause() else client?.play() },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                            ),
-                            modifier = Modifier.size(56.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) {
-                                    stringResource(TLMR.strings.cast_pause)
-                                } else {
-                                    stringResource(TLMR.strings.cast_play)
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    showTracksDialog = true
                                 },
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(32.dp),
-                            )
-                        }
-
-                        FilledIconButton(
-                            onClick = {
-                                client?.seek(
-                                    MediaSeekOptions.Builder()
-                                        .setPosition(currentPosition + 30000)
-                                        .build(),
+                                modifier = Modifier.applePressable(0.90f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Subtitles,
+                                    contentDescription = stringResource(TLMR.strings.cast_tracks),
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                 )
-                            },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Forward30,
-                                contentDescription = stringResource(TLMR.strings.cast_forward_30s),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                            }
+
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    showQueueDialog = true
+                                },
+                                modifier = Modifier.applePressable(0.90f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                    contentDescription = stringResource(TLMR.strings.queue),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+
+                            VolumeControl(castContext = castContext)
                         }
-
-                        FilledIconButton(
-                            onClick = {
-                                client?.let { remoteClient ->
-                                    val queue = remoteClient.mediaQueue
-                                    val currentItemId = remoteClient.currentItem?.itemId ?: return@let
-                                    val currentIndex = (0 until queue.itemCount).find {
-                                        queue.getItemAtIndex(it)?.itemId == currentItemId
-                                    } ?: return@let
-
-                                    if (currentIndex < queue.itemCount - 1) {
-                                        remoteClient.queueJumpToItem(
-                                            queue.getItemAtIndex(currentIndex + 1)?.itemId ?: return@let,
-                                            null,
-                                        )
-                                    }
-                                }
-                            },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SkipNext,
-                                contentDescription = stringResource(TLMR.strings.cast_next_video),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FilledIconButton(
-                            onClick = { showSpeedDialog = true },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        ) {
-                            Text(
-                                text = "${currentSpeed}x",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        FilledIconButton(
-                            onClick = { showTracksDialog = true },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Subtitles,
-                                contentDescription = stringResource(TLMR.strings.cast_tracks),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        FilledIconButton(
-                            onClick = { showQueueDialog = true },
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                                contentDescription = stringResource(TLMR.strings.queue),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-
-                        VolumeControl(castContext = castContext)
                     }
                 }
             }
@@ -498,26 +578,35 @@ fun ExpandedControllerScreen(
     }
 
     if (showDisconnectDialog) {
-        AlertDialog(
-            onDismissRequest = { showDisconnectDialog = false },
-            title = { Text(stringResource(TLMR.strings.cast_end_session)) },
-            text = { Text(stringResource(TLMR.strings.cast_end_session_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        castContext.sessionManager.endCurrentSession(true)
-                        showDisconnectDialog = false
-                    },
-                ) {
-                    Text(stringResource(TLMR.strings.cast_end_session_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDisconnectDialog = false }) {
-                    Text(stringResource(TLMR.strings.cast_end_session_cancel))
-                }
-            },
-        )
+        BasicAlertDialog(onDismissRequest = { showDisconnectDialog = false }) {
+            AlertDialogContent(
+                title = { Text(stringResource(TLMR.strings.cast_end_session)) },
+                text = { Text(stringResource(TLMR.strings.cast_end_session_message)) },
+                buttons = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                showDisconnectDialog = false
+                            },
+                            modifier = Modifier.applePressable(0.95f),
+                        ) {
+                            Text(stringResource(TLMR.strings.cast_end_session_cancel))
+                        }
+                        TextButton(
+                            onClick = {
+                                haptics.confirm()
+                                castContext.sessionManager.endCurrentSession(true)
+                                showDisconnectDialog = false
+                            },
+                            modifier = Modifier.applePressable(0.95f),
+                        ) {
+                            Text(stringResource(TLMR.strings.cast_end_session_confirm))
+                        }
+                    }
+                },
+            )
+        }
     }
 
     if (showTracksDialog) {
@@ -540,45 +629,85 @@ fun ExpandedControllerScreen(
     }
 
     if (showSpeedDialog) {
-        AlertDialog(
-            onDismissRequest = { showSpeedDialog = false },
-            title = { Text(stringResource(TLMR.strings.playback_speed)) },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    currentSpeed = speed
-                                    client?.setPlaybackRate(speed.toDouble())
-                                    showSpeedDialog = false
+        val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+        BasicAlertDialog(onDismissRequest = { showSpeedDialog = false }) {
+            AlertDialogContent(
+                title = { Text(stringResource(TLMR.strings.playback_speed)) },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        speeds.forEachIndexed { idx, speed ->
+                            val rowInteraction = remember { MutableInteractionSource() }
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .applePressable(
+                                            pressedScale = 0.98f,
+                                            interactionSource = rowInteraction,
+                                        )
+                                        .clickable(
+                                            interactionSource = rowInteraction,
+                                            indication = null,
+                                            onClick = {
+                                                haptics.segmentTick()
+                                                currentSpeed = speed
+                                                client?.setPlaybackRate(speed.toDouble())
+                                                showSpeedDialog = false
+                                            },
+                                        )
+                                        .padding(vertical = 12.dp, horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "${speed}x",
+                                        style = AppleTypography.subheadline.tabular().copy(
+                                            fontWeight = if (speed ==
+                                                currentSpeed
+                                            ) {
+                                                FontWeight.SemiBold
+                                            } else {
+                                                FontWeight.Normal
+                                            },
+                                        ),
+                                        color = if (speed ==
+                                            currentSpeed
+                                        ) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        },
+                                    )
+                                    if (speed == currentSpeed) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
                                 }
-                                .padding(vertical = 12.dp, horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("${speed}x")
-                            if (speed == currentSpeed) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
+                                if (idx < speeds.lastIndex) {
+                                    AppleInsetDivider(startIndent = 16.dp)
+                                }
                             }
                         }
                     }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showSpeedDialog = false }) {
-                    Text(stringResource(TLMR.strings.cast_close))
-                }
-            },
-        )
+                },
+                buttons = {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            showSpeedDialog = false
+                        },
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
+                        Text(stringResource(TLMR.strings.cast_close))
+                    }
+                },
+            )
+        }
     }
 
     if (showQueueDialog) {
@@ -595,6 +724,8 @@ private fun VolumeControl(
     castContext: CastContext,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val appleColors = LocalAppleColors.current
     var showVolumeSlider by remember { mutableStateOf(false) }
     var volume by remember {
         mutableFloatStateOf(
@@ -607,9 +738,13 @@ private fun VolumeControl(
             modifier = Modifier.align(Alignment.Center),
         ) {
             FilledTonalIconButton(
-                onClick = { showVolumeSlider = !showVolumeSlider },
+                onClick = {
+                    haptics.lightImpact()
+                    showVolumeSlider = !showVolumeSlider
+                },
+                modifier = Modifier.applePressable(0.90f),
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    containerColor = appleColors.tertiaryGroupedBackground,
                 ),
             ) {
                 Icon(
@@ -619,7 +754,7 @@ private fun VolumeControl(
                         else -> Icons.AutoMirrored.Filled.VolumeUp
                     },
                     contentDescription = stringResource(TLMR.strings.cast_volume),
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
 
@@ -628,13 +763,14 @@ private fun VolumeControl(
                     onDismissRequest = { showVolumeSlider = false },
                     offset = IntOffset(0, -100),
                 ) {
-                    Surface(
+                    Box(
                         modifier = Modifier
                             .width(280.dp)
-                            .height(64.dp),
-                        shape = MaterialTheme.shapes.medium,
-                        tonalElevation = 3.dp,
-                        shadowElevation = 6.dp,
+                            .height(64.dp)
+                            .appleGlass(
+                                tier = AppleGlassTier.Bar,
+                                shape = AppleShapes.Large,
+                            ),
                     ) {
                         Row(
                             modifier = Modifier
@@ -645,11 +781,12 @@ private fun VolumeControl(
                         ) {
                             IconButton(
                                 onClick = {
+                                    haptics.segmentTick()
                                     val newVolume = (volume - 0.1f).coerceIn(0f, 1f)
                                     volume = newVolume
                                     castContext.sessionManager.currentCastSession?.volume = newVolume.toDouble()
                                 },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(32.dp).applePressable(0.88f),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.VolumeDown,
@@ -673,18 +810,19 @@ private fun VolumeControl(
                                     colors = SliderDefaults.colors(
                                         thumbColor = MaterialTheme.colorScheme.primary,
                                         activeTrackColor = MaterialTheme.colorScheme.primary,
-                                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
+                                        inactiveTrackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
                                     ),
                                 )
                             }
 
                             IconButton(
                                 onClick = {
+                                    haptics.segmentTick()
                                     val newVolume = (volume + 0.1f).coerceIn(0f, 1f)
                                     volume = newVolume
                                     castContext.sessionManager.currentCastSession?.volume = newVolume.toDouble()
                                 },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(32.dp).applePressable(0.88f),
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
@@ -695,8 +833,8 @@ private fun VolumeControl(
 
                             Text(
                                 text = "${(volume * 100).toInt()}%",
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.width(48.dp),
+                                style = AppleTypography.caption1.tabular(),
+                                modifier = Modifier.width(44.dp),
                             )
                         }
                     }
@@ -741,55 +879,63 @@ private fun QueueDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(TLMR.strings.queue)) },
-        text = {
-            if (queueItems.isEmpty() && client?.hasMediaSession() != true) {
-                Text(
-                    text = stringResource(TLMR.strings.empty_queue),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.height(200.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    client?.mediaInfo?.let { currentMediaInfo ->
-                        item {
+    val haptics = currentAppleHaptics()
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        AlertDialogContent(
+            title = { Text(stringResource(TLMR.strings.queue)) },
+            text = {
+                if (queueItems.isEmpty() && client?.hasMediaSession() != true) {
+                    Text(
+                        text = stringResource(TLMR.strings.empty_queue),
+                        style = AppleTypography.subheadline,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.height(220.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        client?.mediaInfo?.let { currentMediaInfo ->
+                            item {
+                                ExpandedControllerQueueItem(
+                                    item = MediaQueueItem.Builder(currentMediaInfo).build(),
+                                    castManager = castManager,
+                                    currentIndex = -1,
+                                    totalItems = queueItems.size,
+                                    isCurrentItem = true,
+                                    onMoveUp = { },
+                                    onMoveDown = { },
+                                )
+                            }
+                        }
+
+                        itemsIndexed(queueItems.filter { it.itemId != client?.currentItem?.itemId }) { index, item ->
                             ExpandedControllerQueueItem(
-                                item = MediaQueueItem.Builder(currentMediaInfo).build(),
+                                item = item,
                                 castManager = castManager,
-                                currentIndex = -1,
-                                totalItems = queueItems.size,
-                                isCurrentItem = true,
-                                onMoveUp = { },
-                                onMoveDown = { },
+                                currentIndex = index,
+                                totalItems = queueItems.size - 1,
+                                isCurrentItem = false,
+                                onMoveUp = { castManager.moveQueueItem(item.itemId, index - 1) },
+                                onMoveDown = { castManager.moveQueueItem(item.itemId, index + 1) },
                             )
                         }
                     }
-
-                    itemsIndexed(queueItems.filter { it.itemId != client?.currentItem?.itemId }) { index, item ->
-                        ExpandedControllerQueueItem(
-                            item = item,
-                            castManager = castManager,
-                            currentIndex = index,
-                            totalItems = queueItems.size - 1,
-                            isCurrentItem = false,
-                            onMoveUp = { castManager.moveQueueItem(item.itemId, index - 1) },
-                            onMoveDown = { castManager.moveQueueItem(item.itemId, index + 1) },
-                        )
-                    }
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(TLMR.strings.cast_close))
-            }
-        },
-    )
+            },
+            buttons = {
+                TextButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        onDismiss()
+                    },
+                    modifier = Modifier.applePressable(0.95f),
+                ) {
+                    Text(stringResource(TLMR.strings.cast_close))
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -934,96 +1080,104 @@ private fun TracksSelectionDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(TLMR.strings.cast_tracks)) },
-        text = {
-            LazyColumn {
-                val subtitleTracks = tracks.filter { it.type == MediaTrack.TYPE_TEXT }
-                val audioTracks = tracks.filter { it.type == MediaTrack.TYPE_AUDIO }
+    val haptics = currentAppleHaptics()
+    BasicAlertDialog(onDismissRequest = onDismiss) {
+        AlertDialogContent(
+            title = { Text(stringResource(TLMR.strings.cast_tracks)) },
+            text = {
+                LazyColumn {
+                    val subtitleTracks = tracks.filter { it.type == MediaTrack.TYPE_TEXT }
+                    val audioTracks = tracks.filter { it.type == MediaTrack.TYPE_AUDIO }
 
-                if (subtitleTracks.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(TLMR.strings.cast_subtitles),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
+                    if (subtitleTracks.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(TLMR.strings.cast_subtitles),
+                                style = AppleTypography.headline,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
 
-                        TrackItem(
-                            track = null,
-                            name = stringResource(TLMR.strings.cast_no_subtitles),
-                            isSelected = !activeTrackIds.any { id ->
-                                tracks.find { it.id == id }?.type == MediaTrack.TYPE_TEXT
-                            },
-                            onSelected = { selected ->
-                                if (selected) {
-                                    val newTrackIds = activeTrackIds.filter { id ->
-                                        tracks.find { it.id == id }?.type != MediaTrack.TYPE_TEXT
-                                    }.toSet()
+                            TrackItem(
+                                track = null,
+                                name = stringResource(TLMR.strings.cast_no_subtitles),
+                                isSelected = !activeTrackIds.any { id ->
+                                    tracks.find { it.id == id }?.type == MediaTrack.TYPE_TEXT
+                                },
+                                onSelected = { selected ->
+                                    if (selected) {
+                                        val newTrackIds = activeTrackIds.filter { id ->
+                                            tracks.find { it.id == id }?.type != MediaTrack.TYPE_TEXT
+                                        }.toSet()
+                                        activeTrackIds = newTrackIds
+                                        client?.setActiveMediaTracks(newTrackIds.toLongArray())
+                                    }
+                                },
+                            )
+                        }
+
+                        items(subtitleTracks) { track ->
+                            TrackItem(
+                                track = track,
+                                name = track.name ?: "Unknown",
+                                isSelected = track.id in activeTrackIds,
+                                onSelected = { selected ->
+                                    val newTrackIds = if (selected) {
+                                        activeTrackIds.plus(track.id)
+                                    } else {
+                                        activeTrackIds.minus(track.id)
+                                    }
                                     activeTrackIds = newTrackIds
                                     client?.setActiveMediaTracks(newTrackIds.toLongArray())
-                                }
-                            },
-                        )
+                                    if (selected) {
+                                        castManager.applySubtitleSettings(castManager.getDefaultSubtitleSettings())
+                                    }
+                                },
+                            )
+                        }
                     }
 
-                    items(subtitleTracks) { track ->
-                        TrackItem(
-                            track = track,
-                            name = track.name ?: "Unknown",
-                            isSelected = track.id in activeTrackIds,
-                            onSelected = { selected ->
-                                val newTrackIds = if (selected) {
-                                    activeTrackIds.plus(track.id)
-                                } else {
-                                    activeTrackIds.minus(track.id)
-                                }
-                                activeTrackIds = newTrackIds
-                                client?.setActiveMediaTracks(newTrackIds.toLongArray())
-                                if (selected) {
-                                    castManager.applySubtitleSettings(castManager.getDefaultSubtitleSettings())
-                                }
-                            },
-                        )
+                    if (audioTracks.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(TLMR.strings.cast_audio_tracks),
+                                style = AppleTypography.headline,
+                                modifier = Modifier.padding(vertical = 8.dp),
+                            )
+                        }
+
+                        items(audioTracks) { track ->
+                            TrackItem(
+                                track = track,
+                                name = track.name ?: "Unknown",
+                                isSelected = track.id in activeTrackIds,
+                                onSelected = { selected ->
+                                    if (selected) {
+                                        val otherAudioTracks = audioTracks.filter { it.id != track.id }
+                                        val newTrackIds = activeTrackIds
+                                            .minus(otherAudioTracks.map { it.id }.toSet())
+                                            .plus(track.id)
+                                        activeTrackIds = newTrackIds
+                                        client?.setActiveMediaTracks(newTrackIds.toLongArray())
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
-
-                if (audioTracks.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(TLMR.strings.cast_audio_tracks),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
-                    }
-
-                    items(audioTracks) { track ->
-                        TrackItem(
-                            track = track,
-                            name = track.name ?: "Unknown",
-                            isSelected = track.id in activeTrackIds,
-                            onSelected = { selected ->
-                                if (selected) {
-                                    val otherAudioTracks = audioTracks.filter { it.id != track.id }
-                                    val newTrackIds = activeTrackIds
-                                        .minus(otherAudioTracks.map { it.id }.toSet())
-                                        .plus(track.id)
-                                    activeTrackIds = newTrackIds
-                                    client?.setActiveMediaTracks(newTrackIds.toLongArray())
-                                }
-                            },
-                        )
-                    }
+            },
+            buttons = {
+                TextButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        onDismiss()
+                    },
+                    modifier = Modifier.applePressable(0.95f),
+                ) {
+                    Text(stringResource(TLMR.strings.cast_close))
                 }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(TLMR.strings.cast_close))
-            }
-        },
-    )
+            },
+        )
+    }
 }
 
 @Composable
@@ -1033,17 +1187,32 @@ private fun TrackItem(
     isSelected: Boolean,
     onSelected: (Boolean) -> Unit,
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onSelected(!isSelected) }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.segmentTick()
+                    onSelected(!isSelected)
+                },
+            )
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = name,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppleTypography.subheadline.copy(
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
             color = if (isSelected) {
                 MaterialTheme.colorScheme.primary
             } else {

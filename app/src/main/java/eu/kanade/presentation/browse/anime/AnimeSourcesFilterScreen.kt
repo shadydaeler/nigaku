@@ -1,12 +1,16 @@
 package eu.kanade.presentation.browse.anime
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.browse.BrowseGroupedRowContainer
 import eu.kanade.presentation.browse.anime.components.BaseAnimeSourceItem
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
@@ -14,10 +18,13 @@ import eu.kanade.tachiyomi.ui.browse.anime.source.AnimeSourcesFilterViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import tachiyomi.domain.source.anime.model.AnimeSource
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun AnimeSourcesFilterScreen(
@@ -27,6 +34,7 @@ fun AnimeSourcesFilterScreen(
     onClickSource: (AnimeSource) -> Unit,
 ) {
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             AppBar(
                 title = stringResource(MR.strings.label_sources),
@@ -59,7 +67,7 @@ private fun AnimeSourcesFilterContent(
     onClickSource: (AnimeSource) -> Unit,
 ) {
     FastScrollLazyColumn(
-        contentPadding = contentPadding,
+        contentPadding = contentPadding + topSmallPaddingValues + PaddingValues(bottom = 24.dp),
     ) {
         state.items.forEach { (language, sources) ->
             val enabled = language in state.enabledLanguages
@@ -67,26 +75,41 @@ private fun AnimeSourcesFilterContent(
                 key = language,
                 contentType = "source-filter-header",
             ) {
-                AnimeSourcesFilterHeader(
+                BrowseGroupedRowContainer(
+                    isFirst = true,
+                    isLast = !enabled || sources.isEmpty(),
+                    dividerStartIndent = 16.dp,
                     modifier = Modifier.animateItem(),
-                    language = language,
-                    enabled = enabled,
-                    onClickItem = onClickLanguage,
-                )
-            }
-            if (enabled) {
-                items(
-                    items = sources,
-                    key = { "source-filter-${it.key()}" },
-                    contentType = { "source-filter-item" },
-                ) { source ->
-                    AnimeSourcesFilterItem(
-                        modifier = Modifier.animateItem(),
-                        source = source,
-                        isEnabled = "${source.id}" !in state.disabledSources,
-                        onClickItem = onClickSource,
+                ) {
+                    AnimeSourcesFilterHeader(
+                        language = language,
+                        enabled = enabled,
+                        onClickItem = onClickLanguage,
                     )
                 }
+            }
+            if (enabled) {
+                itemsIndexed(
+                    items = sources,
+                    key = { _, it -> "source-filter-${it.key()}" },
+                    contentType = { _, _ -> "source-filter-item" },
+                ) { index, source ->
+                    BrowseGroupedRowContainer(
+                        isFirst = false,
+                        isLast = index == sources.lastIndex,
+                        dividerStartIndent = 64.dp,
+                        modifier = Modifier.animateItem(),
+                    ) {
+                        AnimeSourcesFilterItem(
+                            source = source,
+                            isEnabled = "${source.id}" !in state.disabledSources,
+                            onClickItem = onClickSource,
+                        )
+                    }
+                }
+            }
+            item(key = "spacer-$language", contentType = "spacer") {
+                Spacer(modifier = Modifier.height(10.dp))
             }
         }
     }

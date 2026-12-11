@@ -45,7 +45,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimeInput
@@ -63,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import eu.kanade.presentation.player.components.PlayerDarkOverlayTheme
 import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.execute
@@ -74,6 +74,12 @@ import mihon.app.di.appGraph
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -95,6 +101,7 @@ fun MoreSheet(
     val advancedPreferences = remember { appGraph.advancedPlayerPreferences }
     val audioPreferences = remember { appGraph.audioPreferences }
     val statisticsPage by advancedPreferences.playerStatisticsPage().collectAsState()
+    val haptics = currentAppleHaptics()
 
     PlayerSheet(
         onDismissRequest = onDismissRequest,
@@ -114,14 +121,20 @@ fun MoreSheet(
             ) {
                 Text(
                     text = stringResource(AYMR.strings.player_sheets_more_title),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = AppleTypography.title3,
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                 ) {
                     var isSleepTimerDialogShown by remember { mutableStateOf(false) }
-                    TextButton(onClick = { isSleepTimerDialogShown = true }) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            isSleepTimerDialogShown = true
+                        },
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -147,7 +160,13 @@ fun MoreSheet(
                             }
                         }
                     }
-                    TextButton(onClick = onEnterFiltersPanel) {
+                    TextButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onEnterFiltersPanel()
+                        },
+                        modifier = Modifier.applePressable(0.95f),
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
@@ -159,20 +178,33 @@ fun MoreSheet(
                 }
             }
 
-            Text(stringResource(AYMR.strings.player_hwdec_mode))
+            AppleInsetDivider(startIndent = 0.dp)
+            Text(
+                text = stringResource(AYMR.strings.player_hwdec_mode),
+                style = AppleTypography.subheadline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
                 items(Decoder.entries.minus(Decoder.Auto)) { decoder ->
                     FilterChip(
                         selected = decoder == selectedDecoder,
-                        onClick = { onSelectDecoder(decoder) },
+                        onClick = {
+                            haptics.segmentTick()
+                            onSelectDecoder(decoder)
+                        },
                         label = { Text(text = decoder.title) },
+                        modifier = Modifier.applePressable(0.94f),
                     )
                 }
             }
 
-            Text(stringResource(AYMR.strings.player_sheets_stats_page_title))
+            Text(
+                text = stringResource(AYMR.strings.player_sheets_stats_page_title),
+                style = AppleTypography.subheadline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
             ) {
@@ -193,6 +225,7 @@ fun MoreSheet(
                             )
                         },
                         onClick = {
+                            haptics.segmentTick()
                             if ((page == 0) xor (statisticsPage == 0)) {
                                 mpv.command("script-binding", "stats/display-stats-toggle")
                             }
@@ -202,12 +235,17 @@ fun MoreSheet(
                             advancedPreferences.playerStatisticsPage().set(page)
                         },
                         selected = statisticsPage == page,
+                        modifier = Modifier.applePressable(0.94f),
                     )
                 }
             }
 
             if (customButtons.isNotEmpty()) {
-                Text(text = stringResource(AYMR.strings.player_sheets_custom_buttons_title))
+                Text(
+                    text = stringResource(AYMR.strings.player_sheets_custom_buttons_title),
+                    style = AppleTypography.subheadline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 FlowRow(
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.mediumSmall),
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
@@ -217,7 +255,12 @@ fun MoreSheet(
 
                         val inputChipInteractionSource = remember { MutableInteractionSource() }
 
-                        Box {
+                        Box(
+                            modifier = Modifier.applePressable(
+                                pressedScale = 0.94f,
+                                interactionSource = inputChipInteractionSource,
+                            ),
+                        ) {
                             FilterChip(
                                 onClick = {},
                                 label = { Text(text = button.name) },
@@ -228,8 +271,14 @@ fun MoreSheet(
                                 modifier = Modifier
                                     .matchParentSize()
                                     .combinedClickable(
-                                        onClick = { button.execute(mpv) },
-                                        onLongClick = { button.executeLongPress(mpv) },
+                                        onClick = {
+                                            haptics.lightImpact()
+                                            button.execute(mpv)
+                                        },
+                                        onLongClick = {
+                                            haptics.contextClick()
+                                            button.executeLongPress(mpv)
+                                        },
                                         interactionSource = inputChipInteractionSource,
                                         indication = null,
                                     ),
@@ -238,7 +287,11 @@ fun MoreSheet(
                     }
                 }
             }
-            Text(text = stringResource(AYMR.strings.pref_audio_channels))
+            Text(
+                text = stringResource(AYMR.strings.pref_audio_channels),
+                style = AppleTypography.subheadline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             val audioChannels by audioPreferences.audioChannels().collectAsState()
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
@@ -247,6 +300,7 @@ fun MoreSheet(
                     FilterChip(
                         selected = audioChannels == it,
                         onClick = {
+                            haptics.segmentTick()
                             audioPreferences.audioChannels().set(it)
                             if (it == AudioChannels.ReverseStereo) {
                                 mpv.setPropertyString(AudioChannels.AutoSafe.property, AudioChannels.AutoSafe.value)
@@ -256,6 +310,7 @@ fun MoreSheet(
                             mpv.setPropertyString(it.property, it.value)
                         },
                         label = { Text(text = stringResource(it.titleRes)) },
+                        modifier = Modifier.applePressable(0.94f),
                     )
                 }
             }
@@ -271,80 +326,89 @@ fun TimePickerDialog(
     modifier: Modifier = Modifier,
     remainingTime: Int = 0,
 ) {
+    val haptics = currentAppleHaptics()
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = MaterialTheme.colorScheme.surface,
-            modifier = modifier.padding(MaterialTheme.padding.medium),
-        ) {
-            Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
-                    .width(IntrinsicSize.Max)
-                    .animateContentSize()
-                    .padding(MaterialTheme.padding.medium),
+        PlayerDarkOverlayTheme {
+            Box(
+                modifier = modifier
+                    .padding(MaterialTheme.padding.medium)
+                    .appleSmokedGlass(shape = AppleShapes.Dialog, alpha = 0.90f),
             ) {
-                var currentLayoutType by rememberSaveable { mutableIntStateOf(0) }
-                Text(
-                    text = stringResource(
-                        if (currentLayoutType == 1) {
-                            AYMR.strings.timer_picker_pick_time
-                        } else {
-                            AYMR.strings.timer_picker_enter_timer
-                        },
-                    ),
-                )
-
-                val state = rememberTimePickerState(
-                    remainingTime / 3600,
-                    (remainingTime % 3600) / 60,
-                    is24Hour = true,
-                )
-                Box(
-                    contentAlignment = Alignment.Center,
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .width(IntrinsicSize.Max)
+                        .animateContentSize()
+                        .padding(MaterialTheme.padding.medium),
                 ) {
-                    if (currentLayoutType == 1) {
-                        TimePicker(state = state)
-                    } else {
-                        TimeInput(state = state)
-                    }
-                }
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    IconButton(onClick = { currentLayoutType = if (currentLayoutType == 0) 1 else 0 }) {
-                        Icon(
-                            imageVector = if (currentLayoutType ==
-                                0
-                            ) {
-                                Icons.Outlined.Schedule
+                    var currentLayoutType by rememberSaveable { mutableIntStateOf(0) }
+                    Text(
+                        text = stringResource(
+                            if (currentLayoutType == 1) {
+                                AYMR.strings.timer_picker_pick_time
                             } else {
-                                Icons.Default.KeyboardAlt
+                                AYMR.strings.timer_picker_enter_timer
                             },
-                            contentDescription = null,
-                        )
-                    }
-                    Row {
-                        if (remainingTime > 0) {
-                            TextButton(onClick = {
-                                onTimeSelect(0)
-                                onDismissRequest()
-                            }) {
-                                Text(stringResource(AYMR.strings.timer_cancel_timer))
-                            }
+                        ),
+                        style = AppleTypography.headline,
+                    )
+
+                    val state = rememberTimePickerState(
+                        remainingTime / 3600,
+                        (remainingTime % 3600) / 60,
+                        is24Hour = true,
+                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (currentLayoutType == 1) {
+                            TimePicker(state = state)
+                        } else {
+                            TimeInput(state = state)
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        TextButton(
-                            onClick = {
-                                onTimeSelect(state.hour * 3600 + state.minute * 60)
-                                onDismissRequest()
-                            },
-                        ) {
-                            Text(stringResource(MR.strings.action_ok))
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        IconButton(onClick = {
+                            haptics.lightImpact()
+                            currentLayoutType = if (currentLayoutType == 0) 1 else 0
+                        }) {
+                            Icon(
+                                imageVector = if (currentLayoutType ==
+                                    0
+                                ) {
+                                    Icons.Outlined.Schedule
+                                } else {
+                                    Icons.Default.KeyboardAlt
+                                },
+                                contentDescription = null,
+                            )
+                        }
+                        Row {
+                            if (remainingTime > 0) {
+                                TextButton(onClick = {
+                                    haptics.lightImpact()
+                                    onTimeSelect(0)
+                                    onDismissRequest()
+                                }) {
+                                    Text(stringResource(AYMR.strings.timer_cancel_timer))
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            TextButton(
+                                onClick = {
+                                    haptics.confirm()
+                                    onTimeSelect(state.hour * 3600 + state.minute * 60)
+                                    onDismissRequest()
+                                },
+                            ) {
+                                Text(stringResource(MR.strings.action_ok))
+                            }
                         }
                     }
                 }

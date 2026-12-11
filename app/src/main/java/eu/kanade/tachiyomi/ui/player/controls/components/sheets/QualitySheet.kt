@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.player.controls.components.sheets
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +48,13 @@ import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -105,6 +115,9 @@ fun QualitySheet(
     dismissSheet: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+
     PlayerSheet(
         onDismissRequest = {
             onDismissRequest()
@@ -118,7 +131,7 @@ fun QualitySheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        top = MaterialTheme.padding.medium,
+                        top = MaterialTheme.padding.small,
                         start = MaterialTheme.padding.medium,
                         end = MaterialTheme.padding.small,
                         bottom = MaterialTheme.padding.extraSmall,
@@ -126,18 +139,32 @@ fun QualitySheet(
             ) {
                 Text(
                     text = stringResource(AYMR.strings.player_sheets_qualities_title),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = AppleTypography.title3,
                     modifier = Modifier.weight(1f),
                 )
                 if (hosterState.priorityNames().isNotEmpty()) {
-                    IconButton(onClick = onEditPriority, enabled = !isLoadingHosters) {
+                    IconButton(
+                        onClick = {
+                            haptics.lightImpact()
+                            onEditPriority()
+                        },
+                        enabled = !isLoadingHosters,
+                        modifier = Modifier.applePressable(0.88f, enabled = !isLoadingHosters),
+                    ) {
                         Icon(
                             imageVector = Icons.Outlined.SwapVert,
                             contentDescription = stringResource(AYMR.strings.pref_hosters_priority),
                         )
                     }
                 }
-                IconButton(onClick = onReload, enabled = !isLoadingHosters) {
+                IconButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        onReload()
+                    },
+                    enabled = !isLoadingHosters,
+                    modifier = Modifier.applePressable(0.88f, enabled = !isLoadingHosters),
+                ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = stringResource(AYMR.strings.player_hoster_reload),
@@ -159,8 +186,16 @@ fun QualitySheet(
 
             AnimatedVisibility(
                 visible = isLoadingHosters,
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 }),
+                enter = if (reduceMotion) {
+                    fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    fadeIn() + slideInVertically(initialOffsetY = { it / 2 })
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    fadeOut() + slideOutVertically(targetOffsetY = { it / 2 })
+                },
             ) {
                 Box(
                     modifier = modifier
@@ -168,7 +203,7 @@ fun QualitySheet(
                         .padding(vertical = MaterialTheme.padding.medium),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    AppleActivitySpinner(modifier = Modifier.size(28.dp))
                 }
             }
 
@@ -180,14 +215,16 @@ fun QualitySheet(
 
             AnimatedVisibility(
                 visible = !isLoadingHosters,
-                enter = fadeIn() +
-                    slideInVertically(
-                        initialOffsetY = { it / 2 },
-                    ),
-                exit = fadeOut() +
-                    slideOutVertically(
-                        targetOffsetY = { it / 2 },
-                    ),
+                enter = if (reduceMotion) {
+                    fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    fadeIn() + slideInVertically(initialOffsetY = { it / 2 })
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    fadeOut() + slideOutVertically(targetOffsetY = { it / 2 })
+                },
             ) {
                 if (hosterState.size == 1 &&
                     hosterState.first().name == Hoster.NO_HOSTER_LIST &&
@@ -232,14 +269,19 @@ fun QualitySheetVideoContent(
 ) {
     LazyColumn(modifier = modifier.fillMaxWidth()) {
         itemsIndexed(videoList) { videoIdx, video ->
-            VideoTrack(
-                video = video,
-                videoState = videoState[videoIdx],
-                selected = selectedVideoIndex == videoIdx,
-                onClick = { onClickVideo(0, videoIdx) },
-                onDownload = onDownloadVideo?.let { { it(0, videoIdx) } },
-                downloadEnabled = downloadEnabled,
-            )
+            Column {
+                VideoTrack(
+                    video = video,
+                    videoState = videoState[videoIdx],
+                    selected = selectedVideoIndex == videoIdx,
+                    onClick = { onClickVideo(0, videoIdx) },
+                    onDownload = onDownloadVideo?.let { { it(0, videoIdx) } },
+                    downloadEnabled = downloadEnabled,
+                )
+                if (videoIdx < videoList.lastIndex) {
+                    AppleInsetDivider(startIndent = 32.dp)
+                }
+            }
         }
     }
 }
@@ -375,12 +417,25 @@ fun HosterTrack(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     // Same layout as a single-video row so names and state icons line up.
     Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(onClick = onClick),
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.lightImpact()
+                    onClick()
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
@@ -471,6 +526,8 @@ fun VideoTrack(
     downloadEnabled: Boolean = true,
     hosterName: String? = null,
 ) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
     val failed = videoState == Video.State.ERROR
     val titleColor = when {
         selected -> MaterialTheme.colorScheme.primary
@@ -482,7 +539,18 @@ fun VideoTrack(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = if (hosterName != null) 56.dp else 48.dp)
-            .clickable(onClick = onClick),
+            .applePressable(
+                pressedScale = 0.98f,
+                interactionSource = interactionSource,
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    haptics.segmentTick()
+                    onClick()
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {

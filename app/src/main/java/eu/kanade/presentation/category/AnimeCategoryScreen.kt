@@ -8,12 +8,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.category.components.CategoryListItem
 import eu.kanade.tachiyomi.ui.category.anime.AnimeCategoryScreenState
@@ -21,9 +21,10 @@ import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun AnimeCategoryScreen(
@@ -35,8 +36,10 @@ fun AnimeCategoryScreen(
     onClickDelete: (Category) -> Unit,
     onChangeOrder: (Category, Int) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
     val lazyListState = rememberLazyListState()
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         floatingActionButton = {
             CategoryFloatingActionButton(
                 lazyListState = lazyListState,
@@ -93,17 +96,18 @@ private fun CategoryContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         state = lazyListState,
-        contentPadding = PaddingValues(MaterialTheme.padding.medium),
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+        contentPadding = paddingValues + PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         items(
             items = categoriesState,
             key = { category -> category.key },
         ) { category ->
-            ReorderableItem(reorderableState, category.key) {
+            ReorderableItem(reorderableState, category.key) { isDragging ->
                 CategoryListItem(
                     modifier = Modifier.animateItem(),
                     category = category,
+                    isDragging = isDragging,
                     onRename = { onClickRename(category) },
                     onHide = { onClickHide(category) },
                     onToggleSecret = { onClickSecret(category) },

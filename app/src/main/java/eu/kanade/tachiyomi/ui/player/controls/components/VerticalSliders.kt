@@ -17,17 +17,19 @@
 
 package eu.kanade.tachiyomi.ui.player.controls.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
@@ -39,21 +41,31 @@ import androidx.compose.material.icons.filled.BrightnessMedium
 import androidx.compose.material.icons.filled.ModeNight
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.apple.rubberband
 import tachiyomi.presentation.core.i18n.stringResource
 import java.text.NumberFormat
 import kotlin.math.roundToInt
@@ -104,37 +116,68 @@ private fun VerticalSliderInternal(
     modifier: Modifier = Modifier,
     overflowPercentage: Float? = null,
 ) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
+    val targetHeight by animateFloatAsState(
+        targetValue = percentage,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.22f, damping = 1.0f),
+        label = "vsliderheight",
+    )
+    val overflowHeight by animateFloatAsState(
+        targetValue = overflowPercentage ?: 0f,
+        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.22f, damping = 1.0f),
+        label = "vslideroverflowheight",
+    )
+
+    val stretch = remember { Animatable(1f) }
+    var wasAtBoundary by remember { mutableStateOf(false) }
+
+    val effectiveOverflow = overflowPercentage ?: 0f
+    val atMin = percentage <= 0f && effectiveOverflow <= 0f
+    val atMax = percentage >= 1f && (overflowPercentage == null || effectiveOverflow >= 1f)
+
+    LaunchedEffect(atMin, atMax) {
+        val atBoundary = atMin || atMax
+        if (atBoundary && !wasAtBoundary) {
+            wasAtBoundary = true
+            haptics.gestureThreshold()
+            if (!reduceMotion) {
+                val rb = rubberband(overshoot = 18f, dimension = 140f, constant = 0.55f) / 140f
+                stretch.animateTo(1f + rb * 0.65f, appleSpring(response = 0.18f, damping = 0.75f))
+                stretch.animateTo(1f, appleSpring(response = 0.30f, damping = 0.80f))
+            }
+        } else if (!atBoundary) {
+            wasAtBoundary = false
+        }
+    }
+
     Box(
-        modifier = modifier.height(120.dp).aspectRatio(0.45f),
+        modifier = modifier
+            .width(44.dp)
+            .height(148.dp)
+            .graphicsLayer {
+                scaleY = stretch.value
+                scaleX = 1f - (stretch.value - 1f) * 0.35f
+                transformOrigin = if (atMin) TransformOrigin(0.5f, 1f) else TransformOrigin(0.5f, 0f)
+            }
+            .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.74f),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Box(
-            modifier = modifier
-                .fillMaxWidth(fraction = 0.5f)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.BottomCenter,
-        ) {
-            val targetHeight by animateFloatAsState(percentage, label = "vsliderheight")
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(targetHeight)
+                .background(Color.White.copy(alpha = 0.90f)),
+        )
+        if (overflowPercentage != null && overflowHeight > 0f) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(targetHeight)
-                    .background(MaterialTheme.colorScheme.tertiary),
+                    .fillMaxHeight(overflowHeight)
+                    .background(appleColors.destructive.copy(alpha = 0.85f)),
             )
-            if (overflowPercentage != null) {
-                val overflowHeight by animateFloatAsState(
-                    targetValue = overflowPercentage,
-                    label = "vslideroverflowheight",
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(overflowHeight)
-                        .background(MaterialTheme.colorScheme.errorContainer),
-                )
-            }
         }
     }
 }
@@ -147,13 +190,16 @@ fun BrightnessSlider(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .appleSmokedGlass(shape = AppleShapes.Large, alpha = 0.70f)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = (brightness * 100).toInt().toString(),
-            style = MaterialTheme.typography.bodySmall,
+            text = "${(brightness * 100).roundToInt()}%",
+            color = Color.White,
+            style = AppleTypography.caption1.tabular().copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
         )
         VerticalSlider(
@@ -171,6 +217,8 @@ fun BrightnessSlider(
                 else -> Icons.Default.BrightnessMedium
             },
             contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -186,9 +234,11 @@ fun VolumeSlider(
 ) {
     val percentage = (percentage(volume, range) * 100).roundToInt()
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .appleSmokedGlass(shape = AppleShapes.Large, alpha = 0.70f)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val boostVolume = mpvVolume - 100
         val (deviceVolumeString, boostVolumeString) = getVolumeSliderText(
@@ -199,10 +249,11 @@ fun VolumeSlider(
         )
         Text(
             text = deviceVolumeString,
-            style = MaterialTheme.typography.bodySmall,
+            color = Color.White,
+            style = AppleTypography.caption1.tabular().copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
         )
-        Box {
+        Box(contentAlignment = Alignment.TopCenter) {
             VerticalSlider(
                 value = if (displayAsPercentage) percentage else volume,
                 range = if (displayAsPercentage) 0..100 else range,
@@ -210,19 +261,17 @@ fun VolumeSlider(
                 overflowRange = boostRange,
             )
 
-            Text(
-                text = boostVolumeString,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    shadow = Shadow(
-                        color = Color.Black,
-                        offset = Offset(1f, 1f),
-                        blurRadius = 4f,
-                    ),
-                ),
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-            )
+            if (boostVolumeString.isNotEmpty()) {
+                Text(
+                    text = boostVolumeString,
+                    color = Color.White,
+                    style = AppleTypography.caption2.tabular(),
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.80f)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
         }
         Icon(
             imageVector = when (percentage) {
@@ -233,6 +282,8 @@ fun VolumeSlider(
                 else -> Icons.AutoMirrored.Default.VolumeOff
             },
             contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
@@ -244,13 +295,16 @@ fun SpeedSlider(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = modifier,
+        modifier = modifier
+            .appleSmokedGlass(shape = AppleShapes.Large, alpha = 0.74f)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = stringResource(AYMR.strings.player_speed, speed),
-            style = MaterialTheme.typography.bodySmall,
+            color = Color.White,
+            style = AppleTypography.headline.tabular().copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
         )
         VerticalSlider(
@@ -260,6 +314,8 @@ fun SpeedSlider(
         Icon(
             imageVector = Icons.Default.Speed,
             contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(20.dp),
         )
     }
 }

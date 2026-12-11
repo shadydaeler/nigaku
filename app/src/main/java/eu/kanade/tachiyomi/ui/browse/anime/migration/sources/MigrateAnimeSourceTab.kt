@@ -1,7 +1,5 @@
 package eu.kanade.tachiyomi.ui.browse.anime.migration.sources
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalUriHandler
@@ -13,6 +11,8 @@ import eu.kanade.presentation.components.TabContent
 import kotlinx.collections.immutable.persistentListOf
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateAnimeRoute
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.automirroredrounded.Help
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -29,7 +29,7 @@ fun migrateAnimeSourceTab(): TabContent {
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.migration_help_guide),
-                icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                icon = MaterialSymbols.AutoMirroredRounded.Help,
                 onClick = {
                     uriHandler.openUri("https://aniyomi.org/help/guides/source-migration/")
                 },

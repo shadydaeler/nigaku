@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import dev.icerock.moko.resources.StringResource
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -21,20 +25,25 @@ fun LazyItemScope.SectionCard(
 ) {
     if (titleRes != null) {
         Text(
-            modifier = Modifier.padding(horizontal = MaterialTheme.padding.extraLarge),
+            modifier = Modifier.padding(
+                horizontal = MaterialTheme.padding.extraLarge,
+                vertical = MaterialTheme.padding.extraSmall,
+            ),
             text = stringResource(titleRes),
-            style = MaterialTheme.typography.titleSmall,
+            style = AppleTypography.footnote.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
-    ElevatedCard(
+    AppleGroupedCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
                 horizontal = MaterialTheme.padding.medium,
                 vertical = MaterialTheme.padding.small,
             ),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = AppleShapes.Medium,
+        containerColor = LocalAppleColors.current.secondaryGroupedBackground,
     ) {
         Column(modifier = Modifier.padding(MaterialTheme.padding.medium)) {
             content()

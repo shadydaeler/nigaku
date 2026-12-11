@@ -1,19 +1,25 @@
 package eu.kanade.presentation.entries.anime.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,27 +27,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.components.ArrowModifier
 import eu.kanade.presentation.components.DropdownMenu
-import eu.kanade.presentation.components.INDICATOR_AMPLITUDE
 import eu.kanade.presentation.components.IndicatorModifier
+import eu.kanade.presentation.components.IndicatorPadding
 import eu.kanade.presentation.components.IndicatorSize
 import eu.kanade.presentation.components.IndicatorStrokeWidth
-import eu.kanade.presentation.components.IndicatorWavelength
 import eu.kanade.presentation.components.TRACK_ALPHA
 import eu.kanade.presentation.components.commonClickable
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.ArrowDownward
+import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.Error
+import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleMotion
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.appleSpring
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.IconButtonTokens
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -67,35 +81,65 @@ fun EpisodeDownloadIndicator(
     // <-- AM (FILE_SIZE)
     modifier: Modifier = Modifier,
 ) {
-    when (val downloadState = downloadStateProvider()) {
-        AnimeDownload.State.NOT_DOWNLOADED -> NotDownloadedIndicator(
-            enabled = enabled,
-            modifier = modifier,
-            onClick = onClick,
-        )
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val state = downloadStateProvider()
 
-        AnimeDownload.State.QUEUE, AnimeDownload.State.DOWNLOADING -> DownloadingIndicator(
-            enabled = enabled,
-            modifier = modifier,
-            downloadState = downloadState,
-            downloadProgressProvider = downloadProgressProvider,
-            onClick = onClick,
-        )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // AM (FILE_SIZE) -->
+        if (state == AnimeDownload.State.DOWNLOADED && fileSize != null) {
+            Text(
+                text = formatFileSize(fileSize),
+                maxLines = 1,
+                style = AppleTypography.caption1.tabular(),
+                color = LocalAppleColors.current.accent,
+                modifier = Modifier.padding(horizontal = 6.dp),
+            )
+        }
+        // <-- AM (FILE_SIZE)
 
-        AnimeDownload.State.DOWNLOADED -> DownloadedIndicator(
-            enabled = enabled,
-            modifier = modifier,
-            // AM (FILE_SIZE) -->
-            fileSize = fileSize,
-            // <-- AM (FILE_SIZE)
-            onClick = onClick,
-        )
+        AnimatedContent(
+            targetState = state,
+            transitionSpec = {
+                if (reduceMotion) {
+                    val spec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+                    fadeIn(spec) togetherWith fadeOut(spec)
+                } else {
+                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.80f, animationSpec = appleSpring(0.28f, 0.85f)))
+                        .togetherWith(fadeOut(tween(140)) + scaleOut(targetScale = 0.80f))
+                }
+            },
+            label = "episodeDownloadIndicatorState",
+        ) { targetState ->
+            when (targetState) {
+                AnimeDownload.State.NOT_DOWNLOADED -> NotDownloadedIndicator(
+                    enabled = enabled,
+                    modifier = modifier,
+                    onClick = onClick,
+                )
 
-        AnimeDownload.State.ERROR -> ErrorIndicator(
-            enabled = enabled,
-            modifier = modifier,
-            onClick = onClick,
-        )
+                AnimeDownload.State.QUEUE, AnimeDownload.State.DOWNLOADING -> DownloadingIndicator(
+                    enabled = enabled,
+                    modifier = modifier,
+                    downloadState = targetState,
+                    downloadProgressProvider = downloadProgressProvider,
+                    onClick = onClick,
+                )
+
+                AnimeDownload.State.DOWNLOADED -> DownloadedIndicator(
+                    enabled = enabled,
+                    modifier = modifier,
+                    onClick = onClick,
+                )
+
+                AnimeDownload.State.ERROR -> ErrorIndicator(
+                    enabled = enabled,
+                    modifier = modifier,
+                    onClick = onClick,
+                )
+            }
+        }
     }
 }
 
@@ -118,7 +162,7 @@ private fun NotDownloadedIndicator(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painter = painterResource(R.drawable.ic_download_item_24dp),
+            imageVector = MaterialSymbols.Rounded.Download,
             contentDescription = stringResource(MR.strings.manga_download),
             modifier = Modifier.size(IndicatorSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -135,6 +179,15 @@ private fun DownloadingIndicator(
     modifier: Modifier = Modifier,
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val resolvedAccent = if (appleColors.isDark == isSystemInDarkTheme()) {
+        appleColors.accent
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+
     Box(
         modifier = modifier
             .size(IconButtonTokens.StateLayerSize)
@@ -146,62 +199,89 @@ private fun DownloadingIndicator(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        val color = MaterialTheme.colorScheme.onSurfaceVariant
-        val trackColor = color.copy(alpha = TRACK_ALPHA)
-        val stroke = Stroke(width = with(LocalDensity.current) { IndicatorStrokeWidth.toPx() }, cap = StrokeCap.Round)
+        val tint = MaterialTheme.colorScheme.onSurfaceVariant
+        val trackColor = tint.copy(alpha = TRACK_ALPHA)
         val downloadProgress = downloadProgressProvider()
         val indeterminate = downloadState == AnimeDownload.State.QUEUE ||
             (downloadState == AnimeDownload.State.DOWNLOADING && downloadProgress == 0)
+
         if (indeterminate) {
-            CircularWavyProgressIndicator(
+            AppleActivitySpinner(
                 modifier = IndicatorModifier,
-                color = color,
-                trackColor = Color.Transparent,
-                stroke = stroke,
-                trackStroke = stroke,
-                // Only an active download waves, so a queued one reads as waiting
-                amplitude = if (downloadState == AnimeDownload.State.DOWNLOADING) INDICATOR_AMPLITUDE else 0f,
-                wavelength = IndicatorWavelength,
+                color = tint,
             )
         } else {
+            val clampedProgress = (downloadProgress / 100f).coerceIn(0f, 1f)
             val animatedProgress by animateFloatAsState(
-                targetValue = downloadProgress / 100f,
-                animationSpec = WavyProgressIndicatorDefaults.ProgressAnimationSpec,
-                label = "progress",
+                targetValue = clampedProgress,
+                animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
+                label = "episodeDownloadProgress",
             )
-            CircularWavyProgressIndicator(
-                progress = { animatedProgress },
+            Box(
                 modifier = IndicatorModifier,
-                color = color,
-                trackColor = trackColor,
-                stroke = stroke,
-                trackStroke = stroke,
-                amplitude = { WavyProgressIndicatorDefaults.indicatorAmplitude(it) * INDICATOR_AMPLITUDE },
-                wavelength = IndicatorWavelength,
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(modifier = Modifier.size(IndicatorSize - IndicatorPadding * 2)) {
+                    val strokePx = IndicatorStrokeWidth.toPx()
+                    val stroke = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    drawArc(
+                        color = trackColor,
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = stroke,
+                    )
+                    drawArc(
+                        color = resolvedAccent,
+                        startAngle = -90f,
+                        sweepAngle = 360f * animatedProgress,
+                        useCenter = false,
+                        style = stroke,
+                    )
+                }
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                    contentDescription = null,
+                    modifier = ArrowModifier,
+                    tint = resolvedAccent,
+                )
+            }
         }
         DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
+            val startNowInteraction = remember { MutableInteractionSource() }
             DropdownMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_start_downloading_now)) },
+                text = {
+                    Text(
+                        text = stringResource(MR.strings.action_start_downloading_now),
+                        style = AppleTypography.callout,
+                    )
+                },
                 onClick = {
+                    haptics.lightImpact()
                     onClick(EpisodeDownloadAction.START_NOW)
                     isMenuExpanded = false
                 },
+                interactionSource = startNowInteraction,
+                modifier = Modifier.applePressable(pressedScale = 0.97f, interactionSource = startNowInteraction),
             )
+            val cancelInteraction = remember { MutableInteractionSource() }
             DropdownMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_cancel)) },
+                text = {
+                    Text(
+                        text = stringResource(MR.strings.action_cancel),
+                        style = AppleTypography.callout,
+                        color = appleColors.destructive,
+                    )
+                },
                 onClick = {
+                    haptics.lightImpact()
                     onClick(EpisodeDownloadAction.CANCEL)
                     isMenuExpanded = false
                 },
+                interactionSource = cancelInteraction,
+                modifier = Modifier.applePressable(pressedScale = 0.97f, interactionSource = cancelInteraction),
             )
         }
-        Icon(
-            imageVector = Icons.Outlined.ArrowDownward,
-            contentDescription = null,
-            modifier = ArrowModifier,
-            tint = color,
-        )
     }
 }
 
@@ -210,23 +290,11 @@ private fun DownloadedIndicator(
     enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: (EpisodeDownloadAction) -> Unit,
-    // AM (FILE_SIZE) -->
-    fileSize: Long?,
-    // <-- AM (FILE_SIZE)
 ) {
     var isMenuExpanded by remember { mutableStateOf(false) }
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
-    // AM (FILE_SIZE) -->
-    if (fileSize != null) {
-        Text(
-            text = formatFileSize(fileSize),
-            maxLines = 1,
-            style = MaterialTheme.typography.bodyMedium
-                .copy(color = MaterialTheme.colorScheme.primary, fontSize = 12.sp),
-            modifier = Modifier.padding(all = 10.dp),
-        )
-    }
-    // <-- AM (FILE_SIZE)
     Box(
         modifier = modifier
             .size(IconButtonTokens.StateLayerSize)
@@ -239,18 +307,28 @@ private fun DownloadedIndicator(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Filled.CheckCircle,
+            imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
             contentDescription = null,
             modifier = Modifier.size(IndicatorSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         DropdownMenu(expanded = isMenuExpanded, onDismissRequest = { isMenuExpanded = false }) {
+            val deleteInteraction = remember { MutableInteractionSource() }
             DropdownMenuItem(
-                text = { Text(text = stringResource(MR.strings.action_delete)) },
+                text = {
+                    Text(
+                        text = stringResource(MR.strings.action_delete),
+                        style = AppleTypography.callout,
+                        color = appleColors.destructive,
+                    )
+                },
                 onClick = {
+                    haptics.lightImpact()
                     onClick(EpisodeDownloadAction.DELETE)
                     isMenuExpanded = false
                 },
+                interactionSource = deleteInteraction,
+                modifier = Modifier.applePressable(pressedScale = 0.97f, interactionSource = deleteInteraction),
             )
         }
     }
@@ -286,10 +364,10 @@ private fun ErrorIndicator(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = Icons.Outlined.ErrorOutline,
+            imageVector = MaterialSymbols.Rounded.Error,
             contentDescription = stringResource(AYMR.strings.download_error),
             modifier = Modifier.size(IndicatorSize),
-            tint = MaterialTheme.colorScheme.error,
+            tint = LocalAppleColors.current.destructive,
         )
     }
 }

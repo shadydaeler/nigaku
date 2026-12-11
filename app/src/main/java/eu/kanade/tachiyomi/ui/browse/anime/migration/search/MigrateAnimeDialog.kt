@@ -1,17 +1,19 @@
 package eu.kanade.tachiyomi.ui.browse.anime.migration.search
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,6 +28,7 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import dev.zacsweers.metro.AppScope
@@ -53,6 +56,8 @@ import kotlinx.coroutines.flow.update
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Error
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.launchIO
@@ -70,12 +75,17 @@ import tachiyomi.domain.track.anime.interactor.GetAnimeTracks
 import tachiyomi.domain.track.anime.interactor.InsertAnimeTrack
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.LabeledCheckbox
+import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.screens.LoadingScreen
 import java.time.Instant
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MigrateAnimeDialog(
     oldAnime: Anime,
@@ -88,6 +98,8 @@ internal fun MigrateAnimeDialog(
 ) {
     val context = LocalContext.current
     val appGraph = remember(context) { context.appGraph }
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     val scope = rememberCoroutineScope()
     val state by screenModel.state.collectAsState()
 
@@ -104,116 +116,142 @@ internal fun MigrateAnimeDialog(
     val canMigrate = remember { oldAnime.fetchType == newAnime.fetchType }
 
     if (state.isMigrating) {
-        LoadingScreen(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.7f)),
-        )
-    } else {
-        AlertDialog(
-            onDismissRequest = onDismissRequest,
-            title = {
-                Text(text = stringResource(MR.strings.migration_dialog_what_to_include))
-            },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                ) {
-                    if (canMigrate) {
-                        flags.forEachIndexed { index, flag ->
-                            LabeledCheckbox(
-                                label = stringResource(flag.titleId),
-                                checked = selectedFlags[index],
-                                onCheckedChange = { selectedFlags[index] = it },
-                            )
-                        }
-                    } else {
-                        val message = if (oldAnime.fetchType == FetchType.Seasons) {
-                            AYMR.strings.label_cant_migrate_season
-                        } else {
-                            AYMR.strings.label_cant_migrate_episode
-                        }
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.ErrorOutline,
-                                contentDescription = null,
-                                modifier = Modifier.size(IndicatorSize),
-                                tint = MaterialTheme.colorScheme.error,
-                            )
-                            Text(
-                                text = stringResource(message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
-                ) {
-                    TextButton(
-                        onClick = {
-                            onDismissRequest()
-                            onClickTitle()
-                        },
+        BasicAlertDialog(onDismissRequest = {}) {
+            AlertDialogContent(
+                content = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = stringResource(AYMR.strings.action_show_anime))
+                        AppleActivitySpinner(modifier = Modifier.size(32.dp))
                     }
+                },
+            )
+        }
+    } else {
+        BasicAlertDialog(onDismissRequest = onDismissRequest) {
+            AlertDialogContent(
+                title = {
+                    Text(text = stringResource(MR.strings.migration_dialog_what_to_include))
+                },
+                text = {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                    ) {
+                        if (canMigrate) {
+                            flags.forEachIndexed { index, flag ->
+                                LabeledCheckbox(
+                                    label = stringResource(flag.titleId),
+                                    checked = selectedFlags[index],
+                                    onCheckedChange = {
+                                        haptics.segmentTick()
+                                        selectedFlags[index] = it
+                                    },
+                                )
+                            }
+                        } else {
+                            val message = if (oldAnime.fetchType == FetchType.Seasons) {
+                                AYMR.strings.label_cant_migrate_season
+                            } else {
+                                AYMR.strings.label_cant_migrate_episode
+                            }
 
-                    if (newAnime.fetchType != FetchType.Episodes) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = MaterialSymbols.Rounded.Error,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(IndicatorSize),
+                                    tint = appleColors.destructive,
+                                )
+                                Text(
+                                    text = stringResource(message),
+                                    style = AppleTypography.callout,
+                                    color = appleColors.destructive,
+                                )
+                            }
+                        }
+                    }
+                },
+                buttons = {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                    ) {
                         TextButton(
                             onClick = {
+                                haptics.lightImpact()
                                 onDismissRequest()
-                                onClickSeasons()
+                                onClickTitle()
                             },
+                            colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
                         ) {
-                            Text(text = stringResource(AYMR.strings.label_show_seasons))
+                            Text(text = stringResource(AYMR.strings.action_show_anime))
+                        }
+
+                        if (newAnime.fetchType != FetchType.Episodes) {
+                            TextButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    onDismissRequest()
+                                    onClickSeasons()
+                                },
+                                colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                            ) {
+                                Text(text = stringResource(AYMR.strings.label_show_seasons))
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        if (canMigrate) {
+                            TextButton(
+                                onClick = {
+                                    haptics.lightImpact()
+                                    scope.launchIO {
+                                        screenModel.migrateAnime(
+                                            oldAnime,
+                                            newAnime,
+                                            false,
+                                            AnimeMigrationFlags.getSelectedFlagsBitMap(selectedFlags, flags),
+                                        )
+                                        withUIContext { onPopScreen() }
+                                    }
+                                },
+                                colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                            ) {
+                                Text(text = stringResource(MR.strings.copy))
+                            }
+                            TextButton(
+                                onClick = {
+                                    haptics.confirm()
+                                    scope.launchIO {
+                                        screenModel.migrateAnime(
+                                            oldAnime,
+                                            newAnime,
+                                            true,
+                                            AnimeMigrationFlags.getSelectedFlagsBitMap(selectedFlags, flags),
+                                        )
+
+                                        withUIContext { onPopScreen() }
+                                    }
+                                },
+                                colors = ButtonDefaults.textButtonColors(contentColor = appleColors.accent),
+                            ) {
+                                Text(
+                                    text = stringResource(MR.strings.migrate),
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                         }
                     }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    if (canMigrate) {
-                        TextButton(
-                            onClick = {
-                                scope.launchIO {
-                                    screenModel.migrateAnime(
-                                        oldAnime,
-                                        newAnime,
-                                        false,
-                                        AnimeMigrationFlags.getSelectedFlagsBitMap(selectedFlags, flags),
-                                    )
-                                    withUIContext { onPopScreen() }
-                                }
-                            },
-                        ) {
-                            Text(text = stringResource(MR.strings.copy))
-                        }
-                        TextButton(
-                            onClick = {
-                                scope.launchIO {
-                                    screenModel.migrateAnime(
-                                        oldAnime,
-                                        newAnime,
-                                        true,
-                                        AnimeMigrationFlags.getSelectedFlagsBitMap(selectedFlags, flags),
-                                    )
-
-                                    withUIContext { onPopScreen() }
-                                }
-                            },
-                        ) {
-                            Text(text = stringResource(MR.strings.migrate))
-                        }
-                    }
-                }
-            },
-        )
+                },
+            )
+        }
     }
 }
 

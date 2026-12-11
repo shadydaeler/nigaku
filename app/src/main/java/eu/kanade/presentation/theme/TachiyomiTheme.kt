@@ -7,9 +7,12 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
@@ -33,7 +36,18 @@ import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
+import eu.kanade.presentation.theme.colorscheme.toAppleNeutralSurface
 import mihon.app.di.appGraph
+import tachiyomi.presentation.core.apple.AppleAccessibilityState
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.LocalAppleHaptics
+import tachiyomi.presentation.core.apple.appleColorsFromScheme
+import tachiyomi.presentation.core.apple.rememberAppleHaptics
+import tachiyomi.presentation.core.apple.rememberSystemReduceMotion
+import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
 fun TachiyomiTheme(
@@ -42,10 +56,39 @@ fun TachiyomiTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val uiPreferences = remember { context.appGraph.uiPreferences }
+    val uiPreferences = remember(context) { context.appGraph.uiPreferences }
+    val playerPreferences = remember(context) { context.appGraph.playerPreferences }
+
+    val prefAppTheme by uiPreferences.appTheme.collectAsState()
+    val prefAmoled by uiPreferences.themeDarkAmoled.collectAsState()
+    val uiReduceMotion by uiPreferences.reduceMotion.collectAsState()
+    val reduceTransparency by uiPreferences.reduceTransparency.collectAsState()
+    val increaseContrast by uiPreferences.increaseContrast.collectAsState()
+    val colorTheme by uiPreferences.colorTheme.collectAsState()
+    val customThemeStyle by uiPreferences.customThemeStyle.collectAsState()
+    val playerReduceMotion by playerPreferences.reduceMotion().collectAsState()
+    val systemReduceMotion = rememberSystemReduceMotion()
+
+    val accessibilityState = remember(
+        uiReduceMotion,
+        playerReduceMotion,
+        systemReduceMotion,
+        reduceTransparency,
+        increaseContrast,
+    ) {
+        AppleAccessibilityState(
+            reduceMotion = uiReduceMotion || playerReduceMotion || systemReduceMotion,
+            reduceTransparency = reduceTransparency,
+            increaseContrast = increaseContrast,
+        )
+    }
+
     BaseTachiyomiTheme(
-        appTheme = appTheme ?: uiPreferences.appTheme.get(),
-        isAmoled = amoled ?: uiPreferences.themeDarkAmoled.get(),
+        appTheme = appTheme ?: prefAppTheme,
+        isAmoled = amoled ?: prefAmoled,
+        accessibilityState = accessibilityState,
+        colorTheme = colorTheme,
+        customThemeStyle = customThemeStyle,
         content = content,
     )
 }
@@ -55,27 +98,59 @@ fun TachiyomiPreviewTheme(
     appTheme: AppTheme = AppTheme.DEFAULT,
     isAmoled: Boolean = false,
     content: @Composable () -> Unit,
-) = BaseTachiyomiTheme(appTheme, isAmoled, content)
+) {
+    val systemReduceMotion = rememberSystemReduceMotion()
+    val accessibilityState = remember(systemReduceMotion) {
+        AppleAccessibilityState(reduceMotion = systemReduceMotion)
+    }
+    BaseTachiyomiTheme(
+        appTheme = appTheme,
+        isAmoled = isAmoled,
+        accessibilityState = accessibilityState,
+        content = content,
+    )
+}
 
 @Composable
 private fun BaseTachiyomiTheme(
     appTheme: AppTheme,
     isAmoled: Boolean,
+    accessibilityState: AppleAccessibilityState = AppleAccessibilityState(),
+    colorTheme: Int = 0,
+    customThemeStyle: PaletteStyle = PaletteStyle.Fidelity,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
-    MaterialExpressiveTheme(
-        colorScheme = remember(appTheme, isDark, isAmoled) {
-            getThemeColorScheme(
-                context = context,
-                appTheme = appTheme,
-                isDark = isDark,
-                isAmoled = isAmoled,
-            )
-        },
-        content = content,
-    )
+    val colorScheme = remember(appTheme, isDark, isAmoled, colorTheme, customThemeStyle) {
+        getThemeColorScheme(
+            context = context,
+            appTheme = appTheme,
+            isDark = isDark,
+            isAmoled = isAmoled,
+        )
+    }
+    val appleColors = remember(colorScheme, isDark, isAmoled) {
+        appleColorsFromScheme(
+            scheme = colorScheme,
+            isDark = isDark,
+            isAmoled = isAmoled,
+        )
+    }
+    val appleHaptics = rememberAppleHaptics()
+
+    CompositionLocalProvider(
+        LocalAppleAccessibility provides accessibilityState,
+        LocalAppleColors provides appleColors,
+        LocalAppleHaptics provides appleHaptics,
+    ) {
+        MaterialExpressiveTheme(
+            colorScheme = colorScheme,
+            shapes = AppleShapes.MaterialShapes,
+            typography = AppleTypography.MaterialTypography,
+            content = content,
+        )
+    }
 }
 
 private fun getThemeColorScheme(
@@ -96,7 +171,7 @@ private fun getThemeColorScheme(
         isDark = isDark,
         isAmoled = isAmoled,
         overrideDarkSurfaceContainers = appTheme != AppTheme.MONET,
-    )
+    ).toAppleNeutralSurface(isDark = isDark, isAmoled = isAmoled)
 }
 
 private const val RIPPLE_DRAGGED_ALPHA = .1f

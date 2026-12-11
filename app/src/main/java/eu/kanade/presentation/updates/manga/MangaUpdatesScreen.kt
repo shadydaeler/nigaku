@@ -1,6 +1,7 @@
 package eu.kanade.presentation.updates.manga
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHost
@@ -12,22 +13,35 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.util.fastAny
-import eu.kanade.presentation.entries.components.EntryBottomActionMenu
 import eu.kanade.presentation.entries.manga.components.ChapterDownloadAction
+import eu.kanade.presentation.updates.UpdatesBarAction
+import eu.kanade.presentation.updates.UpdatesFloatingActionBar
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.ui.updates.manga.MangaUpdatesItem
 import eu.kanade.tachiyomi.ui.updates.manga.MangaUpdatesViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.BookmarkAdd
+import mihon.icons.materialsymbols.rounded.BookmarkRemove
+import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.materialsymbols.rounded.DoneAll
+import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.RemoveDone
+import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -48,7 +62,11 @@ fun MangaUpdateScreen(
 ) {
     BackHandler(enabled = state.selectionMode, onBack = { onSelectAll(false) })
 
+    val appleColors = LocalAppleColors.current
+    val tabletUi = isTabletUi()
+
     Scaffold(
+        containerColor = appleColors.groupedBackground,
         bottomBar = {
             MangaUpdatesBottomBar(
                 selected = state.selected,
@@ -71,6 +89,13 @@ fun MangaUpdateScreen(
             else -> {
                 val scope = rememberCoroutineScope()
                 var isRefreshing by remember { mutableStateOf(false) }
+                val extraBottomPadding = if (state.selectionMode) {
+                    0.dp
+                } else if (tabletUi) {
+                    24.dp
+                } else {
+                    96.dp
+                }
 
                 PullRefresh(
                     refreshing = isRefreshing,
@@ -88,7 +113,7 @@ fun MangaUpdateScreen(
                     indicatorPadding = contentPadding,
                 ) {
                     FastScrollLazyColumn(
-                        contentPadding = contentPadding,
+                        contentPadding = contentPadding + PaddingValues(bottom = extraBottomPadding),
                     ) {
                         mangaUpdatesLastUpdatedItem(lastUpdated)
 
@@ -115,30 +140,74 @@ private fun MangaUpdatesBottomBar(
     onMultiMarkAsReadClicked: (List<MangaUpdatesItem>, read: Boolean) -> Unit,
     onMultiDeleteClicked: (List<MangaUpdatesItem>) -> Unit,
 ) {
-    EntryBottomActionMenu(
+    val bookmarkLabel = stringResource(MR.strings.action_bookmark)
+    val removeBookmarkLabel = stringResource(MR.strings.action_remove_bookmark)
+    val markReadLabel = stringResource(MR.strings.action_mark_as_read)
+    val markUnreadLabel = stringResource(MR.strings.action_mark_as_unread)
+    val downloadLabel = stringResource(MR.strings.action_download)
+    val deleteLabel = stringResource(MR.strings.action_delete)
+
+    val actions = buildList {
+        if (selected.fastAny { !it.update.bookmark }) {
+            add(
+                UpdatesBarAction(
+                    title = bookmarkLabel,
+                    icon = MaterialSymbols.Rounded.BookmarkAdd,
+                    onClick = { onMultiBookmarkClicked(selected, true) },
+                ),
+            )
+        }
+        if (selected.fastAll { it.update.bookmark }) {
+            add(
+                UpdatesBarAction(
+                    title = removeBookmarkLabel,
+                    icon = MaterialSymbols.Rounded.BookmarkRemove,
+                    onClick = { onMultiBookmarkClicked(selected, false) },
+                ),
+            )
+        }
+        if (selected.fastAny { !it.update.read }) {
+            add(
+                UpdatesBarAction(
+                    title = markReadLabel,
+                    icon = MaterialSymbols.Rounded.DoneAll,
+                    onClick = { onMultiMarkAsReadClicked(selected, true) },
+                ),
+            )
+        }
+        if (selected.fastAny { it.update.read || it.update.lastPageRead > 0L }) {
+            add(
+                UpdatesBarAction(
+                    title = markUnreadLabel,
+                    icon = MaterialSymbols.Rounded.RemoveDone,
+                    onClick = { onMultiMarkAsReadClicked(selected, false) },
+                ),
+            )
+        }
+        if (selected.fastAny { it.downloadStateProvider() != MangaDownload.State.DOWNLOADED }) {
+            add(
+                UpdatesBarAction(
+                    title = downloadLabel,
+                    icon = MaterialSymbols.Rounded.Download,
+                    onClick = { onDownloadChapter(selected, ChapterDownloadAction.START) },
+                ),
+            )
+        }
+        if (selected.fastAny { it.downloadStateProvider() == MangaDownload.State.DOWNLOADED }) {
+            add(
+                UpdatesBarAction(
+                    title = deleteLabel,
+                    icon = MaterialSymbols.Rounded.Delete,
+                    onClick = { onMultiDeleteClicked(selected) },
+                ),
+            )
+        }
+    }
+
+    UpdatesFloatingActionBar(
         visible = selected.isNotEmpty(),
+        actions = actions,
         modifier = Modifier.fillMaxWidth(),
-        onBookmarkClicked = {
-            onMultiBookmarkClicked.invoke(selected, true)
-        }.takeIf { selected.fastAny { !it.update.bookmark } },
-        onRemoveBookmarkClicked = {
-            onMultiBookmarkClicked.invoke(selected, false)
-        }.takeIf { selected.fastAll { it.update.bookmark } },
-        onMarkAsViewedClicked = {
-            onMultiMarkAsReadClicked(selected, true)
-        }.takeIf { selected.fastAny { !it.update.read } },
-        onMarkAsUnviewedClicked = {
-            onMultiMarkAsReadClicked(selected, false)
-        }.takeIf { selected.fastAny { it.update.read || it.update.lastPageRead > 0L } },
-        onDownloadClicked = {
-            onDownloadChapter(selected, ChapterDownloadAction.START)
-        }.takeIf {
-            selected.fastAny { it.downloadStateProvider() != MangaDownload.State.DOWNLOADED }
-        },
-        onDeleteClicked = {
-            onMultiDeleteClicked(selected)
-        }.takeIf { selected.fastAny { it.downloadStateProvider() == MangaDownload.State.DOWNLOADED } },
-        isManga = true,
     )
 }
 

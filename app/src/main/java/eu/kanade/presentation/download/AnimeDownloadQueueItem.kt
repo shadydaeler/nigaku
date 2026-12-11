@@ -1,13 +1,15 @@
 package eu.kanade.presentation.download
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,8 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -28,22 +33,35 @@ import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadQueueSummary
 import eu.kanade.tachiyomi.ui.download.anime.DownloadFormat
 import eu.kanade.tachiyomi.ui.download.anime.DownloadProgress
 import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.rounded.Download
+import mihon.icons.materialsymbols.rounded.Error
 import mihon.icons.materialsymbols.rounded.Pause
 import mihon.icons.materialsymbols.rounded.Schedule
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleIconBadge
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
+private val AppleGreen = Color(0xFF34C759)
+private val AppleOrange = Color(0xFFFF9500)
+
 /** Numbers that change every second keep their width. */
 @Composable
-private fun tabularBodySmall(): TextStyle = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+private fun tabularFootnote(): TextStyle = AppleTypography.footnote.tabular()
 
 /**
- * The text of an anime download queue row: titles, progress bar and what the download is doing.
+ * The text of an anime download queue row: titles, circular progress ring and status.
  */
 @Composable
 fun AnimeDownloadItemBody(
@@ -52,65 +70,192 @@ fun AnimeDownloadItemBody(
     state: AnimeDownloadItemState?,
     modifier: Modifier = Modifier,
 ) {
+    val appleColors = LocalAppleColors.current
     val progress = (state as? AnimeDownloadItemState.Downloading)?.progress
     val fraction = when (state) {
         is AnimeDownloadItemState.Downloading -> progress?.fraction
         AnimeDownloadItemState.Finished -> 1f
         else -> null
     }
-    Column(
+    Row(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = AppleTypography.body.tabular().copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (fraction != null && state is AnimeDownloadItemState.Downloading) {
+                    Text(
+                        text = stringResource(AYMR.strings.episode_download_progress, (fraction * 100).toInt()),
+                        color = appleColors.accent,
+                        style = AppleTypography.caption1.tabular(),
+                    )
+                }
+            }
             Text(
-                text = title,
-                modifier = Modifier.weight(1f),
+                text = episodeName,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppleTypography.footnote,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (fraction != null && state is AnimeDownloadItemState.Downloading) {
-                Text(
-                    text = stringResource(AYMR.strings.episode_download_progress, (fraction * 100).toInt()),
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                )
-            }
+            state?.let { StatusText(it) }
         }
-        Text(
-            text = episodeName,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodySmall,
-        )
-        DownloadProgressBar(state, fraction)
-        state?.let { StatusText(it) }
+
+        if (state != null) {
+            AnimeDownloadProgressRing(state = state, fraction = fraction)
+        }
     }
 }
 
 @Composable
-private fun DownloadProgressBar(state: AnimeDownloadItemState?, fraction: Float?) {
-    val modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = MaterialTheme.padding.extraSmall)
+private fun AnimeDownloadProgressRing(
+    state: AnimeDownloadItemState,
+    fraction: Float?,
+) {
+    val appleColors = LocalAppleColors.current
     val stalled = (state as? AnimeDownloadItemState.Downloading)?.progress?.stalled == true
-    val color = if (stalled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary
-    val animated by animateFloatAsState(fraction ?: 0f, label = "progress")
-    when {
-        fraction != null -> LinearProgressIndicator(progress = { animated }, modifier = modifier, color = color)
+    val ringColor = when {
+        state is AnimeDownloadItemState.Failed -> appleColors.destructive
+        state == AnimeDownloadItemState.Finished -> AppleGreen
+        state == AnimeDownloadItemState.Unfinished -> AppleOrange
+        stalled -> MaterialTheme.colorScheme.outline
+        else -> appleColors.accent
+    }
 
-        // Working, but how far along can't be told: no report yet, or no known size or duration
-        state is AnimeDownloadItemState.Downloading || state == AnimeDownloadItemState.Starting ->
-            LinearProgressIndicator(modifier = modifier, color = color)
+    when {
+        fraction != null -> {
+            CircularDownloadRing(
+                fraction = fraction,
+                color = ringColor,
+                isFinished = state == AnimeDownloadItemState.Finished,
+            )
+        }
+
+        state is AnimeDownloadItemState.Downloading || state == AnimeDownloadItemState.Starting -> {
+            Box(
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppleActivitySpinner(
+                    modifier = Modifier.size(22.dp),
+                    color = ringColor,
+                )
+            }
+        }
+
+        state is AnimeDownloadItemState.Failed -> {
+            Box(
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Error,
+                    contentDescription = null,
+                    tint = appleColors.destructive,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+
+        state == AnimeDownloadItemState.Paused -> {
+            Box(
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Pause,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+
+        else -> {
+            Box(
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = MaterialSymbols.Rounded.Schedule,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CircularDownloadRing(
+    fraction: Float,
+    color: Color,
+    isFinished: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val appleColors = LocalAppleColors.current
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val clamped = fraction.coerceIn(0f, 1f)
+    val animatedFraction by animateFloatAsState(
+        targetValue = if (reduceMotion) clamped else clamped,
+        label = "circularDownloadProgress",
+    )
+    val effectiveFraction = if (reduceMotion) clamped else animatedFraction
+    val trackColor = appleColors.separator.copy(alpha = 0.45f)
+
+    Box(
+        modifier = modifier.size(32.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(modifier = Modifier.size(28.dp)) {
+            val strokeWidth = 3.dp.toPx()
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+            )
+            if (effectiveFraction > 0f) {
+                drawArc(
+                    color = color,
+                    startAngle = -90f,
+                    sweepAngle = 360f * effectiveFraction,
+                    useCenter = false,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
+                )
+            }
+        }
+        if (isFinished) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Check,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(14.dp),
+            )
+        }
     }
 }
 
 @Composable
 private fun StatusText(state: AnimeDownloadItemState) {
+    val appleColors = LocalAppleColors.current
     val (text, color) = when (state) {
         AnimeDownloadItemState.Queued -> stringResource(TLMR.strings.download_state_queued) to null
 
@@ -122,31 +267,32 @@ private fun StatusText(state: AnimeDownloadItemState) {
             ?: (stringResource(TLMR.strings.download_state_preparing) to null)
 
         AnimeDownloadItemState.Unfinished ->
-            stringResource(TLMR.strings.download_state_unfinished) to MaterialTheme.colorScheme.tertiary
+            stringResource(TLMR.strings.download_state_unfinished) to AppleOrange
 
         is AnimeDownloadItemState.Failed -> return FailureText(state.failure)
 
         AnimeDownloadItemState.Finished ->
-            stringResource(TLMR.strings.download_state_finished) to MaterialTheme.colorScheme.primary
+            stringResource(TLMR.strings.download_state_finished) to AppleGreen
     }
     Text(
         text = text,
         color = color ?: MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
-        style = tabularBodySmall(),
+        style = tabularFootnote(),
     )
 }
 
 /** Why the download failed, and the videos that failed. */
 @Composable
 private fun FailureText(failure: AnimeDownload.Failure) {
+    val appleColors = LocalAppleColors.current
     Text(
         text = failure.reason,
-        color = MaterialTheme.colorScheme.error,
+        color = appleColors.destructive,
         maxLines = 3,
         overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.bodySmall,
+        style = AppleTypography.footnote,
     )
     if (failure.failedVideos.isNotEmpty()) {
         Text(
@@ -154,7 +300,7 @@ private fun FailureText(failure: AnimeDownload.Failure) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodySmall,
+            style = AppleTypography.footnote,
         )
     }
 }
@@ -196,51 +342,63 @@ fun AnimeDownloadQueueSummaryCard(
     summary: AnimeDownloadQueueSummary,
     modifier: Modifier = Modifier,
 ) {
-    val (icon, headline) = when {
-        summary.active > 0 ->
-            MaterialSymbols.Rounded.Download to
-                stringResource(TLMR.strings.download_summary_active, summary.active, summary.total)
+    val appleColors = LocalAppleColors.current
+    val (icon, badgeColor, headline) = when {
+        summary.active > 0 -> Triple(
+            MaterialSymbols.Rounded.Download,
+            appleColors.accent,
+            stringResource(TLMR.strings.download_summary_active, summary.active, summary.total),
+        )
 
-        summary.paused ->
-            MaterialSymbols.Rounded.Pause to
-                stringResource(TLMR.strings.download_summary_paused, summary.total)
+        summary.paused -> Triple(
+            MaterialSymbols.Rounded.Pause,
+            AppleOrange,
+            stringResource(TLMR.strings.download_summary_paused, summary.total),
+        )
 
-        else -> MaterialSymbols.Rounded.Schedule to stringResource(TLMR.strings.download_summary_queued, summary.total)
+        else -> Triple(
+            MaterialSymbols.Rounded.Schedule,
+            Color(0xFF8E8E93),
+            stringResource(TLMR.strings.download_summary_queued, summary.total),
+        )
     }
     val details = listOfNotNull(
         summary.bytesPerSecond?.takeIf { summary.active > 0 }?.let(DownloadFormat::speed),
         summary.timeLeft?.let { stringResource(TLMR.strings.download_summary_time_left, DownloadFormat.timeLeft(it)) },
     )
-    Surface(
+    AppleGroupedCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = MaterialTheme.padding.medium, vertical = MaterialTheme.padding.small),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = AppleShapes.Medium,
     ) {
         Row(
-            modifier = Modifier.padding(MaterialTheme.padding.medium),
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SummaryIcon(icon, MaterialTheme.colorScheme.primary)
+            SummaryIcon(icon = icon, badgeColor = badgeColor)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(text = headline, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    text = headline,
+                    style = AppleTypography.headline.tabular(),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
                 if (details.isNotEmpty()) {
                     Text(
                         text = details.joinToString(SEPARATOR),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = tabularBodySmall(),
+                        style = tabularFootnote(),
                     )
                 }
                 if (summary.unfinished > 0) {
                     Text(
                         text = stringResource(TLMR.strings.download_summary_unfinished, summary.unfinished),
-                        color = MaterialTheme.colorScheme.tertiary,
-                        style = MaterialTheme.typography.bodySmall,
+                        color = AppleOrange,
+                        style = AppleTypography.footnote.tabular(),
                     )
                 }
             }
@@ -249,8 +407,12 @@ fun AnimeDownloadQueueSummaryCard(
 }
 
 @Composable
-private fun SummaryIcon(icon: ImageVector, tint: Color) {
-    Icon(imageVector = icon, contentDescription = null, tint = tint)
+private fun SummaryIcon(icon: ImageVector, badgeColor: Color) {
+    AppleIconBadge(
+        icon = icon,
+        containerColor = badgeColor,
+        size = 32.dp,
+    )
 }
 
 private const val SEPARATOR = " · "

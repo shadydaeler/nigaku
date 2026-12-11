@@ -49,6 +49,7 @@ import tachiyomi.presentation.widget.components.anime.CoverHeight
 import tachiyomi.presentation.widget.components.anime.CoverWidth
 import tachiyomi.presentation.widget.components.anime.LockedAnimeWidget
 import tachiyomi.presentation.widget.components.anime.UpdatesAnimeWidget
+import tachiyomi.presentation.widget.util.WidgetInnerPadding
 import tachiyomi.presentation.widget.util.appWidgetBackgroundRadius
 import tachiyomi.presentation.widget.util.calculateRowAndColumnCount
 import kotlin.time.Clock
@@ -71,11 +72,19 @@ abstract class BaseAnimeUpdatesGridGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         context.metroGraph<PresentationWidgetGraph>().inject(this)
         val locked = preferences.useAuthenticator.get()
+        // Concentric Apple geometry: 24.dp outer radius - 14.dp padding = 10.dp inner cover radius
+        val effectiveTopPadding = maxOf(topPadding, WidgetInnerPadding)
+        val effectiveBottomPadding = maxOf(bottomPadding, WidgetInnerPadding)
         val containerModifier = GlanceModifier
             .fillMaxSize()
             .background(background)
             .appWidgetBackground()
-            .padding(top = topPadding, bottom = bottomPadding)
+            .padding(
+                start = WidgetInnerPadding,
+                end = WidgetInnerPadding,
+                top = effectiveTopPadding,
+                bottom = effectiveBottomPadding,
+            )
             .appWidgetBackgroundRadius()
 
         val manager = GlanceAppWidgetManager(context)
@@ -83,7 +92,7 @@ abstract class BaseAnimeUpdatesGridGlanceWidget : GlanceAppWidget() {
         val (rowCount, columnCount) = ids
             .flatMap { manager.getAppWidgetSizes(it) }
             .maxBy { it.height.value * it.width.value }
-            .calculateRowAndColumnCount(topPadding, bottomPadding)
+            .calculateRowAndColumnCount(effectiveTopPadding, effectiveBottomPadding)
 
         provideContent {
             // If app lock enabled, don't do anything
@@ -106,8 +115,8 @@ abstract class BaseAnimeUpdatesGridGlanceWidget : GlanceAppWidget() {
             UpdatesAnimeWidget(
                 data = data,
                 contentColor = foreground,
-                topPadding = topPadding,
-                bottomPadding = bottomPadding,
+                topPadding = effectiveTopPadding,
+                bottomPadding = effectiveBottomPadding,
                 modifier = containerModifier,
             )
         }

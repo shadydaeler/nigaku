@@ -1,12 +1,12 @@
 package mihon.feature.upcoming.anime
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,14 +21,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.TabbedDialog
-import eu.kanade.presentation.components.TabbedDialogPaddings
 import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.LocalNavigator
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.SettingsItemsPaddings
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.components.TriStateItem
-import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.util.collectAsState
@@ -63,17 +64,21 @@ fun UpcomingAnimeScreen() {
 private fun ColumnScope.CategoryFilterSheet(
     viewModel: UpcomingAnimeViewModel,
 ) {
+    val appleColors = LocalAppleColors.current
+    val cardColor = if (appleColors.isDark) {
+        appleColors.tertiaryGroupedBackground
+    } else {
+        appleColors.secondaryGroupedBackground
+    }
+
     Text(
-        stringResource(MR.strings.pref_filter_upcoming_categories_details),
+        text = stringResource(MR.strings.pref_filter_upcoming_categories_details),
+        style = AppleTypography.footnote,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = SettingsItemsPaddings.Horizontal,
-                vertical = SettingsItemsPaddings.Vertical,
-            ),
+            .padding(horizontal = 4.dp),
     )
-
-    HorizontalDivider(modifier = Modifier.padding(MaterialTheme.padding.extraSmall))
 
     val allCategories by viewModel.getCategories.subscribe().collectAsState(initial = emptyList())
 
@@ -95,7 +100,10 @@ private fun ColumnScope.CategoryFilterSheet(
         }.toMutableStateList()
     }
 
-    Column {
+    AppleGroupedCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = cardColor,
+    ) {
         allCategories.fastForEachIndexed { idx, category ->
             val state = selected[idx]
             TriStateItem(
@@ -106,6 +114,9 @@ private fun ColumnScope.CategoryFilterSheet(
                     viewModel.cycleCategory(category)
                 },
             )
+            if (idx < allCategories.lastIndex) {
+                AppleInsetDivider(startIndent = 52.dp)
+            }
         }
     }
 }
@@ -122,8 +133,10 @@ fun UpcomingFilterDialog(
     ) {
         Column(
             modifier = Modifier
-                .padding(vertical = TabbedDialogPaddings.Vertical)
-                .verticalScroll(rememberScrollState()),
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             CategoryFilterSheet(viewModel = viewModel)
         }

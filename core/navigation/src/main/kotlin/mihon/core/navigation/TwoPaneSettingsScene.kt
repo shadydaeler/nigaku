@@ -1,18 +1,24 @@
 package mihon.core.navigation
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavMetadataKey
 import androidx.navigation3.runtime.contains
@@ -21,9 +27,9 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import mihon.presentation.core.util.isTabletUi
-import soup.compose.material.motion.animation.materialSharedAxisX
-import soup.compose.material.motion.animation.rememberSlideDistance
-import tachiyomi.presentation.core.components.TwoPanelBox
+import tachiyomi.presentation.core.apple.AppleTransitions
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.LocalAppleColors
 
 val LocalBackButtonVisibility = compositionLocalOf { true }
 
@@ -40,30 +46,56 @@ data class TwoPaneSettingsScene<T : Any>(
     override val entries: List<NavEntry<T>> = listOf(firstEntry, secondEntry)
     override val content: @Composable (() -> Unit) = {
         val insets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal)
-        TwoPanelBox(
-            startContent = { firstEntry.Content() },
-            endContent = {
+        val appleColors = LocalAppleColors.current
+        val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(appleColors.groupedBackground)
+                .windowInsetsPadding(insets)
+                .consumeWindowInsets(insets),
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(320.dp)
+                    .fillMaxHeight()
+                    .background(appleColors.secondaryGroupedBackground),
+            ) {
+                firstEntry.Content()
+            }
+            Box(
+                modifier = Modifier
+                    .width(0.5.dp)
+                    .fillMaxHeight()
+                    .background(appleColors.separator),
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(appleColors.groupedBackground),
+            ) {
                 CompositionLocalProvider(LocalBackButtonVisibility provides false) {
-                    val slideDistance = rememberSlideDistance()
                     AnimatedContent(
                         targetState = secondEntry to detailDepth,
                         contentKey = { (entry) -> entry.contentKey },
                         transitionSpec = {
-                            materialSharedAxisX(
-                                forward = targetState.second >= initialState.second,
-                                slideDistance = slideDistance,
-                            )
+                            if (targetState.second >= initialState.second) {
+                                AppleTransitions.parallaxPush(reduceMotion)
+                            } else {
+                                AppleTransitions.parallaxPop(reduceMotion)
+                            }
                         },
+                        label = "twoPaneSettingsDetail",
                     ) { (entry) ->
-                        entry.Content()
+                        CompositionLocalProvider(LocalAnimatedVisibilityScope provides this) {
+                            entry.Content()
+                        }
                     }
                 }
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(insets)
-                .consumeWindowInsets(insets),
-        )
+            }
+        }
     }
 
     companion object {

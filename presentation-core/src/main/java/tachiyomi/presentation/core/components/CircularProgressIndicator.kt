@@ -8,13 +8,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.apple.AppleActivitySpinner
+import tachiyomi.presentation.core.apple.AppleTransitions
+import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 
 /**
  * A combined [CircularProgressIndicator] that always rotates.
@@ -41,27 +44,35 @@ fun CombinedCircularProgressIndicator(
     progress: () -> Float,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     AnimatedContent(
         targetState = progress() == 0f,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        transitionSpec = { AppleTransitions.tabCrossFade(reduceMotion) },
         label = "progressState",
         modifier = modifier,
     ) { indeterminate ->
         if (indeterminate) {
             // Indeterminate
-            CircularProgressIndicator()
+            AppleActivitySpinner(
+                modifier = Modifier.size(28.dp),
+                color = MaterialTheme.colorScheme.primary,
+            )
         } else {
             // Determinate
-            val infiniteTransition = rememberInfiniteTransition(label = "infiniteRotation")
-            val rotation by infiniteTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(2000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
-                label = "rotation",
-            )
+            val rotation = if (reduceMotion) {
+                0f
+            } else {
+                val infiniteTransition = rememberInfiniteTransition(label = "infiniteRotation")
+                infiniteTransition.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(2000, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                    label = "rotation",
+                ).value
+            }
             val animatedProgress by animateFloatAsState(
                 targetValue = progress(),
                 animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
@@ -70,6 +81,9 @@ fun CombinedCircularProgressIndicator(
             CircularProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.rotate(rotation),
+                strokeWidth = 3.dp,
+                strokeCap = StrokeCap.Round,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
             )
         }
     }

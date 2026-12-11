@@ -17,11 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.githubTheme
 import eu.kanade.presentation.more.settings.screen.player.editor.codeeditor.luaHighlight
@@ -31,6 +34,11 @@ import kotlinx.coroutines.delay
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -75,13 +83,19 @@ fun CustomButtonButtonDialog(
 
     val focusRequester = remember { FocusRequester() }
     val titleAlreadyExists = remember(title) { buttonNames.contains(title) }
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
+        containerColor = appleColors.secondaryGroupedBackground,
+        tonalElevation = 0.dp,
         confirmButton = {
             TextButton(
                 enabled = title.isNotEmpty() && content.text.isNotEmpty() && !titleAlreadyExists,
                 onClick = {
+                    haptics.confirm()
                     onAction(title, content.text, longPressContent.text, startUp.text)
                     onDismissRequest()
                 },
@@ -95,13 +109,16 @@ fun CustomButtonButtonDialog(
             }
         },
         title = {
-            Row {
-                Text(text = stringResource(titleRes))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(titleRes),
+                    style = AppleTypography.headline,
+                )
                 initialState?.id?.let { buttonId ->
                     Spacer(Modifier.weight(1f))
                     Text(
                         text = stringResource(AYMR.strings.pref_player_custom_button_id, buttonId),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = AppleTypography.footnote.tabular(),
                         modifier = Modifier.alpha(alpha = DISABLED_ALPHA),
                     )
                 }
@@ -117,6 +134,7 @@ fun CustomButtonButtonDialog(
                         .focusRequester(focusRequester),
                     value = title,
                     onValueChange = { title = it },
+                    shape = AppleShapes.Small,
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_title))
                     },
@@ -135,6 +153,8 @@ fun CustomButtonButtonDialog(
                 OutlinedTextField(
                     value = content,
                     onValueChange = { content = it.copy(luaHighlight.toAnnotatedString(it.text)) },
+                    shape = AppleShapes.Small,
+                    textStyle = AppleTypography.footnote.copy(fontFamily = FontFamily.Monospace),
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_content))
                     },
@@ -148,6 +168,8 @@ fun CustomButtonButtonDialog(
                 OutlinedTextField(
                     value = longPressContent,
                     onValueChange = { longPressContent = it.copy(luaHighlight.toAnnotatedString(it.text)) },
+                    shape = AppleShapes.Small,
+                    textStyle = AppleTypography.footnote.copy(fontFamily = FontFamily.Monospace),
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_content_long))
                     },
@@ -161,6 +183,8 @@ fun CustomButtonButtonDialog(
                 OutlinedTextField(
                     value = startUp,
                     onValueChange = { startUp = it.copy(luaHighlight.toAnnotatedString(it.text)) },
+                    shape = AppleShapes.Small,
+                    textStyle = AppleTypography.footnote.copy(fontFamily = FontFamily.Monospace),
                     label = {
                         Text(text = stringResource(AYMR.strings.pref_player_custom_button_startup))
                     },
@@ -220,14 +244,24 @@ fun CustomButtonDeleteDialog(
     onDelete: () -> Unit,
     buttonTitle: String,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
+
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
+        containerColor = appleColors.secondaryGroupedBackground,
+        tonalElevation = 0.dp,
         confirmButton = {
             TextButton(onClick = {
+                haptics.reject()
                 onDelete()
                 onDismissRequest()
             }) {
-                Text(text = stringResource(MR.strings.action_ok))
+                Text(
+                    text = stringResource(MR.strings.action_ok),
+                    color = appleColors.destructive,
+                )
             }
         },
         dismissButton = {
@@ -236,10 +270,16 @@ fun CustomButtonDeleteDialog(
             }
         },
         title = {
-            Text(text = stringResource(AYMR.strings.pref_player_custom_button_delete))
+            Text(
+                text = stringResource(AYMR.strings.pref_player_custom_button_delete),
+                style = AppleTypography.headline,
+            )
         },
         text = {
-            Text(text = stringResource(AYMR.strings.pref_player_custom_button_delete_confirm, buttonTitle))
+            Text(
+                text = stringResource(AYMR.strings.pref_player_custom_button_delete_confirm, buttonTitle),
+                style = AppleTypography.body,
+            )
         },
     )
 }

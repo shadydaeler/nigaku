@@ -72,6 +72,7 @@ fun AnimeLibraryPager(
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
             val columns by remember(isLandscape) { getColumnsForOrientation(isLandscape) }
+            val isActivePage = page == state.currentPage
 
             when (displayMode) {
                 LibraryDisplayMode.List -> {
@@ -86,6 +87,7 @@ fun AnimeLibraryPager(
                         onLongClick = onLongClickAnime,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
 
@@ -101,6 +103,7 @@ fun AnimeLibraryPager(
                         onLongClick = onLongClickAnime,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
 
@@ -115,6 +118,7 @@ fun AnimeLibraryPager(
                         onClickContinueWatching = onClickContinueWatching,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
 
@@ -130,6 +134,7 @@ fun AnimeLibraryPager(
                         onClickContinueWatching = onClickContinueWatching,
                         searchQuery = searchQuery,
                         onGlobalSearchClicked = onGlobalSearchClicked,
+                        sharedElementEnabled = isActivePage,
                     )
                 }
                 // KMK <--

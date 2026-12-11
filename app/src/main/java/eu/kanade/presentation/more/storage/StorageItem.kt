@@ -5,14 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,9 +30,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.util.toSize
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.Delete
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
-import tachiyomi.presentation.core.components.material.padding
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.AppleTypography.tabular
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -55,75 +59,81 @@ fun StorageItem(
     modifier: Modifier = Modifier,
     onDelete: (Long) -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     val pluralCount = if (isManga) MR.plurals.manga_num_chapters else AYMR.plurals.anime_num_episodes
-    var showDeleteDialog by remember {
-        mutableStateOf(false)
-    }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        content = {
-            ItemCover.Square(
-                modifier = Modifier.height(48.dp),
-                data = item.thumbnail,
-                contentDescription = item.title,
+    ) {
+        ItemCover.Square(
+            modifier = Modifier.height(48.dp),
+            data = item.thumbnail,
+            contentDescription = item.title,
+            shape = AppleShapes.Small,
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = item.title,
+                style = AppleTypography.body.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
             )
-            Column(
-                modifier = Modifier.weight(1f),
-                content = {
-                    Text(
-                        text = item.title,
-                        style = MaterialTheme.typography.bodyMedium,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.W700,
-                        maxLines = 1,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = {
-                            Box(
-                                modifier = Modifier
-                                    .background(item.color, CircleShape)
-                                    .size(12.dp),
-                            )
-                            Spacer(Modifier.width(MaterialTheme.padding.small))
-                            Text(
-                                text = item.size.toSize(),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .padding(horizontal = MaterialTheme.padding.small / 2)
-                                    .background(MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    .size(MaterialTheme.padding.small / 2),
-                            )
-                            Text(
-                                text = pluralStringResource(
-                                    pluralCount,
-                                    count = item.entriesCount,
-                                    item.entriesCount,
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        },
-                    )
-                },
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .background(item.color, CircleShape)
+                        .size(8.dp),
+                )
+                Text(
+                    text = item.size.toSize(),
+                    style = AppleTypography.footnote.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+                Text(
+                    text = "•",
+                    style = AppleTypography.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                )
+                Text(
+                    text = pluralStringResource(
+                        pluralCount,
+                        count = item.entriesCount,
+                        item.entriesCount,
+                    ),
+                    style = AppleTypography.footnote.tabular(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        IconButton(
+            onClick = {
+                haptics.lightImpact()
+                showDeleteDialog = true
+            },
+        ) {
+            Icon(
+                imageVector = MaterialSymbols.Rounded.Delete,
+                contentDescription = stringResource(MR.strings.action_delete),
+                tint = appleColors.destructive,
             )
-            IconButton(
-                onClick = {
-                    showDeleteDialog = true
-                },
-                content = {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(MR.strings.action_delete),
-                    )
-                },
-            )
-        },
-    )
+        }
+    }
 
     if (showDeleteDialog) {
         ItemDeleteDialog(
@@ -131,6 +141,7 @@ fun StorageItem(
             isManga = isManga,
             onDismissRequest = { showDeleteDialog = false },
             onDelete = {
+                haptics.confirm()
                 onDelete(item.id)
             },
         )
@@ -144,26 +155,28 @@ private fun ItemDeleteDialog(
     onDismissRequest: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val appleColors = LocalAppleColors.current
+
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = AppleShapes.Dialog,
         confirmButton = {
             TextButton(
                 onClick = {
                     onDelete()
                     onDismissRequest()
                 },
-                content = {
-                    Text(text = stringResource(MR.strings.action_ok))
-                },
-            )
+            ) {
+                Text(
+                    text = stringResource(MR.strings.action_ok),
+                    color = appleColors.destructive,
+                )
+            }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismissRequest,
-                content = {
-                    Text(text = stringResource(MR.strings.action_cancel))
-                },
-            )
+            TextButton(onClick = onDismissRequest) {
+                Text(text = stringResource(MR.strings.action_cancel))
+            }
         },
         title = {
             Text(
@@ -183,17 +196,18 @@ private fun ItemDeleteDialog(
 @Preview(showBackground = true)
 @Composable
 private fun StorageItemPreview() {
-    StorageItem(
-        item = StorageItem(
-            id = 0L,
-            title = "Manga Title",
-            size = 123456789L,
-            thumbnail = null,
-            entriesCount = 123,
-            color = Color.Red,
-        ),
-        isManga = true,
-        onDelete = {
-        },
-    )
+    AppleGroupedCard(shape = AppleShapes.Medium) {
+        StorageItem(
+            item = StorageItem(
+                id = 0L,
+                title = "Manga Title",
+                size = 123456789L,
+                thumbnail = null,
+                entriesCount = 123,
+                color = Color.Red,
+            ),
+            isManga = true,
+            onDelete = {},
+        )
+    }
 }

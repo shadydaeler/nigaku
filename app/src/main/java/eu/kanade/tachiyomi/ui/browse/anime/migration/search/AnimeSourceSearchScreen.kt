@@ -1,8 +1,6 @@
 package eu.kanade.tachiyomi.ui.browse.anime.migration.search
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -32,10 +30,14 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateSeasonSelectRoute
 import mihon.core.navigation.WebViewRoute
 import mihon.feature.migration.list.AnimeMatchOverrideEvent
+import mihon.icons.materialsymbols.MaterialSymbols
+import mihon.icons.materialsymbols.rounded.FilterList
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.material.ExtendedFloatingActionButton
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -64,11 +66,13 @@ fun AnimeSourceSearchScreen(
     val state by viewModel.state.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val haptics = currentAppleHaptics()
     // KMK -->
     val context = LocalContext.current
     // KMK <-
 
     Scaffold(
+        containerColor = LocalAppleColors.current.groupedBackground,
         topBar = { scrollBehavior ->
             SearchToolbar(
                 searchQuery = state.toolbarQuery ?: "",
@@ -82,8 +86,11 @@ fun AnimeSourceSearchScreen(
             AnimatedVisibility(visible = state.filters.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     text = { Text(text = stringResource(MR.strings.action_filter)) },
-                    icon = { Icon(Icons.Outlined.FilterList, contentDescription = "") },
-                    onClick = viewModel::openFilterSheet,
+                    icon = { Icon(MaterialSymbols.Rounded.FilterList, contentDescription = null) },
+                    onClick = {
+                        haptics.lightImpact()
+                        viewModel.openFilterSheet()
+                    },
                 )
             }
         },

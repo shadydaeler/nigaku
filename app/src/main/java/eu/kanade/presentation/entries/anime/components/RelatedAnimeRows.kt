@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.InLibraryBadge
@@ -28,6 +29,7 @@ import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeRelationGroup
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.domain.library.model.LibraryDisplayMode
+import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.components.material.padding
 import kotlin.math.ceil
 
@@ -79,15 +81,13 @@ fun RelatedAnimeRows(
                                 Column {
                                     Text(
                                         text = relation.name,
-                                        style = MaterialTheme.typography.titleSmall,
+                                        style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    Spacer(Modifier.height(MaterialTheme.padding.extraSmall))
+                                    Spacer(Modifier.height(6.dp))
                                     Row(
-                                        horizontalArrangement = Arrangement.spacedBy(
-                                            MaterialTheme.padding.extraSmall,
-                                        ),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         relation.anime.forEach { anime ->
                                             Box(modifier = Modifier.widthIn(max = RELATED_ITEM_WIDTH)) {
@@ -116,7 +116,7 @@ fun RelatedAnimeRows(
         multis.forEach { relation ->
             Text(
                 text = relation.name,
-                style = MaterialTheme.typography.titleSmall,
+                style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.padding(
                     start = MaterialTheme.padding.small,
                     end = MaterialTheme.padding.small,
@@ -126,7 +126,7 @@ fun RelatedAnimeRows(
 
             LazyRow(
                 contentPadding = PaddingValues(MaterialTheme.padding.small),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(relation.anime, key = { it.id }) { anime ->
                     Box(modifier = Modifier.width(RELATED_ITEM_WIDTH)) {

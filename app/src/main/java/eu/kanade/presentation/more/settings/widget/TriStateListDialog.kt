@@ -2,34 +2,44 @@ package eu.kanade.presentation.more.settings.widget
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.AdaptiveSheet
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.CheckBoxOutlineBlank
 import mihon.icons.materialsymbols.roundedfilled.CheckBox
 import mihon.icons.materialsymbols.roundedfilled.DisabledByDefault
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.apple.AppleGroupedCard
+import tachiyomi.presentation.core.apple.AppleInsetDivider
+import tachiyomi.presentation.core.apple.ApplePillButton
+import tachiyomi.presentation.core.apple.AppleShapes
+import tachiyomi.presentation.core.apple.AppleTypography
+import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.applePressable
+import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.i18n.stringResource
 
 private enum class State {
@@ -53,6 +63,8 @@ fun <T> TriStateListDialog(
     // AM (DISCORD)>
     onlyChecked: Boolean = false,
 ) {
+    val appleColors = LocalAppleColors.current
+    val haptics = currentAppleHaptics()
     val selected = remember {
         items
             .map {
@@ -64,89 +76,132 @@ fun <T> TriStateListDialog(
             }
             .toMutableStateList()
     }
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text(text = title) },
-        text = {
-            Column {
-                if (message != null) {
-                    Text(
-                        text = message,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                }
+    AdaptiveSheet(onDismissRequest = onDismissRequest) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+        ) {
+            Text(
+                text = title,
+                style = AppleTypography.headline,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+            )
+            if (message != null) {
+                Text(
+                    text = message,
+                    style = AppleTypography.footnote,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                )
+            }
 
-                Box {
-                    val listState = rememberLazyListState()
-                    LazyColumn(state = listState) {
-                        itemsIndexed(items = items) { index, item ->
-                            val state = selected[index]
-                            Row(
-                                modifier = Modifier
-                                    .clip(MaterialTheme.shapes.small)
-                                    .clickable {
-                                        selected[index] = when (state) {
-                                            State.UNCHECKED -> State.CHECKED
+            AppleGroupedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = AppleShapes.Medium,
+                containerColor = appleColors.tertiaryGroupedBackground,
+            ) {
+                val listState = rememberLazyListState()
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.heightIn(max = 380.dp),
+                ) {
+                    itemsIndexed(items = items) { index, item ->
+                        if (index > 0) {
+                            AppleInsetDivider(startIndent = 16.dp)
+                        }
+                        val state = selected[index]
+                        val interactionSource = remember { MutableInteractionSource() }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .applePressable(pressedScale = 0.985f, interactionSource = interactionSource)
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = null,
+                                ) {
+                                    haptics.segmentTick()
+                                    selected[index] = when (state) {
+                                        State.UNCHECKED -> State.CHECKED
 
-                                            // AM (DISCORD)>
-                                            State.CHECKED -> if (onlyChecked) State.UNCHECKED else State.INVERSED
+                                        // AM (DISCORD)>
+                                        State.CHECKED -> if (onlyChecked) State.UNCHECKED else State.INVERSED
 
-                                            State.INVERSED -> State.UNCHECKED
-                                        }
+                                        State.INVERSED -> State.UNCHECKED
                                     }
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    modifier = Modifier.padding(end = 20.dp),
-                                    imageVector = when (state) {
-                                        State.UNCHECKED -> MaterialSymbols.Rounded.CheckBoxOutlineBlank
-                                        State.CHECKED -> MaterialSymbols.RoundedFilled.CheckBox
-                                        State.INVERSED -> MaterialSymbols.RoundedFilled.DisabledByDefault
+                                }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                modifier = Modifier.padding(end = 14.dp),
+                                imageVector = when (state) {
+                                    State.UNCHECKED -> MaterialSymbols.Rounded.CheckBoxOutlineBlank
+                                    State.CHECKED -> MaterialSymbols.RoundedFilled.CheckBox
+                                    State.INVERSED -> MaterialSymbols.RoundedFilled.DisabledByDefault
+                                },
+                                tint = when (state) {
+                                    State.UNCHECKED -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    State.CHECKED -> appleColors.accent
+                                    State.INVERSED -> appleColors.destructive
+                                },
+                                contentDescription = stringResource(
+                                    when (state) {
+                                        State.UNCHECKED -> MR.strings.disabled
+                                        State.CHECKED -> MR.strings.disabled
+                                        State.INVERSED -> MR.strings.disabled
                                     },
-                                    tint = if (state == State.UNCHECKED) {
-                                        LocalContentColor.current
-                                    } else {
-                                        MaterialTheme.colorScheme.primary
-                                    },
-                                    contentDescription = stringResource(
-                                        when (state) {
-                                            State.UNCHECKED -> MR.strings.disabled
-                                            State.CHECKED -> MR.strings.disabled
-                                            State.INVERSED -> MR.strings.disabled
-                                        },
-                                    ),
-                                )
-                                Text(text = itemLabel(item))
-                            }
+                                ),
+                            )
+                            Text(
+                                text = itemLabel(item),
+                                style = AppleTypography.body,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                         }
                     }
-
-                    if (listState.canScrollBackward) HorizontalDivider(modifier = Modifier.align(Alignment.TopCenter))
-                    if (listState.canScrollForward) HorizontalDivider(modifier = Modifier.align(Alignment.BottomCenter))
                 }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(text = stringResource(MR.strings.action_cancel))
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val included = items.mapIndexedNotNull { index, category ->
-                        if (selected[index] == State.CHECKED) category else null
-                    }
-                    val excluded = items.mapIndexedNotNull { index, category ->
-                        if (selected[index] == State.INVERSED) category else null
-                    }
-                    onValueChanged(included, excluded)
-                },
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(text = stringResource(MR.strings.action_ok))
+                TextButton(
+                    onClick = {
+                        haptics.lightImpact()
+                        onDismissRequest()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(MR.strings.action_cancel),
+                        color = appleColors.accent,
+                    )
+                }
+                ApplePillButton(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                    onClick = {
+                        haptics.confirm()
+                        val included = items.mapIndexedNotNull { index, category ->
+                            if (selected[index] == State.CHECKED) category else null
+                        }
+                        val excluded = items.mapIndexedNotNull { index, category ->
+                            if (selected[index] == State.INVERSED) category else null
+                        }
+                        onValueChanged(included, excluded)
+                    },
+                ) {
+                    Text(text = stringResource(MR.strings.action_ok))
+                }
             }
-        },
-    )
+        }
+    }
 }

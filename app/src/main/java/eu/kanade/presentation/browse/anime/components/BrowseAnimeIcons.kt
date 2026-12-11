@@ -23,11 +23,13 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Dangerous
 import mihon.icons.materialsymbols.rounded.Warning
 import tachiyomi.domain.source.anime.model.AnimeSource
+import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.source.local.entries.anime.LocalAnimeSource
 
 private val defaultModifier = Modifier
     .height(40.dp)
     .aspectRatio(1f)
+    .clip(AppleShapes.Small)
 
 @Composable
 fun AnimeSourceIcon(
@@ -79,7 +81,7 @@ fun AnimeExtensionIcon(
                 placeholder = ColorPainter(Color(0x1F888888)),
                 error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
                 modifier = modifier
-                    .clip(MaterialTheme.shapes.extraSmall),
+                    .clip(AppleShapes.Small),
             )
         }
 
@@ -90,7 +92,8 @@ fun AnimeExtensionIcon(
                 contentDescription = null,
                 placeholder = defaultIcon,
                 error = defaultIcon,
-                modifier = modifier,
+                modifier = modifier
+                    .clip(AppleShapes.Small),
             )
         }
 
