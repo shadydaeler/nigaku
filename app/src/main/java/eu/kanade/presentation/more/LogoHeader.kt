@@ -53,7 +53,7 @@ fun LogoHeader(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_ani),
+                    painter = painterResource(R.drawable.ic_nigaku),
                     contentDescription = null,
                     tint = appleColors.accent,
                     modifier = Modifier.size(44.dp),
