@@ -554,8 +554,11 @@ fun AppleLargeTopBar(
     }
 
     val isSearchActive = searchQuery != null && onChangeSearchQuery != null
-    val rawFraction = (collapsedFraction ?: scrollBehavior?.state?.collapsedFraction ?: 0f)
-        .coerceIn(0f, 1f)
+    val rawFraction by remember(collapsedFraction, scrollBehavior) {
+        derivedStateOf {
+            (collapsedFraction ?: scrollBehavior?.state?.collapsedFraction ?: 0f).coerceIn(0f, 1f)
+        }
+    }
     val searchTransitionFraction by animateFloatAsState(
         targetValue = if (isSearchActive) 1f else 0f,
         animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
