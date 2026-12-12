@@ -4,12 +4,13 @@ permissions:
   contents: write
 
 on:
-  push:
-    branches:
-
-      - '*'
-    tags:
-      - v*
+  workflow_dispatch:
+  # push:
+  #   branches:
+  #
+  #     - '*'
+  #   tags:
+  #     - v*
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
