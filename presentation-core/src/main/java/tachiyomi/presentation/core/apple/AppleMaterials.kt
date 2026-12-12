@@ -93,16 +93,23 @@ fun Modifier.appleGlass(
     }
 
     val borderWidth = if (accessibility.increaseContrast) 1.dp else 0.5.dp
-    val borderBrush = if (accessibility.increaseContrast) {
-        val contrastColor = appleColors.separator.copy(alpha = 0.85f)
-        Brush.verticalGradient(listOf(contrastColor, contrastColor))
-    } else {
-        Brush.verticalGradient(
-            listOf(
-                appleColors.glassBorderTop,
-                appleColors.glassBorderBottom,
-            ),
-        )
+    val borderBrush = remember(
+        accessibility.increaseContrast,
+        appleColors.separator,
+        appleColors.glassBorderTop,
+        appleColors.glassBorderBottom,
+    ) {
+        if (accessibility.increaseContrast) {
+            val contrastColor = appleColors.separator.copy(alpha = 0.85f)
+            Brush.verticalGradient(listOf(contrastColor, contrastColor))
+        } else {
+            Brush.verticalGradient(
+                listOf(
+                    appleColors.glassBorderTop,
+                    appleColors.glassBorderBottom,
+                ),
+            )
+        }
     }
 
     val useSolidFallback =
@@ -153,7 +160,7 @@ fun Modifier.appleGlass(
             HazeBlurStyle {
                 blurEnabled(true)
                 blurRadius(tier.blurRadius)
-                noiseFactor(0.04f)
+                noiseFactor(0f)
                 backgroundColor(baseSurface)
                 colorEffects(listOf(HazeColorEffect.tint(tintColor)))
                 fallbackColorEffect(HazeColorEffect.tint(fallbackTint))

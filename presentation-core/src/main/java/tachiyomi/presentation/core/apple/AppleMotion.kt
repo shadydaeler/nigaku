@@ -1,9 +1,9 @@
 package tachiyomi.presentation.core.apple
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -11,21 +11,25 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
@@ -75,68 +79,154 @@ fun Modifier.applePressable(
     pressedScale: Float = 0.96f,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
-): Modifier = composed {
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    var isPressed by remember { mutableStateOf(false) }
+): Modifier = this.then(
+    ApplePressableElement(
+        pressedScale = pressedScale,
+        enabled = enabled,
+        interactionSource = interactionSource,
+    ),
+)
 
-    if (!enabled && isPressed) {
-        isPressed = false
+private data class ApplePressableElement(
+    val pressedScale: Float,
+    val enabled: Boolean,
+    val interactionSource: MutableInteractionSource?,
+) : ModifierNodeElement<ApplePressableNode>() {
+    override fun create(): ApplePressableNode = ApplePressableNode(
+        pressedScale = pressedScale,
+        enabled = enabled,
+        interactionSource = interactionSource,
+    )
+
+    override fun update(node: ApplePressableNode) {
+        node.update(
+            pressedScale = pressedScale,
+            enabled = enabled,
+            interactionSource = interactionSource,
+        )
     }
 
-    if (interactionSource != null) {
-        LaunchedEffect(interactionSource, enabled) {
-            if (!enabled) {
-                isPressed = false
-                return@LaunchedEffect
-            }
-            interactionSource.interactions.collect { interaction ->
+    override fun InspectorInfo.inspectableProperties() {
+        name = "applePressable"
+        properties["pressedScale"] = pressedScale
+        properties["enabled"] = enabled
+        properties["interactionSource"] = interactionSource
+    }
+}
+
+private class ApplePressableNode(
+    private var pressedScale: Float,
+    private var enabled: Boolean,
+    private var interactionSource: MutableInteractionSource?,
+) : Modifier.Node(),
+    DrawModifierNode,
+    PointerInputModifierNode,
+    CompositionLocalConsumerModifierNode {
+
+    private var isPressed = false
+    private var currentScale = 1f
+    private var interactionJob: Job? = null
+    private var animationJob: Job? = null
+    private var animatable: Animatable<Float, *>? = null
+
+    override fun onAttach() {
+        startCollectingInteractions()
+    }
+
+    override fun onDetach() {
+        interactionJob?.cancel()
+        interactionJob = null
+        animationJob?.cancel()
+        animationJob = null
+        isPressed = false
+        currentScale = 1f
+    }
+
+    fun update(
+        pressedScale: Float,
+        enabled: Boolean,
+        interactionSource: MutableInteractionSource?,
+    ) {
+        val sourceChanged = this.interactionSource != interactionSource
+        val enabledChanged = this.enabled != enabled
+        this.pressedScale = pressedScale
+        this.enabled = enabled
+        this.interactionSource = interactionSource
+
+        if (!enabled && isPressed) {
+            setPressed(false)
+        }
+        if (sourceChanged || enabledChanged) {
+            startCollectingInteractions()
+        }
+    }
+
+    private fun startCollectingInteractions() {
+        interactionJob?.cancel()
+        interactionJob = null
+        val source = interactionSource
+        if (!isAttached || !enabled || source == null) return
+        interactionJob = coroutineScope.launch {
+            source.interactions.collect { interaction ->
                 when (interaction) {
-                    is PressInteraction.Press -> isPressed = true
-                    is PressInteraction.Release, is PressInteraction.Cancel -> isPressed = false
+                    is PressInteraction.Press -> setPressed(true)
+                    is PressInteraction.Release, is PressInteraction.Cancel -> setPressed(false)
                 }
             }
         }
     }
 
-    val activePressed = isPressed && enabled
-    val scale by animateFloatAsState(
-        targetValue = if (!reduceMotion && activePressed) pressedScale else 1f,
-        animationSpec = if (activePressed) {
-            tween(durationMillis = 100)
+    private fun setPressed(pressed: Boolean) {
+        val effective = pressed && enabled
+        if (isPressed == effective) return
+        isPressed = effective
+        if (!isAttached) return
+
+        val reduceMotion = currentValueOf(LocalAppleAccessibility).reduceMotion
+        val targetScale = if (!reduceMotion && effective) pressedScale else 1f
+        val spec = if (effective) {
+            tween<Float>(durationMillis = 100)
         } else {
             appleSpring(response = 0.32f, damping = 1.0f)
-        },
-        label = "applePressableScale",
-    )
-    val alpha by animateFloatAsState(
-        targetValue = if (reduceMotion && activePressed) 0.7f else 1f,
-        animationSpec = tween(durationMillis = 100),
-        label = "applePressableAlpha",
-    )
+        }
 
-    val pointerModifier = if (interactionSource == null && enabled) {
-        Modifier.pointerInput(enabled) {
-            awaitEachGesture {
-                awaitFirstDown(requireUnconsumed = false)
-                isPressed = true
-                try {
-                    waitForUpOrCancellation()
-                } finally {
-                    isPressed = false
-                }
+        val anim = animatable ?: Animatable(currentScale).also { animatable = it }
+        animationJob?.cancel()
+        animationJob = coroutineScope.launch {
+            anim.animateTo(targetScale, animationSpec = spec) {
+                currentScale = value
+                invalidateDraw()
             }
         }
-    } else {
-        Modifier
     }
 
-    this
-        .then(pointerModifier)
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
-            this.alpha = alpha
+    override fun onPointerEvent(
+        pointerEvent: PointerEvent,
+        pass: PointerEventPass,
+        bounds: IntSize,
+    ) {
+        if (interactionSource != null || !enabled || pass != PointerEventPass.Main) return
+        when (pointerEvent.type) {
+            PointerEventType.Press -> setPressed(true)
+            PointerEventType.Release, PointerEventType.Exit -> setPressed(false)
         }
+    }
+
+    override fun onCancelPointerInput() {
+        if (interactionSource == null) {
+            setPressed(false)
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        if (currentScale == 1f) {
+            drawContent()
+        } else {
+            scale(scaleX = currentScale, scaleY = currentScale) {
+                this@draw.drawContent()
+            }
+        }
+    }
 }
 
 object AppleTransitions {

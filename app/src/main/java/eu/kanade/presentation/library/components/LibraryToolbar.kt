@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -166,7 +167,9 @@ private fun LibraryRegularToolbar(
     }
 
     val isSearchActive = searchQuery != null
-    val hasScrolled = (scrollBehavior?.state?.contentOffset ?: 0f) < -4f
+    val hasScrolled by remember(scrollBehavior) {
+        derivedStateOf { (scrollBehavior?.state?.contentOffset ?: 0f) < -4f }
+    }
 
     val focusRequester = remember { FocusRequester() }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
