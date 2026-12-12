@@ -3,6 +3,11 @@
     <item
         android:width="108dp"
         android:height="108dp"
-        android:drawable="@drawable/ic_ani"
+        android:drawable="@drawable/ic_nigaku_background"
+        android:gravity="center" />
+    <item
+        android:width="108dp"
+        android:height="108dp"
+        android:drawable="@drawable/ic_nigaku_foreground"
         android:gravity="center" />
 </layer-list>
