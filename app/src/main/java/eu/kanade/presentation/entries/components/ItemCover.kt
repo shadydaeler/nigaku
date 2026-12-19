@@ -40,9 +40,9 @@ enum class ItemCover(val ratio: Float) {
         onClick: (() -> Unit)? = null,
         sharedElementKey: String? = null,
     ) {
-        val haptics = currentAppleHaptics()
-        val interactionSource = remember { MutableInteractionSource() }
         val interactiveModifier = if (onClick != null) {
+            val haptics = currentAppleHaptics()
+            val interactionSource = remember { MutableInteractionSource() }
             Modifier
                 .applePressable(
                     pressedScale = 0.96f,
@@ -77,11 +77,11 @@ enum class ItemCover(val ratio: Float) {
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
-fun Modifier.appleSharedCover(key: String?): Modifier = composed {
+fun Modifier.appleSharedCover(key: String?): Modifier = if (key == null) this else composed {
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    if (reduceMotion || key == null || sharedTransitionScope == null || animatedVisibilityScope == null) {
+    if (reduceMotion || sharedTransitionScope == null || animatedVisibilityScope == null) {
         this
     } else {
         with(sharedTransitionScope) {

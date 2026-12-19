@@ -25,8 +25,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
-import coil3.compose.SubcomposeAsyncImage
 import eu.kanade.presentation.entries.components.appleSharedCover
 import eu.kanade.tachiyomi.R
 import tachiyomi.domain.entries.anime.model.Anime
@@ -36,6 +36,8 @@ import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.applePressable
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.domain.entries.anime.model.AnimeCover as DomainAnimeCover
+
+private enum class CoverStatus { Loading, Success, Error }
 
 enum class AnimeCover(val ratio: Float) {
     Square(1f / 1f),
@@ -70,22 +72,19 @@ enum class AnimeCover(val ratio: Float) {
         // KMK <--
         sharedElementKey: String? = null,
     ) {
-        // KMK -->
-        var succeed by remember { mutableStateOf(false) }
-        // KMK <--
-        val haptics = currentAppleHaptics()
-        val interactionSource = remember { MutableInteractionSource() }
-
+        var status by remember { mutableStateOf(CoverStatus.Loading) }
         val modifierColored = modifier
             .appleSharedCover(sharedElementKey)
             .aspectRatio(ratio)
             .clip(shape)
             // KMK -->
-            .alpha(if (succeed) alpha else 1f)
+            .alpha(if (status == CoverStatus.Success) alpha else 1f)
             .background(bgColor ?: CoverPlaceholderColor)
             // KMK <--
             .then(
                 if (onClick != null) {
+                    val haptics = currentAppleHaptics()
+                    val interactionSource = remember { MutableInteractionSource() }
                     Modifier
                         .applePressable(
                             pressedScale = 0.96f,
@@ -105,63 +104,43 @@ enum class AnimeCover(val ratio: Float) {
                 },
             )
 
-        SubcomposeAsyncImage(
-            model = data,
-            // KMK -->
-            loading = {
-                Box(
-                    modifier = modifierColored,
-                ) {
-                    AppleActivitySpinner(
-                        color = tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
-                        modifier = Modifier
-                            .size(
-                                when (size) {
-                                    Size.Big -> COVER_TEMPLATE_SIZE_BIG
-                                    Size.Medium -> COVER_TEMPLATE_SIZE_MEDIUM
-                                    else -> COVER_TEMPLATE_SIZE_NORMAL
-                                },
-                            )
-                            .align(Alignment.Center),
-                    )
+        Box(modifier = modifierColored, contentAlignment = Alignment.Center) {
+            AsyncImage(
+                model = data,
+                modifier = Modifier.matchParentSize(),
+                contentDescription = contentDescription,
+                contentScale = scale,
+                onLoading = { status = CoverStatus.Loading },
+                onError = { status = CoverStatus.Error },
+                onSuccess = { result ->
+                    status = CoverStatus.Success
+                    if (onCoverLoaded != null) {
+                        when (data) {
+                            is Anime -> onCoverLoaded(data.asAnimeCover(), result)
+                            is DomainAnimeCover -> onCoverLoaded(data, result)
+                        }
+                    }
+                },
+            )
+            if (status != CoverStatus.Success) {
+                val indicatorSize = when (size) {
+                    Size.Big -> COVER_TEMPLATE_SIZE_BIG
+                    Size.Medium -> COVER_TEMPLATE_SIZE_MEDIUM
+                    else -> COVER_TEMPLATE_SIZE_NORMAL
                 }
-            },
-            error = {
-                Box(
-                    modifier = modifierColored,
-                ) {
+                val color = tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor
+                if (status == CoverStatus.Loading) {
+                    AppleActivitySpinner(color = color, modifier = Modifier.size(indicatorSize))
+                } else {
                     Image(
                         imageVector = ImageVector.vectorResource(R.drawable.cover_error_vector),
-                        contentDescription = contentDescription,
-                        modifier = Modifier
-                            .size(
-                                when (size) {
-                                    Size.Big -> COVER_TEMPLATE_SIZE_BIG
-                                    Size.Medium -> COVER_TEMPLATE_SIZE_MEDIUM
-                                    else -> COVER_TEMPLATE_SIZE_NORMAL
-                                },
-                            )
-                            .align(Alignment.Center),
-                        colorFilter = ColorFilter.tint(
-                            tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
-                        ),
+                        contentDescription = null,
+                        modifier = Modifier.size(indicatorSize),
+                        colorFilter = ColorFilter.tint(color),
                     )
                 }
-            },
-            onSuccess = { result ->
-                succeed = true
-                if (onCoverLoaded != null) {
-                    when (data) {
-                        is Anime -> onCoverLoaded(data.asAnimeCover(), result)
-                        is DomainAnimeCover -> onCoverLoaded(data, result)
-                    }
-                }
-            },
-            // KMK <--
-            contentDescription = contentDescription,
-            modifier = modifierColored,
-            contentScale = scale,
-        )
+            }
+        }
     }
 
     companion object {

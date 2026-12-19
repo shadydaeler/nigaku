@@ -19,6 +19,7 @@ data class AppleAccessibilityState(
     val reduceMotion: Boolean = false,
     val reduceTransparency: Boolean = false,
     val increaseContrast: Boolean = false,
+    val liveBlur: Boolean = false,
 )
 
 val LocalAppleAccessibility = compositionLocalOf { AppleAccessibilityState() }

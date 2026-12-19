@@ -34,7 +34,15 @@ class AppleHazeState internal constructor(
 )
 
 @Composable
-fun rememberAppleHazeState(): AppleHazeState {
+fun rememberAppleHazeState(): AppleHazeState? {
+    // Skip capturing the source layer as well as the blur effect in fallback mode.
+    val accessibility = LocalAppleAccessibility.current
+    if (!accessibility.liveBlur || accessibility.reduceTransparency || accessibility.increaseContrast ||
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+    ) return null
+    val context = LocalContext.current
+    if (remember(context) { isLowRamDevice(context) }) return null
+
     val hazeState = rememberHazeState()
     return remember(hazeState) { AppleHazeState(hazeState) }
 }
@@ -78,9 +86,6 @@ fun Modifier.appleGlass(
 ): Modifier = composed {
     val accessibility = LocalAppleAccessibility.current
     val appleColors = LocalAppleColors.current
-    val context = LocalContext.current
-    val isLowRam = remember(context) { isLowRamDevice(context) }
-    val isBlurSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isLowRam
     val resolvedState = hazeState ?: LocalAppleHazeState.current
 
     val baseSurface = appleColors.glassSurface
@@ -115,7 +120,6 @@ fun Modifier.appleGlass(
     val useSolidFallback =
         accessibility.reduceTransparency ||
             accessibility.increaseContrast ||
-            !isBlurSupported ||
             resolvedState == null
 
     if (useSolidFallback) {
@@ -226,9 +230,6 @@ fun Modifier.appleScrollEdgeFeather(
 ): Modifier = composed {
     val accessibility = LocalAppleAccessibility.current
     val appleColors = LocalAppleColors.current
-    val context = LocalContext.current
-    val isLowRam = remember(context) { isLowRamDevice(context) }
-    val isBlurSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isLowRam
     val resolvedState = hazeState ?: LocalAppleHazeState.current
 
     val edgeBase = appleColors.groupedBackground
@@ -246,7 +247,6 @@ fun Modifier.appleScrollEdgeFeather(
     val useBlur =
         !accessibility.reduceTransparency &&
             !accessibility.increaseContrast &&
-            isBlurSupported &&
             resolvedState != null
 
     if (!useBlur) {

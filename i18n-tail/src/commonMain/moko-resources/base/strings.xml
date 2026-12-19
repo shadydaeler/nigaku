@@ -1,6 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
 
+    <string name="pref_live_blur">Live blur</string>
+    <string name="pref_live_blur_summary">Blur content behind controls on supported devices. Turn off for smoother scrolling.</string>
 
     <string name="app_cast_id" translatable="false">CC1AD845</string>
     <string name="media_route_menu_title">EXTEND</string>
