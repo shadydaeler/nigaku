@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,14 +39,12 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,8 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -69,7 +64,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.components.UpIcon
+import eu.kanade.presentation.components.TopLevelTitleRow
+import eu.kanade.presentation.components.topLevelToolbar
 import eu.kanade.tachiyomi.ui.library.secretUnlockTaps
 import kotlinx.coroutines.flow.drop
 import mihon.icons.materialsymbols.MaterialSymbols
@@ -80,14 +76,12 @@ import mihon.icons.materialsymbols.rounded.Search
 import mihon.icons.materialsymbols.rounded.SelectAll
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
-import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import tachiyomi.presentation.core.apple.LocalAppleColors
-import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.apple.applePressable
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.components.Pill
@@ -167,9 +161,6 @@ private fun LibraryRegularToolbar(
     }
 
     val isSearchActive = searchQuery != null
-    val hasScrolled by remember(scrollBehavior) {
-        derivedStateOf { (scrollBehavior?.state?.contentOffset ?: 0f) < -4f }
-    }
 
     val focusRequester = remember { FocusRequester() }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
@@ -199,20 +190,7 @@ private fun LibraryRegularToolbar(
         Modifier
     }
 
-    val barModifier = if (isSearchActive || hasScrolled) {
-        Modifier.appleGlass(
-            tier = AppleGlassTier.Bar,
-            shape = RectangleShape,
-        )
-    } else {
-        Modifier
-    }
-
-    Column(
-        modifier = barModifier
-            .fillMaxWidth()
-            .windowInsetsPadding(TopAppBarDefaults.windowInsets),
-    ) {
+    Column(modifier = Modifier.topLevelToolbar(scrollBehavior, isSearchActive)) {
         if (isSearchActive) {
             Row(
                 modifier = Modifier
@@ -260,108 +238,41 @@ private fun LibraryRegularToolbar(
                 }
             }
         } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .padding(start = if (navigateUp != null) 4.dp else 16.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            TopLevelTitleRow(
+                title = title.text,
+                count = title.numberOfEntries,
+                titleModifier = secretTitleModifier,
+                navigateUp = navigateUp,
+                onSearch = { onSearchQueryChange("") },
             ) {
-                if (navigateUp != null) {
-                    val upInteraction = remember { MutableInteractionSource() }
-                    IconButton(
-                        onClick = {
-                            haptics.lightImpact()
-                            navigateUp()
-                        },
-                        interactionSource = upInteraction,
-                        modifier = Modifier
-                            .clip(AppleShapes.Capsule)
-                            .applePressable(pressedScale = 0.90f, interactionSource = upInteraction),
-                    ) {
-                        UpIcon()
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(secretTitleModifier),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = title.text,
-                        style = AppleTypography.title2,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    if (title.numberOfEntries != null) {
-                        LibraryCountPill(
-                            count = title.numberOfEntries,
-                            modifier = Modifier.padding(start = 8.dp),
-                        )
-                    }
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val searchBtnInteraction = remember { MutableInteractionSource() }
-                    TooltipBox(
-                        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                        tooltip = {
-                            PlainTooltip {
-                                Text(stringResource(MR.strings.action_search))
-                            }
-                        },
-                        state = rememberTooltipState(),
-                        focusable = false,
-                    ) {
-                        IconButton(
-                            onClick = {
-                                haptics.lightImpact()
-                                onSearchQueryChange("")
-                            },
-                            interactionSource = searchBtnInteraction,
-                            modifier = Modifier
-                                .clip(AppleShapes.Capsule)
-                                .applePressable(pressedScale = 0.90f, interactionSource = searchBtnInteraction),
+                AppBarActions(
+                    listOf(
+                        AppBar.ActionCompose(
+                            title = stringResource(MR.strings.action_filter),
                         ) {
-                            Icon(
-                                imageVector = MaterialSymbols.Rounded.Search,
-                                contentDescription = stringResource(MR.strings.action_search),
+                            LibraryFilterActionButton(
+                                hasActiveFilters = hasFilters,
+                                onClick = onClickFilter,
                             )
-                        }
-                    }
-
-                    AppBarActions(
-                        listOf(
-                            AppBar.ActionCompose(
-                                title = stringResource(MR.strings.action_filter),
-                            ) {
-                                LibraryFilterActionButton(
-                                    hasActiveFilters = hasFilters,
-                                    onClick = onClickFilter,
-                                )
-                            },
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_update_library),
-                                onClick = onClickGlobalUpdate,
-                            ),
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_update_category),
-                                onClick = onClickRefresh,
-                            ),
-                            AppBar.OverflowAction(
-                                title = stringResource(MR.strings.action_open_random_manga),
-                                onClick = onClickOpenRandomEntry,
-                            ),
-                            AppBar.OverflowAction(
-                                title = stringResource(TLMR.strings.sync_library),
-                                onClick = onClickSyncNow,
-                            ),
+                        },
+                        AppBar.OverflowAction(
+                            title = stringResource(MR.strings.action_update_library),
+                            onClick = onClickGlobalUpdate,
                         ),
-                    )
-                }
+                        AppBar.OverflowAction(
+                            title = stringResource(MR.strings.action_update_category),
+                            onClick = onClickRefresh,
+                        ),
+                        AppBar.OverflowAction(
+                            title = stringResource(MR.strings.action_open_random_manga),
+                            onClick = onClickOpenRandomEntry,
+                        ),
+                        AppBar.OverflowAction(
+                            title = stringResource(TLMR.strings.sync_library),
+                            onClick = onClickSyncNow,
+                        ),
+                    ),
+                )
             }
         }
     }
@@ -415,27 +326,6 @@ private fun LibraryFilterActionButton(
             }
         }
     }
-}
-
-@Composable
-private fun LibraryCountPill(
-    count: Int,
-    modifier: Modifier = Modifier,
-) {
-    val appleColors = LocalAppleColors.current
-    val isDark = isSystemInDarkTheme()
-    val pillColor = if (isDark) {
-        Color.White.copy(alpha = 0.14f)
-    } else {
-        appleColors.separator.copy(alpha = 0.16f)
-    }
-    Pill(
-        text = "$count",
-        modifier = modifier,
-        color = pillColor,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = AppleTypography.caption1.tabular(),
-    )
 }
 
 @Composable

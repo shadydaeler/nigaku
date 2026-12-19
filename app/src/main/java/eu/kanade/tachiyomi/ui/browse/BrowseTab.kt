@@ -118,6 +118,7 @@ fun BrowseTab() {
     }
 
     TabbedScreen(
+        useTopLevelToolbar = true,
         titleRes = MR.strings.browse,
         tabs = tabs,
         state = state,

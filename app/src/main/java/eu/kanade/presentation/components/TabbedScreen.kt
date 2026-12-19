@@ -1,5 +1,6 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -51,6 +53,7 @@ fun TabbedScreen(
     onChangeMangaSearchQuery: (String?) -> Unit = {},
     animeSearchQuery: String? = null,
     scrollable: Boolean = false,
+    useTopLevelToolbar: Boolean = false,
     onChangeAnimeSearchQuery: (String?) -> Unit = {},
     animeExtensionsTabIndex: Int = -1,
     mangaExtensionsTabIndex: Int = -1,
@@ -71,7 +74,7 @@ fun TabbedScreen(
     CompositionLocalProvider(LocalAppleHazeState provides hazeState) {
         Scaffold(
             modifier = modifier,
-            topBar = {
+            topBar = { scrollBehavior ->
                 Column(modifier = Modifier.fillMaxWidth()) {
                     if (titleRes != null && tabs.isNotEmpty()) {
                         val currentPage = state.currentPage.coerceIn(0, tabs.lastIndex)
@@ -84,31 +87,45 @@ fun TabbedScreen(
                             else -> null
                         }
 
-                        val actualOnChange = when (currentPage) {
+                        val actualOnChange: (String?) -> Unit = when (currentPage) {
                             mangaExtensionsTabIndex -> onChangeMangaSearchQuery
                             animeExtensionsTabIndex -> onChangeAnimeSearchQuery
                             else -> ({})
                         }
 
-                        SearchToolbar(
-                            titleContent = {
-                                AppBarTitle(
-                                    stringResource(titleRes),
-                                    count = tab.numberTitle,
-                                )
-                            },
-                            searchEnabled = searchEnabled,
-                            searchQuery = if (searchEnabled) actualQuery else null,
-                            onChangeSearchQuery = actualOnChange,
-                            actions = { AppBarActions(tab.actions) },
-                            navigateUp = tab.navigateUp,
-                        )
+                        val query = if (searchEnabled) actualQuery else null
+                        if (useTopLevelToolbar && query == null) {
+                            TopLevelTitleRow(
+                                title = stringResource(titleRes),
+                                count = tab.numberTitle.takeIf { it > 0 },
+                                navigateUp = tab.navigateUp,
+                                onSearch = if (searchEnabled) ({ actualOnChange("") }) else null,
+                                modifier = Modifier.topLevelToolbar(scrollBehavior),
+                            ) {
+                                AppBarActions(tab.actions)
+                            }
+                        } else {
+                            SearchToolbar(
+                                titleContent = {
+                                    AppBarTitle(
+                                        stringResource(titleRes),
+                                        count = tab.numberTitle,
+                                    )
+                                },
+                                searchEnabled = searchEnabled,
+                                searchQuery = query,
+                                onChangeSearchQuery = actualOnChange,
+                                actions = { AppBarActions(tab.actions) },
+                                navigateUp = tab.navigateUp,
+                            )
+                        }
                     }
 
                     if (tabs.isNotEmpty()) {
                         FlexibleTabRow(
                             tabs = tabs,
                             scrollable = scrollable,
+                            useTopLevelToolbar = useTopLevelToolbar,
                             selectedTabIndex = state.currentPage.coerceIn(0, tabs.lastIndex),
                             onSelectTab = { index ->
                                 scope.launch { state.animateScrollToPage(index) }
@@ -161,6 +178,7 @@ data class TabContent(
 private fun FlexibleTabRow(
     tabs: List<TabContent>,
     scrollable: Boolean,
+    useTopLevelToolbar: Boolean,
     selectedTabIndex: Int,
     onSelectTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -168,15 +186,17 @@ private fun FlexibleTabRow(
     val tabTitles = tabs.map { stringResource(it.titleRes) }
     val badgeCounts = tabs.map { it.badgeNumber }
 
+    val rowModifier = modifier.fillMaxWidth().zIndex(1f)
     Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .zIndex(1f)
-            .appleGlass(
+        modifier = if (useTopLevelToolbar) {
+            rowModifier.background(MaterialTheme.colorScheme.background)
+        } else {
+            rowModifier.appleGlass(
                 tier = AppleGlassTier.Bar,
                 shape = RectangleShape,
                 borderEnabled = false,
-            ),
+            )
+        },
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (tabs.size <= 3 && !scrollable) {
