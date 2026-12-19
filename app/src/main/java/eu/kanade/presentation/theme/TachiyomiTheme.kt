@@ -11,6 +11,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.model.AppTheme
@@ -37,6 +39,7 @@ import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import eu.kanade.presentation.theme.colorscheme.toAppleNeutralSurface
+import eu.kanade.presentation.util.LocalResourceBitmaps
 import mihon.app.di.appGraph
 import tachiyomi.presentation.core.apple.AppleAccessibilityState
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -62,6 +65,7 @@ fun TachiyomiTheme(
     val prefAppTheme by uiPreferences.appTheme.collectAsState()
     val prefAmoled by uiPreferences.themeDarkAmoled.collectAsState()
     val uiReduceMotion by uiPreferences.reduceMotion.collectAsState()
+    val liveBlur by uiPreferences.liveBlur.collectAsState()
     val reduceTransparency by uiPreferences.reduceTransparency.collectAsState()
     val increaseContrast by uiPreferences.increaseContrast.collectAsState()
     val colorTheme by uiPreferences.colorTheme.collectAsState()
@@ -73,11 +77,13 @@ fun TachiyomiTheme(
         uiReduceMotion,
         playerReduceMotion,
         systemReduceMotion,
+        liveBlur,
         reduceTransparency,
         increaseContrast,
     ) {
         AppleAccessibilityState(
             reduceMotion = uiReduceMotion || playerReduceMotion || systemReduceMotion,
+            liveBlur = liveBlur,
             reduceTransparency = reduceTransparency,
             increaseContrast = increaseContrast,
         )
@@ -139,7 +145,9 @@ private fun BaseTachiyomiTheme(
     }
     val appleHaptics = rememberAppleHaptics()
 
+    val resourceBitmaps = remember(context, LocalConfiguration.current) { mutableMapOf<Int, ImageBitmap>() }
     CompositionLocalProvider(
+        LocalResourceBitmaps provides resourceBitmaps,
         LocalAppleAccessibility provides accessibilityState,
         LocalAppleColors provides appleColors,
         LocalAppleHaptics provides appleHaptics,

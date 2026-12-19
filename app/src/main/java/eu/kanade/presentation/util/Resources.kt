@@ -4,11 +4,16 @@ import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+
+// Share the rasterized drawable across cards, while each painter keeps its own draw state.
+internal val LocalResourceBitmaps = staticCompositionLocalOf<MutableMap<Int, ImageBitmap>?> { null }
 
 /**
  * Create a BitmapPainter from a drawable resource.
@@ -21,9 +26,13 @@ import androidx.core.graphics.drawable.toBitmap
 @Composable
 fun rememberResourceBitmapPainter(@DrawableRes id: Int): BitmapPainter {
     val context = LocalContext.current
-    return remember(id) {
-        val drawable = ContextCompat.getDrawable(context, id)
-            ?: throw Resources.NotFoundException()
-        BitmapPainter(drawable.toBitmap().asImageBitmap())
+    val bitmaps = LocalResourceBitmaps.current
+    return remember(context, id, bitmaps) {
+        val bitmap = bitmaps?.get(id) ?: run {
+            val drawable = ContextCompat.getDrawable(context, id)
+                ?: throw Resources.NotFoundException()
+            drawable.toBitmap().asImageBitmap().also { bitmaps?.put(id, it) }
+        }
+        BitmapPainter(bitmap)
     }
 }

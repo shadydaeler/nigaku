@@ -47,6 +47,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -79,7 +80,6 @@ import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -555,36 +555,25 @@ fun AppleActivitySpinner(
 ) {
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
 
-    val indeterminatePhase: Float
-    val pulseAlpha: Float
-    if (progress == null) {
-        val infiniteTransition = rememberInfiniteTransition(label = "appleSpinner")
-        if (reduceMotion) {
-            indeterminatePhase = 0f
-            pulseAlpha = infiniteTransition.animateFloat(
-                initialValue = 0.35f,
-                targetValue = 0.85f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 900, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "appleSpinnerPulse",
-            ).value
-        } else {
-            indeterminatePhase = infiniteTransition.animateFloat(
-                initialValue = 0f,
-                targetValue = 12f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 900, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart,
-                ),
-                label = "appleSpinnerPhase",
-            ).value
-            pulseAlpha = 1f
-        }
+    val animation = if (progress == null) {
+        rememberInfiniteTransition(label = "appleSpinner").animateFloat(
+            initialValue = if (reduceMotion) 0.35f else 0f,
+            targetValue = if (reduceMotion) 0.85f else 12f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900, easing = LinearEasing),
+                repeatMode = if (reduceMotion) RepeatMode.Reverse else RepeatMode.Restart,
+            ),
+            label = "appleSpinnerPhase",
+        )
     } else {
-        indeterminatePhase = 0f
-        pulseAlpha = 1f
+        null
+    }
+    // Observe discrete ticks during drawing so loading covers don't recompose every frame.
+    val phase = remember(animation, reduceMotion) {
+        derivedStateOf {
+            val value = animation?.value ?: 0f
+            if (reduceMotion) value else value.toInt().toFloat()
+        }
     }
 
     val semanticsModifier = if (progress != null) {
@@ -608,14 +597,14 @@ fun AppleActivitySpinner(
         val strokeWidth = (size.minDimension * 0.105f).coerceAtLeast(1.5f)
         val center = Offset(size.width / 2f, size.height / 2f)
 
-        val activeIndex = floor(indeterminatePhase).toInt() % tickCount
+        val activeIndex = phase.value.toInt() % tickCount
         val litTicks = progress?.coerceIn(0f, 1f)?.times(tickCount)
 
         for (i in 0 until tickCount) {
             val tickAlpha = when {
                 litTicks != null -> (litTicks - i).coerceIn(0f, 1f) * 0.90f
 
-                reduceMotion -> pulseAlpha
+                reduceMotion -> phase.value
 
                 else -> {
                     val delta = (activeIndex - i + tickCount) % tickCount

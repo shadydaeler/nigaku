@@ -28,6 +28,7 @@ fun UpdatesTab() {
     // KMK <--
 
     TabbedScreen(
+        useTopLevelToolbar = true,
         titleRes = MR.strings.label_recent_updates,
         tabs = persistentListOf(
             animeUpdatesTab(context, fromMore),

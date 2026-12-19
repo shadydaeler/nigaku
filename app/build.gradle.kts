@@ -449,15 +449,6 @@ fun ApplicationVariant.buildConfigField(type: String, name: String, value: Provi
 }
 
 androidComponents {
-    beforeVariants { variantBuilder ->
-        // Disables standardBenchmark
-        if (variantBuilder.buildType == "benchmark") {
-            variantBuilder.enable = variantBuilder.productFlavors.containsAll(
-                listOf("default" to "dev"),
-            )
-        }
-    }
-
     onVariants { variant ->
         val isUnstableBuild = variant.buildType == "debug" || variant.buildType == "nightly"
         val buildTime = if (isUnstableBuild) currentTime else latestCommitTime

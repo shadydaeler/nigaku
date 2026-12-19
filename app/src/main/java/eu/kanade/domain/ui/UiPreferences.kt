@@ -1,5 +1,6 @@
 package eu.kanade.domain.ui
 
+import android.os.Build
 import android.text.format.DateFormat
 import com.materialkolor.PaletteStyle
 import dev.zacsweers.metro.AppScope
@@ -121,6 +122,10 @@ class UiPreferences(
     // KMK <--
 
     val reduceMotion: Preference<Boolean> = preferenceStore.getBoolean("pref_ui_reduce_motion", false)
+    val liveBlur: Preference<Boolean> = preferenceStore.getBoolean(
+        "pref_ui_live_blur",
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.VERSION.MEDIA_PERFORMANCE_CLASS >= Build.VERSION_CODES.S,
+    )
     val reduceTransparency: Preference<Boolean> = preferenceStore.getBoolean("pref_ui_reduce_transparency", false)
     val increaseContrast: Preference<Boolean> = preferenceStore.getBoolean("pref_ui_increase_contrast", false)
 

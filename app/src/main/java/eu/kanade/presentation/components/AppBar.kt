@@ -76,6 +76,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -238,6 +239,95 @@ fun AppBar(
             ),
             scrollBehavior = scrollBehavior,
         )
+    }
+}
+
+@Composable
+internal fun Modifier.topLevelToolbar(
+    scrollBehavior: TopAppBarScrollBehavior?,
+    isSearchActive: Boolean = false,
+): Modifier {
+    val hasScrolled by remember(scrollBehavior) {
+        derivedStateOf { (scrollBehavior?.state?.contentOffset ?: 0f) < -4f }
+    }
+    val bar = if (isSearchActive || hasScrolled) {
+        appleGlass(tier = AppleGlassTier.Bar, shape = RectangleShape)
+    } else {
+        this
+    }
+    return bar.fillMaxWidth().windowInsetsPadding(TopAppBarDefaults.windowInsets)
+}
+
+@Composable
+internal fun TopLevelTitleRow(
+    title: String,
+    navigateUp: (() -> Unit)?,
+    onSearch: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
+    count: Int? = null,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val haptics = currentAppleHaptics()
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .padding(start = if (navigateUp != null) 4.dp else 16.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (navigateUp != null) {
+            val upInteraction = remember { MutableInteractionSource() }
+            IconButton(
+                onClick = {
+                    haptics.lightImpact()
+                    navigateUp()
+                },
+                interactionSource = upInteraction,
+                modifier = Modifier
+                    .clip(AppleShapes.Capsule)
+                    .applePressable(pressedScale = 0.90f, interactionSource = upInteraction),
+            ) {
+                UpIcon()
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .then(titleModifier),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = AppleTypography.title2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (count != null) {
+                CountPill(
+                    count = count,
+                    style = AppleTypography.caption1,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onSearch != null) {
+                AppBarActions(
+                    listOf(
+                        AppBar.Action(
+                            title = stringResource(MR.strings.action_search),
+                            icon = MaterialSymbols.Rounded.Search,
+                            onClick = onSearch,
+                        ),
+                    ),
+                )
+            }
+            actions()
+        }
     }
 }
 
@@ -757,7 +847,7 @@ fun AppleLargeTopBar(
                         if (count != null && count > 0) {
                             CountPill(
                                 count = count,
-                                isLarge = true,
+                                style = AppleTypography.subheadline,
                                 modifier = Modifier.padding(start = 8.dp),
                             )
                         }
@@ -956,7 +1046,7 @@ private fun ApplePillSearchField(
 private fun CountPill(
     count: Int,
     modifier: Modifier = Modifier,
-    isLarge: Boolean = false,
+    style: TextStyle = AppleTypography.footnote,
 ) {
     val appleColors = LocalAppleColors.current
     val isDark = isSystemInDarkTheme()
@@ -970,7 +1060,7 @@ private fun CountPill(
         modifier = modifier,
         color = pillColor,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = (if (isLarge) AppleTypography.subheadline else AppleTypography.footnote).tabular(),
+        style = style.tabular(),
     )
 }
 

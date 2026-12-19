@@ -1,6 +1,8 @@
 package eu.kanade.presentation.more.settings.screen
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.os.Build
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -299,6 +301,12 @@ data object SettingsAppearanceScreen : SearchableSettings {
         uiPreferences: UiPreferences,
     ): Preference.PreferenceGroup {
         val context = LocalContext.current
+        val reduceTransparency by uiPreferences.reduceTransparency.collectAsState()
+        val increaseContrast by uiPreferences.increaseContrast.collectAsState()
+        val supportsBlur = remember(context) {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == false
+        }
         return Preference.PreferenceGroup(
             title = stringResource(TLMR.strings.pref_category_accessibility),
             preferenceItems = listOf(
@@ -310,6 +318,12 @@ data object SettingsAppearanceScreen : SearchableSettings {
                         context.appGraph.playerPreferences.reduceMotion().set(enabled)
                         true
                     },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.liveBlur,
+                    enabled = supportsBlur && !reduceTransparency && !increaseContrast,
+                    title = stringResource(TLMR.strings.pref_live_blur),
+                    subtitle = stringResource(TLMR.strings.pref_live_blur_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.reduceTransparency,
