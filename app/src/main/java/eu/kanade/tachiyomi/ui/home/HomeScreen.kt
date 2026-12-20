@@ -389,7 +389,9 @@ fun HomeScreen() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .appleHazeSource(hazeState),
+                        // Above the tab screens' own content sources (default 0f) so their
+                        // top bar / floating bar glass can blur this content.
+                        .appleHazeSource(hazeState, zIndex = 1f),
                 ) {
                     val tabStateHolder = rememberSaveableStateHolder()
                     NavigatorDisplay(

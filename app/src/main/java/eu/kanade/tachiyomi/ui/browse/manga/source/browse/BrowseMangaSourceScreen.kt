@@ -59,7 +59,6 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.manga.model.StubMangaSource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
-import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -199,8 +198,6 @@ fun BrowseMangaSourceScreen(
                             )
                         }
                     }
-
-                    AppleInsetDivider(startIndent = 0.dp)
                 }
             }
         },

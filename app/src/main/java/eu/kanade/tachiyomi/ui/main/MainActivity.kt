@@ -381,7 +381,10 @@ class MainActivity : BaseActivity() {
                         Box {
                             @OptIn(ExperimentalSharedTransitionApi::class)
                             SharedTransitionLayout(
-                                modifier = Modifier.appleHazeSource(mainHazeState),
+                                // zIndex must stay above the screen-level content sources (Scaffold uses the
+                                // default 0f), otherwise HazeSourceSelection.Behind selects no source and
+                                // top bar glass renders without blur.
+                                modifier = Modifier.appleHazeSource(mainHazeState, zIndex = 1f),
                             ) {
                                 CompositionLocalProvider(LocalSharedTransitionScope provides this) {
                                     NavigatorDisplay(
