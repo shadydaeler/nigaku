@@ -47,7 +47,7 @@ enum class AppleGlassTier(
     val darkTintAlpha: Float,
 ) {
     Capsule(blurRadius = 16.dp, lightTintAlpha = 0.72f, darkTintAlpha = 0.68f),
-    Bar(blurRadius = 24.dp, lightTintAlpha = 0.76f, darkTintAlpha = 0.74f),
+    Bar(blurRadius = 24.dp, lightTintAlpha = 0.76f, darkTintAlpha = 0.90f),
     Sheet(blurRadius = 32.dp, lightTintAlpha = 0.84f, darkTintAlpha = 0.82f),
 }
 
@@ -85,7 +85,8 @@ fun Modifier.appleGlass(
 
     val baseSurface = appleColors.glassSurface
     val tierAlpha = if (appleColors.isDark) tier.darkTintAlpha else tier.lightTintAlpha
-    val tintBase = tintOverride ?: baseSurface
+    // In dark themes tint bars with the app background so glass reads as black, not grey.
+    val tintBase = tintOverride ?: if (appleColors.isDark) appleColors.groupedBackground else baseSurface
     val tintColor = if (tintOverride != null && tintOverride.alpha < 1f) {
         tintOverride
     } else {

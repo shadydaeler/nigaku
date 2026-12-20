@@ -122,5 +122,7 @@ fun BrowseAnimeSourceToolbar(
             }
         },
         scrollBehavior = scrollBehavior,
+        // Sits directly above the filter pill row's glass; no border keeps the seam invisible.
+        borderEnabled = false,
     )
 }
