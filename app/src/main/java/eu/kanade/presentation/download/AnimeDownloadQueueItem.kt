@@ -74,6 +74,7 @@ fun AnimeDownloadItemBody(
     val progress = (state as? AnimeDownloadItemState.Downloading)?.progress
     val fraction = when (state) {
         is AnimeDownloadItemState.Downloading -> progress?.fraction
+        is AnimeDownloadItemState.Converting -> state.fraction
         AnimeDownloadItemState.Finished -> 1f
         else -> null
     }
@@ -98,7 +99,7 @@ fun AnimeDownloadItemBody(
                     style = AppleTypography.body.tabular().copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                if (fraction != null && state is AnimeDownloadItemState.Downloading) {
+                if (fraction != null && (state is AnimeDownloadItemState.Downloading || state is AnimeDownloadItemState.Converting)) {
                     Text(
                         text = stringResource(AYMR.strings.episode_download_progress, (fraction * 100).toInt()),
                         color = appleColors.accent,
@@ -265,6 +266,8 @@ private fun StatusText(state: AnimeDownloadItemState) {
 
         is AnimeDownloadItemState.Downloading -> state.progress?.let { progressText(it) to null }
             ?: (stringResource(TLMR.strings.download_state_preparing) to null)
+
+        is AnimeDownloadItemState.Converting -> stringResource(TLMR.strings.download_state_converting) to null
 
         AnimeDownloadItemState.Unfinished ->
             stringResource(TLMR.strings.download_state_unfinished) to AppleOrange
@@ -466,6 +469,7 @@ private val previewStates: List<Pair<String, AnimeDownloadItemState>> = listOf(
             stalled = true,
         ),
     ),
+    "Episode 15 - Converting" to AnimeDownloadItemState.Converting(0.42f),
     "Episode 11 - Paused" to AnimeDownloadItemState.Paused,
     "Episode 12 - Stopped" to AnimeDownloadItemState.Unfinished,
     "Episode 14 - Failed" to AnimeDownloadItemState.Failed(
