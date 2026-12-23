@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -442,24 +443,27 @@ fun MangaCoverDialog(
                     contentAlignment = Alignment.Center,
                 ) {
                     val coverScale = scale.value * (1f - dragProgress * 0.08f)
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(manga)
-                            .size(Size.ORIGINAL)
-                            .memoryCachePolicy(CachePolicy.DISABLED)
-                            .build(),
-                        contentDescription = stringResource(MR.strings.manga_cover),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                alpha = entryAlpha.value
-                                scaleX = coverScale
-                                scaleY = coverScale
-                                translationX = panOffset.value.x
-                                translationY = panOffset.value.y + dragOffsetY.value
-                            },
-                    )
+                    // A new image per edit: the previous image must not outlive the file it was loaded from
+                    key(manga.coverLastModified) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(manga)
+                                .size(Size.ORIGINAL)
+                                .memoryCachePolicy(CachePolicy.DISABLED)
+                                .build(),
+                            contentDescription = stringResource(MR.strings.manga_cover),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = entryAlpha.value
+                                    scaleX = coverScale
+                                    scaleY = coverScale
+                                    translationX = panOffset.value.x
+                                    translationY = panOffset.value.y + dragOffsetY.value
+                                },
+                        )
+                    }
                 }
             }
         }

@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -265,69 +266,72 @@ fun AnimeImagesDialog(
                     userScrollEnabled = !isZoomed,
                     modifier = Modifier.fillMaxSize(),
                 ) { page ->
-                    ZoomableDismissibleLightboxPage(
-                        anime = anime,
-                        useBackground = page == 1,
-                        containerHeightPx = containerHeightPx,
-                        dismissThresholdPx = dismissThresholdPx,
-                        reduceMotion = reduceMotion,
-                        onZoomChanged = { zoomed ->
-                            if (page == pagerState.currentPage) {
-                                isZoomed = zoomed
-                            }
-                        },
-                        onTap = { showChrome = !showChrome },
-                        onVerticalDragOffset = { deltaY ->
-                            val rawNext = dismissOffsetY.value + deltaY
-                            val nextOffset = if (rawNext < 0f) {
-                                rubberband(
-                                    overshoot = rawNext,
-                                    dimension = (containerHeightPx * 0.45f).coerceAtLeast(1f),
-                                )
-                            } else {
-                                rawNext
-                            }
-                            scope.launch { dismissOffsetY.snapTo(nextOffset) }
-                        },
-                        onVerticalDragEnd = { velocityY ->
-                            val currentY = dismissOffsetY.value
-                            val projectedY = currentY + project(velocityY, decelRate = 0.998f)
-                            if (currentY > 0f && projectedY >= dismissThresholdPx) {
-                                haptics.lightImpact()
-                                scope.launch {
-                                    if (reduceMotion) {
-                                        onDismissRequest()
-                                    } else {
-                                        dismissOffsetY.animateTo(
-                                            targetValue = containerHeightPx.coerceAtLeast(dismissThresholdPx * 3f),
-                                            initialVelocity = velocityY,
-                                            animationSpec = dismissSpring,
-                                        )
-                                        onDismissRequest()
-                                    }
+                    // A new page per edit: the previous image must not outlive the file it was loaded from
+                    key(if (page == 1) anime.backgroundLastModified else anime.coverLastModified) {
+                        ZoomableDismissibleLightboxPage(
+                            anime = anime,
+                            useBackground = page == 1,
+                            containerHeightPx = containerHeightPx,
+                            dismissThresholdPx = dismissThresholdPx,
+                            reduceMotion = reduceMotion,
+                            onZoomChanged = { zoomed ->
+                                if (page == pagerState.currentPage) {
+                                    isZoomed = zoomed
                                 }
-                            } else {
-                                scope.launch {
-                                    if (reduceMotion) {
-                                        dismissOffsetY.snapTo(0f)
-                                    } else {
-                                        dismissOffsetY.animateTo(
-                                            targetValue = 0f,
-                                            initialVelocity = velocityY,
-                                            animationSpec = dismissSpring,
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .offset { IntOffset(0, dismissOffsetY.value.roundToInt()) }
-                            .graphicsLayer {
-                                scaleX = dragScale
-                                scaleY = dragScale
                             },
-                    )
+                            onTap = { showChrome = !showChrome },
+                            onVerticalDragOffset = { deltaY ->
+                                val rawNext = dismissOffsetY.value + deltaY
+                                val nextOffset = if (rawNext < 0f) {
+                                    rubberband(
+                                        overshoot = rawNext,
+                                        dimension = (containerHeightPx * 0.45f).coerceAtLeast(1f),
+                                    )
+                                } else {
+                                    rawNext
+                                }
+                                scope.launch { dismissOffsetY.snapTo(nextOffset) }
+                            },
+                            onVerticalDragEnd = { velocityY ->
+                                val currentY = dismissOffsetY.value
+                                val projectedY = currentY + project(velocityY, decelRate = 0.998f)
+                                if (currentY > 0f && projectedY >= dismissThresholdPx) {
+                                    haptics.lightImpact()
+                                    scope.launch {
+                                        if (reduceMotion) {
+                                            onDismissRequest()
+                                        } else {
+                                            dismissOffsetY.animateTo(
+                                                targetValue = containerHeightPx.coerceAtLeast(dismissThresholdPx * 3f),
+                                                initialVelocity = velocityY,
+                                                animationSpec = dismissSpring,
+                                            )
+                                            onDismissRequest()
+                                        }
+                                    }
+                                } else {
+                                    scope.launch {
+                                        if (reduceMotion) {
+                                            dismissOffsetY.snapTo(0f)
+                                        } else {
+                                            dismissOffsetY.animateTo(
+                                                targetValue = 0f,
+                                                initialVelocity = velocityY,
+                                                animationSpec = dismissSpring,
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .offset { IntOffset(0, dismissOffsetY.value.roundToInt()) }
+                                .graphicsLayer {
+                                    scaleX = dragScale
+                                    scaleY = dragScale
+                                },
+                        )
+                    }
                 }
             }
         }
