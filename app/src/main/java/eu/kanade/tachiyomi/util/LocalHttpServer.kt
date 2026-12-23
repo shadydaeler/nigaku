@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.util
 import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.net.Uri
+import eu.kanade.tachiyomi.ui.player.cache.ByteRange
 import fi.iki.elonen.NanoHTTPD
 import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
@@ -37,6 +38,14 @@ class LocalHttpServer(
         }
 
         val fileLength = assetFileDescriptor?.length ?: -1L
+
+        // Sending the whole file instead would hand the receiver the start of the video as its end.
+        if (session.headers["range"]?.let { ByteRange.startsPastEnd(it, fileLength) } == true) {
+            val response = newFixedLengthResponse(Response.Status.RANGE_NOT_SATISFIABLE, "text/plain", "")
+            response.addHeader("Content-Range", "bytes */$fileLength")
+            response.addHeader("Accept-Ranges", "bytes")
+            return response
+        }
 
         val rangeHeader = session.headers["range"]
         if (rangeHeader != null && fileLength > 0) {
