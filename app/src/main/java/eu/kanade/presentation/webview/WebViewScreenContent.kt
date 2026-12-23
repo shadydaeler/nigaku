@@ -356,7 +356,10 @@ fun WebViewScreenContent(
                 onRefresh = { navigator.reload() },
                 onShare = { onShare(currentUrl) },
                 onOpenInBrowser = { onOpenInBrowser(currentUrl) },
-                onClearCookies = { onClearCookies(currentUrl) },
+                onClearCookies = {
+                    onClearCookies(currentUrl)
+                    navigator.reload()
+                },
             )
         },
     ) { contentPadding ->
