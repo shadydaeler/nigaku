@@ -21,6 +21,8 @@ import eu.kanade.presentation.updates.anime.AnimeUpdatesUiModel
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
+import eu.kanade.tachiyomi.data.download.anime.model.episodeProgress
 import eu.kanade.tachiyomi.data.library.anime.AnimeLibraryUpdateJob
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.util.lang.toLocalDate
@@ -94,7 +96,7 @@ class AnimeUpdatesViewModel(
 
     // Progress ticks often, so only the download indicators that read it recompose instead of every tick rebuilding
     // the list
-    private val downloadProgress = mutableStateMapOf<Long, Int>()
+    private val downloadProgress = mutableStateMapOf<Long, EpisodeDownloadProgress>()
 
     init {
         viewModelScope.launchIO {
@@ -105,7 +107,7 @@ class AnimeUpdatesViewModel(
         viewModelScope.launchIO {
             downloadManager.progressFlow()
                 .catch { logcat(LogPriority.ERROR, it) }
-                .collect { downloadProgress[it.episode.id] = it.progress }
+                .collect { downloadProgress[it.episode.id] = it.episodeProgress }
         }
     }
 
@@ -121,7 +123,7 @@ class AnimeUpdatesViewModel(
             }
         }
         if (download.status == AnimeDownload.State.DOWNLOADING) {
-            downloadProgress[episodeId] = download.progress
+            downloadProgress[episodeId] = download.episodeProgress
         } else {
             downloadProgress.remove(episodeId)
         }
@@ -184,7 +186,7 @@ class AnimeUpdatesViewModel(
                 AnimeUpdatesItem(
                     update = update,
                     downloadStateProvider = { downloadState },
-                    downloadProgressProvider = { downloadProgress[update.episodeId] ?: 0 },
+                    downloadProgressProvider = { downloadProgress[update.episodeId] ?: EpisodeDownloadProgress() },
                     selected = false,
                     // AM (FILE_SIZE) -->
                     fileSize = null,
@@ -481,7 +483,7 @@ class AnimeUpdatesViewModel(
 data class AnimeUpdatesItem(
     val update: AnimeUpdatesWithRelations,
     val downloadStateProvider: () -> AnimeDownload.State,
-    val downloadProgressProvider: () -> Int,
+    val downloadProgressProvider: () -> EpisodeDownloadProgress,
     val selected: Boolean = false,
     // AM (FILE_SIZE) -->
     var fileSize: Long?,

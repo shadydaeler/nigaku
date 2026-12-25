@@ -17,8 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
 import tachiyomi.presentation.core.apple.applePressable
@@ -35,7 +37,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 data class VideoDownloadState(
     val videoTitle: String?,
     val status: AnimeDownload.State,
-    val progress: Int,
+    val progress: EpisodeDownloadProgress,
 ) {
     val isActive: Boolean
         get() = status == AnimeDownload.State.QUEUE || status == AnimeDownload.State.DOWNLOADING
@@ -85,8 +87,14 @@ private fun DownloadProgress(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = when (download.status) {
-                    AnimeDownload.State.DOWNLOADING -> stringResource(AYMR.strings.player_download_progress)
+                    AnimeDownload.State.DOWNLOADING -> if (download.progress.isConverting) {
+                        stringResource(TLMR.strings.download_state_converting)
+                    } else {
+                        stringResource(AYMR.strings.player_download_progress)
+                    }
+
                     AnimeDownload.State.ERROR -> stringResource(AYMR.strings.player_download_failed)
+
                     else -> stringResource(AYMR.strings.player_download_waiting)
                 },
                 style = AppleTypography.subheadline.copy(fontWeight = FontWeight.SemiBold),
@@ -95,7 +103,7 @@ private fun DownloadProgress(
             )
             if (download.status == AnimeDownload.State.DOWNLOADING) {
                 Text(
-                    text = "${download.progress}%",
+                    text = "${download.progress.percent}%",
                     style = AppleTypography.subheadline.tabular().copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -112,7 +120,7 @@ private fun DownloadProgress(
         }
         when (download.status) {
             AnimeDownload.State.DOWNLOADING -> LinearProgressIndicator(
-                progress = { download.progress / 100f },
+                progress = { download.progress.percent / 100f },
                 modifier = Modifier.fillMaxWidth(),
             )
 

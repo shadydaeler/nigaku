@@ -40,6 +40,7 @@ import eu.kanade.presentation.components.IndicatorStrokeWidth
 import eu.kanade.presentation.components.TRACK_ALPHA
 import eu.kanade.presentation.components.commonClickable
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
+import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ArrowDownward
 import mihon.icons.materialsymbols.rounded.Download
@@ -47,6 +48,7 @@ import mihon.icons.materialsymbols.rounded.Error
 import mihon.icons.materialsymbols.roundedfilled.CheckCircle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -74,7 +76,7 @@ enum class EpisodeDownloadAction {
 fun EpisodeDownloadIndicator(
     enabled: Boolean,
     downloadStateProvider: () -> AnimeDownload.State,
-    downloadProgressProvider: () -> Int,
+    downloadProgressProvider: () -> EpisodeDownloadProgress,
     onClick: (EpisodeDownloadAction) -> Unit,
     // AM (FILE_SIZE) -->
     fileSize: Long?,
@@ -143,6 +145,21 @@ fun EpisodeDownloadIndicator(
     }
 }
 
+/** Says that the episode is being converted, which the ring of [EpisodeDownloadIndicator] alone doesn't tell. */
+@Composable
+fun EpisodeConversionText(downloadProgressProvider: () -> EpisodeDownloadProgress, modifier: Modifier = Modifier) {
+    val appleColors = LocalAppleColors.current
+    val downloadProgress = downloadProgressProvider()
+    if (!downloadProgress.isConverting) return
+    Text(
+        text = stringResource(TLMR.strings.download_converting_progress, downloadProgress.percent),
+        maxLines = 1,
+        style = AppleTypography.caption1.tabular(),
+        color = appleColors.accent,
+        modifier = modifier.padding(start = 10.dp),
+    )
+}
+
 @Composable
 private fun NotDownloadedIndicator(
     enabled: Boolean,
@@ -174,7 +191,7 @@ private fun NotDownloadedIndicator(
 private fun DownloadingIndicator(
     enabled: Boolean,
     downloadState: AnimeDownload.State,
-    downloadProgressProvider: () -> Int,
+    downloadProgressProvider: () -> EpisodeDownloadProgress,
     onClick: (EpisodeDownloadAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -187,7 +204,7 @@ private fun DownloadingIndicator(
     } else {
         MaterialTheme.colorScheme.primary
     }
-
+    val downloadProgress = downloadProgressProvider()
     Box(
         modifier = modifier
             .size(IconButtonTokens.StateLayerSize)
@@ -201,17 +218,15 @@ private fun DownloadingIndicator(
     ) {
         val tint = MaterialTheme.colorScheme.onSurfaceVariant
         val trackColor = tint.copy(alpha = TRACK_ALPHA)
-        val downloadProgress = downloadProgressProvider()
         val indeterminate = downloadState == AnimeDownload.State.QUEUE ||
-            (downloadState == AnimeDownload.State.DOWNLOADING && downloadProgress == 0)
-
+            (downloadState == AnimeDownload.State.DOWNLOADING && downloadProgress.percent == 0)
         if (indeterminate) {
             AppleActivitySpinner(
                 modifier = IndicatorModifier,
                 color = tint,
             )
         } else {
-            val clampedProgress = (downloadProgress / 100f).coerceIn(0f, 1f)
+            val clampedProgress = (downloadProgress.percent / 100f).coerceIn(0f, 1f)
             val animatedProgress by animateFloatAsState(
                 targetValue = clampedProgress,
                 animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
