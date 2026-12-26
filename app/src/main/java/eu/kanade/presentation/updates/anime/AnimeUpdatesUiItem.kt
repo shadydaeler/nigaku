@@ -86,7 +86,7 @@ internal fun LazyListScope.animeUpdatesLastUpdatedItem(
     }
 }
 
-private fun groupAnimeUpdatesByDate(
+internal fun groupAnimeUpdatesByDate(
     uiModels: List<AnimeUpdatesUiModel>,
 ): List<UpdatesDateSection<AnimeUpdatesItem>> {
     val sections = mutableListOf<UpdatesDateSection<AnimeUpdatesItem>>()
@@ -115,18 +115,20 @@ private fun groupAnimeUpdatesByDate(
 }
 
 internal fun LazyListScope.animeUpdatesUiItems(
-    uiModels: List<AnimeUpdatesUiModel>,
+    sections: List<UpdatesDateSection<AnimeUpdatesItem>>,
     selectionMode: Boolean,
+    showEpisodeFileSize: Boolean,
     onUpdateSelected: (AnimeUpdatesItem, Boolean, Boolean, Boolean) -> Unit,
     onClickCover: (AnimeUpdatesItem) -> Unit,
     onClickUpdate: (AnimeUpdatesItem, altPlayer: Boolean) -> Unit,
     onDownloadEpisode: (List<AnimeUpdatesItem>, EpisodeDownloadAction) -> Unit,
 ) {
-    val sections = groupAnimeUpdatesByDate(uiModels)
-
     sections.forEach { section ->
         if (section.date != null) {
-            stickyHeader(key = "${STICKY_HEADER_KEY_PREFIX}animeUpdatesHeader-${section.date}") {
+            stickyHeader(
+                key = "${STICKY_HEADER_KEY_PREFIX}animeUpdatesHeader-${section.date}",
+                contentType = "header",
+            ) {
                 UpdatesStickyDateHeader(
                     modifier = Modifier.animateItem(),
                     text = relativeDateText(section.date),
@@ -195,6 +197,7 @@ internal fun LazyListScope.animeUpdatesUiItems(
                         downloadProgressProvider = updatesItem.downloadProgressProvider,
                         // AM (FILE_SIZE) -->
                         updatesItem = updatesItem,
+                        showEpisodeFileSize = showEpisodeFileSize,
                         // <-- AM (FILE_SIZE)
                     )
                     if (!isLast) {
@@ -219,6 +222,7 @@ private fun AnimeUpdatesUiItem(
     downloadProgressProvider: () -> EpisodeDownloadProgress,
     // AM (FILE_SIZE) -->
     updatesItem: AnimeUpdatesItem,
+    showEpisodeFileSize: Boolean,
     // <-- AM (FILE_SIZE)
     modifier: Modifier = Modifier,
 ) {
@@ -335,7 +339,7 @@ private fun AnimeUpdatesUiItem(
             mutableStateOf(updatesItem.fileSize)
         }
         if (downloadState == AnimeDownload.State.DOWNLOADED &&
-            appGraph.storagePreferences.showEpisodeFileSize.get() &&
+            showEpisodeFileSize &&
             fileSizeAsync == null
         ) {
             LaunchedEffect(update, Unit) {

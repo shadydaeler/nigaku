@@ -20,8 +20,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -67,11 +65,6 @@ fun TabbedScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val hazeState = LocalAppleHazeState.current ?: rememberAppleHazeState()
     val floatingBottomBarHeight = LocalFloatingBottomBarHeight.current
-
-    // KMK -->
-    @Suppress("UNUSED_VARIABLE")
-    val feedState by feedScreenModel.state.collectAsState()
-    // KMK <--
 
     CompositionLocalProvider(LocalAppleHazeState provides hazeState) {
         Scaffold(

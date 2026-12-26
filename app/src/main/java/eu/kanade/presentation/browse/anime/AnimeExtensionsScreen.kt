@@ -243,10 +243,20 @@ private fun AnimeExtensionContent(
                 items = items,
                 contentType = { _, _ -> "item" },
                 key = { _, item ->
-                    when (item.extension) {
-                        is AnimeExtension.NotLoaded -> "extension-not-loaded-${item.hashCode()}"
-                        is AnimeExtension.Loaded -> "extension-loaded-${item.hashCode()}"
-                        is AnimeExtension.Available -> "extension-available-${item.hashCode()}"
+                    val ext = item.extension
+                    val headerKey = header.hashCode()
+                    when (ext) {
+                        is AnimeExtension.NotLoaded ->
+                            "extension-not-loaded-$headerKey-${ext.pkgName}-" +
+                                "${ext.store?.indexUrl.orEmpty()}-${ext.versionCode}"
+
+                        is AnimeExtension.Loaded ->
+                            "extension-loaded-$headerKey-${ext.pkgName}-" +
+                                "${ext.store?.indexUrl.orEmpty()}-${ext.versionCode}-${ext.lang}"
+
+                        is AnimeExtension.Available ->
+                            "extension-available-$headerKey-${ext.pkgName}-" +
+                                "${ext.store.indexUrl}-${ext.versionCode}-${ext.lang}"
                     }
                 },
             ) { index, item ->

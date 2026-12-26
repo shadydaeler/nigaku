@@ -86,6 +86,8 @@ fun MangaUpdateScreen(
             else -> {
                 val scope = rememberCoroutineScope()
                 var isRefreshing by remember { mutableStateOf(false) }
+                val uiModels = remember(state.items) { state.getUiModel() }
+                val dateSections = remember(uiModels) { groupMangaUpdatesByDate(uiModels) }
                 val extraBottomPadding = if (state.selectionMode) {
                     0.dp
                 } else if (tabletUi) {
@@ -116,7 +118,7 @@ fun MangaUpdateScreen(
                         mangaUpdatesLastUpdatedItem(lastUpdated)
 
                         mangaUpdatesUiItems(
-                            uiModels = state.getUiModel(),
+                            sections = dateSections,
                             selectionMode = state.selectionMode,
                             onUpdateSelected = onUpdateSelected,
                             onClickCover = onClickCover,

@@ -47,6 +47,7 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
+import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.plus
 import kotlin.time.Duration.Companion.seconds
 
@@ -71,6 +72,10 @@ fun AnimeUpdateScreen(
 
     val appleColors = LocalAppleColors.current
     val tabletUi = isTabletUi()
+    val context = LocalContext.current
+    val showEpisodeFileSize by remember(context) {
+        context.appGraph.storagePreferences.showEpisodeFileSize
+    }.collectAsState()
 
     Scaffold(
         containerColor = appleColors.groupedBackground,
@@ -97,6 +102,8 @@ fun AnimeUpdateScreen(
             else -> {
                 val scope = rememberCoroutineScope()
                 var isRefreshing by remember { mutableStateOf(false) }
+                val uiModels = remember(state.items) { state.getUiModel() }
+                val dateSections = remember(uiModels) { groupAnimeUpdatesByDate(uiModels) }
                 val extraBottomPadding = if (state.selectionMode) {
                     0.dp
                 } else if (tabletUi) {
@@ -127,8 +134,9 @@ fun AnimeUpdateScreen(
                         animeUpdatesLastUpdatedItem(lastUpdated)
 
                         animeUpdatesUiItems(
-                            uiModels = state.getUiModel(),
+                            sections = dateSections,
                             selectionMode = state.selectionMode,
+                            showEpisodeFileSize = showEpisodeFileSize,
                             onUpdateSelected = onUpdateSelected,
                             onClickCover = onClickCover,
                             onClickUpdate = onOpenEpisode,

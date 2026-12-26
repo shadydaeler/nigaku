@@ -880,11 +880,12 @@ private fun AnimeScreenSmallImpl(
                                     span = { GridItemSpan(maxLineSpan) },
                                 ) {
                                     // Handles the second by second countdown
-                                    var timer by remember { mutableLongStateOf(state.airingTime) }
-                                    LaunchedEffect(key1 = timer) {
-                                        if (timer > 0L) {
+                                    var timer by remember(state.airingTime) { mutableLongStateOf(state.airingTime) }
+                                    LaunchedEffect(state.airingTime) {
+                                        timer = state.airingTime
+                                        while (timer > 0L) {
                                             delay(1000L)
-                                            timer -= 1000L
+                                            timer = (timer - 1000L).coerceAtLeast(0L)
                                         }
                                     }
                                     if (timer > 0L &&
@@ -896,7 +897,7 @@ private fun AnimeScreenSmallImpl(
                                                 AYMR.strings.display_mode_episode,
                                                 formatEpisodeNumber(state.airingEpisodeNumber),
                                             ),
-                                            date = formatTime(state.airingTime, useDayFormat = true),
+                                            date = formatTime(timer, useDayFormat = true),
                                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                                         )
                                     }
@@ -1413,11 +1414,14 @@ fun AnimeScreenLargeImpl(
                                             contentType = EntryScreenItem.AIRING_TIME,
                                         ) {
                                             // Handles the second by second countdown reseting
-                                            var timer by remember { mutableLongStateOf(state.airingTime) }
-                                            LaunchedEffect(key1 = timer) {
-                                                if (timer > 0L) {
+                                            var timer by remember(state.airingTime) {
+                                                mutableLongStateOf(state.airingTime)
+                                            }
+                                            LaunchedEffect(state.airingTime) {
+                                                timer = state.airingTime
+                                                while (timer > 0L) {
                                                     delay(1000L)
-                                                    timer -= 1000L
+                                                    timer = (timer - 1000L).coerceAtLeast(0L)
                                                 }
                                             }
                                             if (timer > 0L &&
@@ -1429,7 +1433,7 @@ fun AnimeScreenLargeImpl(
                                                         AYMR.strings.display_mode_episode,
                                                         formatEpisodeNumber(state.airingEpisodeNumber),
                                                     ),
-                                                    date = formatTime(state.airingTime, useDayFormat = true),
+                                                    date = formatTime(timer, useDayFormat = true),
                                                     modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                                                 )
                                             }
@@ -1554,7 +1558,8 @@ private fun LazyGridScope.sharedSeasons(
 ) {
     items(
         items = seasons,
-        key = { season -> season.seasonAnime.anime },
+        key = { season -> season.seasonAnime.anime.id },
+        contentType = { EntryScreenItem.ITEM },
         span = { GridItemSpan(if (anime.seasonDisplayGridMode == SeasonDisplayMode.List) maxLineSpan else 1) },
     ) { item ->
         AnimeSeasonListItem(
