@@ -15,14 +15,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -33,7 +28,6 @@ import eu.kanade.presentation.history.HistoryResumeOrbButton
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
-import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Delete
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
@@ -106,28 +100,14 @@ fun AnimeHistoryItem(
                 history.seenAt?.toTimestampString(timeFormatter) ?: ""
             }
 
-            val context = LocalContext.current
-            var lastSecondSeen: Long? by remember { mutableStateOf(null) }
-            var totalSeconds: Long? by remember { mutableStateOf(null) }
-            LaunchedEffect(history.episodeId) {
-                val getEpisode = context.appGraph.getEpisode
-                val ep = try {
-                    getEpisode.await(history.episodeId)
-                } catch (e: Exception) {
-                    null
-                }
-                if (ep != null && !ep.seen && ep.lastSecondSeen > 0L) {
-                    lastSecondSeen = ep.lastSecondSeen
-                    totalSeconds = ep.totalSeconds
-                }
-            }
-
-            val watchProgress: String? = lastSecondSeen?.let { last ->
+            val watchProgress: String? = if (!history.seen && history.lastSecondSeen > 0L) {
                 stringResource(
                     AYMR.strings.episode_progress,
-                    formatProgress(last),
-                    formatProgress(totalSeconds ?: 0L),
+                    formatProgress(history.lastSecondSeen),
+                    formatProgress(history.totalSeconds),
                 )
+            } else {
+                null
             }
 
             Text(

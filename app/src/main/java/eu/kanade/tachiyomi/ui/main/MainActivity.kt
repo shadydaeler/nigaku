@@ -120,8 +120,11 @@ import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
@@ -274,8 +277,12 @@ class MainActivity : BaseActivity() {
         if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
 
         // AM (DISCORD) -->
-        // Initialize Discord RPC Manager early so native library is loaded
-        DiscordRpcManager.init(applicationContext)
+        // Initialize Discord RPC Manager early so native library is loaded, only when enabled
+        if (appGraph.connectionsPreferences.enableDiscordRPC().get()) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                DiscordRpcManager.init(applicationContext)
+            }
+        }
         // <-- AM (DISCORD)
 
         setComposeContent {
@@ -373,6 +380,8 @@ class MainActivity : BaseActivity() {
                         )
                     },
                     contentWindowInsets = scaffoldInsets,
+                    // Banner glass has no content behind it; skip the extra full-content source layer.
+                    registerHazeSource = false,
                 ) { contentPadding ->
                     // Consume insets already used by app state banners
                     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
@@ -393,7 +402,7 @@ class MainActivity : BaseActivity() {
                                         transitionSpec = { AppleTransitions.parallaxPush(reduceMotion) },
                                         popTransitionSpec = { AppleTransitions.parallaxPop(reduceMotion) },
                                         predictivePopTransitionSpec = {
-                                            AppleTransitions.parallaxPop(reduceMotion)
+                                            AppleTransitions.predictiveParallaxPop(reduceMotion)
                                         },
                                         entryDecorators = listOf(
                                             rememberSaveableStateHolderNavEntryDecorator(),
@@ -608,8 +617,12 @@ class MainActivity : BaseActivity() {
 
         // Extensions updates
         LaunchedEffect(Unit) {
-            animeExtensionManager.checkForUpdates()
-            mangaExtensionManager.checkForUpdates()
+            coroutineScope {
+                val anime = async { animeExtensionManager.checkForUpdates() }
+                val manga = async { mangaExtensionManager.checkForUpdates() }
+                anime.await()
+                manga.await()
+            }
         }
     }
 

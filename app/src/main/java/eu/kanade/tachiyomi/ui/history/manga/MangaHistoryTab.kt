@@ -44,15 +44,17 @@ fun mangaHistoryTab(
     context: Context,
     fromMore: Boolean,
 ): TabContent {
-    val snackbarHostState = SnackbarHostState()
-
     val navigator = LocalNavigator.current
     val resultEventBus = LocalResultEventBus.current
     val viewModel = metroViewModel<MangaHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
 
-    suspend fun openChapter(context: Context, chapter: Chapter?) {
+    suspend fun openChapter(
+        context: Context,
+        chapter: Chapter?,
+        snackbarHostState: SnackbarHostState,
+    ) {
         if (chapter != null) {
             val intent = ReaderActivity.newIntent(context, chapter.mangaId, chapter.id)
             context.startActivity(intent)
@@ -70,11 +72,10 @@ fun mangaHistoryTab(
     return TabContent(
         titleRes = AYMR.strings.label_history,
         searchEnabled = true,
-        content = { contentPadding, _ ->
+        content = { contentPadding, snackbarHostState ->
             MangaHistoryScreen(
                 state = state,
                 searchQuery = searchQuery,
-                snackbarHostState = snackbarHostState,
                 onClickCover = { navigator.push(MangaRoute(it)) },
                 onClickResume = viewModel::getNextChapterForManga,
                 onDialogChange = viewModel::setDialog,
@@ -163,14 +164,15 @@ fun mangaHistoryTab(
                         MangaHistoryViewModel.Event.HistoryCleared ->
                             snackbarHostState.showSnackbar(context.stringResource(MR.strings.clear_history_completed))
 
-                        is MangaHistoryViewModel.Event.OpenChapter -> openChapter(context, e.chapter)
+                        is MangaHistoryViewModel.Event.OpenChapter ->
+                            openChapter(context, e.chapter, snackbarHostState)
                     }
                 }
             }
 
             LaunchedEffect(Unit) {
                 resumeLastChapterReadEvent.receiveAsFlow().collectLatest {
-                    openChapter(context, viewModel.getNextChapter())
+                    openChapter(context, viewModel.getNextChapter(), snackbarHostState)
                 }
             }
         },

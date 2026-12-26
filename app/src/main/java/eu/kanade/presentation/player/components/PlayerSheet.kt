@@ -21,7 +21,6 @@ import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -55,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -79,6 +79,7 @@ import tachiyomi.presentation.core.apple.appleDarkColors
 import tachiyomi.presentation.core.apple.appleSmokedGlass
 import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.apple.currentAppleHaptics
+import tachiyomi.presentation.core.apple.project
 import kotlin.math.roundToInt
 
 @Composable
@@ -139,7 +140,8 @@ fun PlayerSheet(
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .95f
 
     var backgroundAlpha by remember { mutableFloatStateOf(0f) }
-    val alpha by animateFloatAsState(
+    var sheetHeightPx by remember { mutableFloatStateOf(0f) }
+    val alphaState = animateFloatAsState(
         backgroundAlpha,
         animationSpec = sheetAnimationSpec,
         label = "alpha",
@@ -176,8 +178,12 @@ fun PlayerSheet(
                 onClick = internalOnDismissRequest,
             )
             .fillMaxSize()
-            .background(Color.Black.copy(alpha))
+            .drawBehind {
+                val a = alphaState.value
+                if (a > 0f) drawRect(color = Color.Black.copy(alpha = a))
+            }
             .onSizeChanged {
+                sheetHeightPx = it.height.toFloat()
                 val anchors = DraggableAnchors {
                     0 at 0f
                     1 at it.height.toFloat()
@@ -196,8 +202,17 @@ fun PlayerSheet(
                 )
                 .nestedScroll(
                     remember(anchoredDraggableState) {
-                        anchoredDraggableState.preUpPostDownNestedScrollConnection {
-                            scope.launch { anchoredDraggableState.settle(sheetAnimationSpec) }
+                        anchoredDraggableState.preUpPostDownNestedScrollConnection { velocity ->
+                            scope.launch {
+                                val projectedOffset = (anchoredDraggableState.offset.takeIf { it.isFinite() } ?: 0f) +
+                                    project(velocityPxPerSec = velocity, decelRate = 0.995f)
+                                if (velocity > 0f && projectedOffset > sheetHeightPx * 0.35f) {
+                                    backgroundAlpha = 0f
+                                    anchoredDraggableState.animateTo(1, sheetAnimationSpec)
+                                } else {
+                                    anchoredDraggableState.settle(sheetAnimationSpec)
+                                }
+                            }
                         }
                     },
                 )

@@ -31,9 +31,11 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -125,15 +127,35 @@ fun EntryToolbar(
     val haptics = currentAppleHaptics()
 
     val isActionMode = actionModeCounter > 0
-    val rawBackgroundAlpha = if (isActionMode) 1f else backgroundAlphaProvider().coerceIn(0f, 1f)
-    val orbAlpha = if (isActionMode) 0f else (1f - rawBackgroundAlpha).coerceIn(0f, 1f)
+    val currentBackgroundAlphaProvider by rememberUpdatedState(backgroundAlphaProvider)
+    val showGlassBackdrop by remember(isActionMode) {
+        derivedStateOf {
+            isActionMode || currentBackgroundAlphaProvider().coerceIn(0f, 1f) > 0.01f
+        }
+    }
+    val showOrbs by remember(isActionMode) {
+        derivedStateOf {
+            !isActionMode && (1f - currentBackgroundAlphaProvider().coerceIn(0f, 1f)) > 0.01f
+        }
+    }
+    val orbAlphaProvider: () -> Float = remember(isActionMode) {
+        {
+            if (isActionMode) {
+                0f
+            } else {
+                (1f - currentBackgroundAlphaProvider().coerceIn(0f, 1f)).coerceIn(0f, 1f)
+            }
+        }
+    }
 
     Box(modifier = modifier.fillMaxWidth()) {
-        if (rawBackgroundAlpha > 0.01f) {
+        if (showGlassBackdrop) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .graphicsLayer { alpha = rawBackgroundAlpha }
+                    .graphicsLayer {
+                        alpha = if (isActionMode) 1f else currentBackgroundAlphaProvider().coerceIn(0f, 1f)
+                    }
                     .appleGlass(
                         tier = AppleGlassTier.Bar,
                         shape = RectangleShape,
@@ -143,7 +165,9 @@ fun EntryToolbar(
                 startIndent = 0.dp,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .graphicsLayer { alpha = rawBackgroundAlpha },
+                    .graphicsLayer {
+                        alpha = if (isActionMode) 1f else currentBackgroundAlphaProvider().coerceIn(0f, 1f)
+                    },
             )
         }
 
@@ -168,7 +192,8 @@ fun EntryToolbar(
                     }
                 } else {
                     EntryGlassOrbButton(
-                        orbAlpha = orbAlpha,
+                        orbAlphaProvider = orbAlphaProvider,
+                        showOrbBackdrop = showOrbs,
                         onClick = {
                             navigateUp()
                             if (isHomeEnabled) {
@@ -266,7 +291,8 @@ fun EntryToolbar(
 
                 if (onClickCast != null) {
                     EntryGlassOrbButton(
-                        orbAlpha = orbAlpha,
+                        orbAlphaProvider = orbAlphaProvider,
+                        showOrbBackdrop = showOrbs,
                         tooltip = stringResource(TLMR.strings.action_cast),
                         onClick = onClickCast,
                     ) {
@@ -281,7 +307,8 @@ fun EntryToolbar(
                 if (onClickDownload != null) {
                     Box {
                         EntryGlassOrbButton(
-                            orbAlpha = orbAlpha,
+                            orbAlphaProvider = orbAlphaProvider,
+                            showOrbBackdrop = showOrbs,
                             tooltip = stringResource(MR.strings.manga_download),
                             onClick = { downloadExpanded = !downloadExpanded },
                         ) {
@@ -300,7 +327,8 @@ fun EntryToolbar(
                 }
 
                 EntryGlassOrbButton(
-                    orbAlpha = orbAlpha,
+                    orbAlphaProvider = orbAlphaProvider,
+                    showOrbBackdrop = showOrbs,
                     tooltip = stringResource(MR.strings.action_filter),
                     onClick = onClickFilter,
                 ) {
@@ -425,7 +453,8 @@ fun EntryToolbar(
                     var showMenu by remember { mutableStateOf(false) }
                     Box {
                         EntryGlassOrbButton(
-                            orbAlpha = orbAlpha,
+                            orbAlphaProvider = orbAlphaProvider,
+                            showOrbBackdrop = showOrbs,
                             tooltip = stringResource(MR.strings.action_menu_overflow_description),
                             onClick = { showMenu = !showMenu },
                         ) {
@@ -474,7 +503,8 @@ fun EntryToolbar(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EntryGlassOrbButton(
-    orbAlpha: Float,
+    orbAlphaProvider: () -> Float,
+    showOrbBackdrop: Boolean,
     onClick: () -> Unit,
     tooltip: String? = null,
     content: @Composable () -> Unit,
@@ -506,11 +536,11 @@ private fun EntryGlassOrbButton(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (orbAlpha > 0.01f) {
+                if (showOrbBackdrop) {
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .graphicsLayer { alpha = orbAlpha }
+                            .graphicsLayer { alpha = orbAlphaProvider() }
                             .appleGlass(
                                 tier = AppleGlassTier.Capsule,
                                 shape = AppleShapes.Capsule,

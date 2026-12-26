@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,9 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.KSerializer
@@ -394,31 +397,41 @@ class MangaDownloadCache(
                         createEntry = { SourceDirectory(it) },
                     )
 
+                    val titleSemaphore = Semaphore(8)
                     updatedRootDir.sourceDirs.values.distinct().map { sourceDir ->
                         async {
                             sourceDir.mangaDirs = sourceDir.dir?.listFiles().orEmpty()
                                 .filter { it.isDirectory && !it.name.isNullOrBlank() }
                                 .associate { it.name!! to MangaDirectory(it) }
-                            sourceDir.mangaDirs.values.forEach { mangaDir ->
-                                val chapterDirs = mangaDir.dir?.listFiles().orEmpty()
-                                    .mapNotNull {
-                                        when {
-                                            // Ignore incomplete downloads
-                                            it.name?.endsWith(MangaDownloader.TMP_DIR_SUFFIX) == true -> null
+                            coroutineScope {
+                                sourceDir.mangaDirs.values.map { mangaDir ->
+                                    async {
+                                        titleSemaphore.withPermit {
+                                            val chapterDirs = mangaDir.dir?.listFiles().orEmpty()
+                                                .mapNotNull {
+                                                    when {
+                                                        // Ignore incomplete downloads
+                                                        it.name?.endsWith(
+                                                            MangaDownloader.TMP_DIR_SUFFIX,
+                                                        ) == true -> null
 
-                                            // Folder of images
-                                            it.isDirectory -> it.name
+                                                        // Folder of images
+                                                        it.isDirectory -> it.name
 
-                                            // CBZ files
-                                            it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
+                                                        // CBZ files
+                                                        it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
 
-                                            // Anything else is irrelevant
-                                            else -> null
+                                                        // Anything else is irrelevant
+                                                        else -> null
+                                                    }
+                                                }
+                                                .toMutableSet()
+
+                                            mangaDir.chapterDirs = chapterDirs
                                         }
                                     }
-                                    .toMutableSet()
-
-                                mangaDir.chapterDirs = chapterDirs
+                                }
+                                    .awaitAll()
                             }
                         }
                     }

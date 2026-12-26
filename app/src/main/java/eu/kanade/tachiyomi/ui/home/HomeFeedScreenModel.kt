@@ -14,7 +14,10 @@ import eu.kanade.presentation.home.HomeItemData
 import eu.kanade.presentation.home.MediaType
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -146,6 +149,8 @@ class HomeFeedScreenModel(
     private val remoteMangaState = MutableStateFlow<List<HomeItemData>>(emptyList())
     private val remoteMovieSeriesState = MutableStateFlow<List<HomeItemData>>(emptyList())
 
+    private var remoteTrendsJob: Job? = null
+
     init {
         viewModelScope.launch {
             rebuildRequests.receiveAsFlow().collectLatest {
@@ -237,141 +242,166 @@ class HomeFeedScreenModel(
     }
 
     private fun fetchRemoteTrendsAsync() {
-        // 1. Tendencias de AniList (Anime)
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                if (!uiPreferences.homeEnableAnilist.get()) {
-                    remoteAnimeState.value = emptyList()
-                    return@launch
-                }
-                android.util.Log.d("HomeFeedDebug", "Fetching AniList popular anime...")
-                val popularAnime = trackerManager.aniList.getPopularAnime()
-                android.util.Log.d("HomeFeedDebug", "AniList popular anime returned ${popularAnime.size} items")
-                val animeItems = popularAnime.map { track ->
-                    val classified = classifyMedia(
-                        title = track.title,
-                    )
-                    HomeItemData(
-                        id = track.remote_id,
-                        isAnime = true,
-                        inLibrary = false,
-                        title = track.title,
-                        subtitle = classified.name,
-                        coverUrl = track.cover_url,
-                        coverData = track.cover_url,
-                        mediaType = classified,
-                        rating = if (track.score > 0) String.format("%.1f", track.score / 10.0) else "",
-                        synopsis = track.summary,
-                    )
-                }
-                remoteAnimeState.value = animeItems
-                android.util.Log.d("HomeFeedDebug", "remoteAnimeState updated with ${animeItems.size} items")
-            } catch (e: Exception) {
-                android.util.Log.e("HomeFeedDebug", "Failed to fetch AniList popular anime", e)
-            }
-        }
-
-        // 2. Tendencias de AniList (Manga)
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                if (!uiPreferences.homeEnableAnilist.get()) {
-                    remoteMangaState.value = emptyList()
-                    return@launch
-                }
-                android.util.Log.d("HomeFeedDebug", "Fetching AniList popular manga...")
-                val popularManga = trackerManager.aniList.getPopularManga()
-                android.util.Log.d("HomeFeedDebug", "AniList popular manga returned ${popularManga.size} items")
-                val mangaItems = popularManga.map { track ->
-                    HomeItemData(
-                        id = track.remote_id,
-                        isAnime = false,
-                        inLibrary = false,
-                        title = track.title,
-                        subtitle = "Manga",
-                        coverUrl = track.cover_url,
-                        coverData = track.cover_url,
-                        mediaType = MediaType.MANGA,
-                        rating = if (track.score > 0) String.format("%.1f", track.score / 10.0) else "",
-                        synopsis = track.summary,
-                    )
-                }
-                remoteMangaState.value = mangaItems
-                android.util.Log.d("HomeFeedDebug", "remoteMangaState updated with ${mangaItems.size} items")
-            } catch (e: Exception) {
-                android.util.Log.e("HomeFeedDebug", "Failed to fetch AniList popular manga", e)
-            }
-        }
-
-        // 3. Tendencias de TMDB (Películas y Series)
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                if (!uiPreferences.homeEnableTmdb.get()) {
-                    remoteMovieSeriesState.value = emptyList()
-                    return@launch
-                }
-                val tmdbAvailable = trackerManager.tmdb.isAvailableForUse()
-                val tmdbLoggedIn = trackerManager.tmdb.isLoggedIn
-                android.util.Log.d(
-                    "HomeFeedDebug",
-                    "TMDB check: isAvailableForUse=$tmdbAvailable, isLoggedIn=$tmdbLoggedIn",
-                )
-                if (tmdbLoggedIn || tmdbAvailable) {
-                    val movies = try {
-                        trackerManager.tmdb.getTrendingMovies().also {
-                            android.util.Log.d("HomeFeedDebug", "TMDB getTrendingMovies returned ${it.size} items")
-                        }.map { track ->
-                            HomeItemData(
-                                id = track.remote_id,
-                                isAnime = true,
-                                inLibrary = false,
-                                title = track.title,
-                                subtitle = "Película",
-                                coverUrl = track.cover_url,
-                                coverData = track.cover_url,
-                                mediaType = MediaType.MOVIES,
-                                rating = if (track.score > 0) String.format("%.1f", track.score) else "",
-                                synopsis = track.summary,
-                                genres = "Película, Cine, Movie",
-                            )
-                        }
-                    } catch (e: Exception) {
-                        android.util.Log.e("HomeFeedDebug", "Failed to fetch TMDB movies", e)
-                        emptyList()
+        remoteTrendsJob?.cancel()
+        remoteTrendsJob = viewModelScope.launch(Dispatchers.IO) {
+            // 1. Tendencias de AniList (Anime)
+            launch {
+                try {
+                    if (!uiPreferences.homeEnableAnilist.get()) {
+                        remoteAnimeState.value = emptyList()
+                        return@launch
                     }
-
-                    val series = try {
-                        trackerManager.tmdb.getTrendingTv().also {
-                            android.util.Log.d("HomeFeedDebug", "TMDB getTrendingTv returned ${it.size} items")
-                        }.map { track ->
-                            HomeItemData(
-                                id = track.remote_id,
-                                isAnime = true,
-                                inLibrary = false,
-                                title = track.title,
-                                subtitle = "Serie",
-                                coverUrl = track.cover_url,
-                                coverData = track.cover_url,
-                                mediaType = MediaType.SERIES,
-                                rating = if (track.score > 0) String.format("%.1f", track.score) else "",
-                                synopsis = track.summary,
-                                genres = "Serie, TV, Show",
-                            )
-                        }
-                    } catch (e: Exception) {
-                        android.util.Log.e("HomeFeedDebug", "Failed to fetch TMDB series", e)
-                        emptyList()
+                    android.util.Log.d("HomeFeedDebug", "Fetching AniList popular anime...")
+                    val popularAnime = trackerManager.aniList.getPopularAnime()
+                    android.util.Log.d("HomeFeedDebug", "AniList popular anime returned ${popularAnime.size} items")
+                    val animeItems = popularAnime.map { track ->
+                        val classified = classifyMedia(
+                            title = track.title,
+                        )
+                        HomeItemData(
+                            id = track.remote_id,
+                            isAnime = true,
+                            inLibrary = false,
+                            title = track.title,
+                            subtitle = classified.name,
+                            coverUrl = track.cover_url,
+                            coverData = track.cover_url,
+                            mediaType = classified,
+                            rating = if (track.score > 0) String.format("%.1f", track.score / 10.0) else "",
+                            synopsis = track.summary,
+                        )
                     }
+                    remoteAnimeState.value = animeItems
+                    android.util.Log.d("HomeFeedDebug", "remoteAnimeState updated with ${animeItems.size} items")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.e("HomeFeedDebug", "Failed to fetch AniList popular anime", e)
+                }
+            }
 
-                    remoteMovieSeriesState.value = movies + series
+            // 2. Tendencias de AniList (Manga)
+            launch {
+                try {
+                    if (!uiPreferences.homeEnableAnilist.get()) {
+                        remoteMangaState.value = emptyList()
+                        return@launch
+                    }
+                    android.util.Log.d("HomeFeedDebug", "Fetching AniList popular manga...")
+                    val popularManga = trackerManager.aniList.getPopularManga()
+                    android.util.Log.d("HomeFeedDebug", "AniList popular manga returned ${popularManga.size} items")
+                    val mangaItems = popularManga.map { track ->
+                        HomeItemData(
+                            id = track.remote_id,
+                            isAnime = false,
+                            inLibrary = false,
+                            title = track.title,
+                            subtitle = "Manga",
+                            coverUrl = track.cover_url,
+                            coverData = track.cover_url,
+                            mediaType = MediaType.MANGA,
+                            rating = if (track.score > 0) String.format("%.1f", track.score / 10.0) else "",
+                            synopsis = track.summary,
+                        )
+                    }
+                    remoteMangaState.value = mangaItems
+                    android.util.Log.d("HomeFeedDebug", "remoteMangaState updated with ${mangaItems.size} items")
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.e("HomeFeedDebug", "Failed to fetch AniList popular manga", e)
+                }
+            }
+
+            // 3. Tendencias de TMDB (Películas y Series)
+            launch {
+                try {
+                    if (!uiPreferences.homeEnableTmdb.get()) {
+                        remoteMovieSeriesState.value = emptyList()
+                        return@launch
+                    }
+                    val tmdbAvailable = trackerManager.tmdb.isAvailableForUse()
+                    val tmdbLoggedIn = trackerManager.tmdb.isLoggedIn
                     android.util.Log.d(
                         "HomeFeedDebug",
-                        "remoteMovieSeriesState updated with ${movies.size + series.size} items",
+                        "TMDB check: isAvailableForUse=$tmdbAvailable, isLoggedIn=$tmdbLoggedIn",
                     )
-                } else {
-                    android.util.Log.w("HomeFeedDebug", "TMDB skipped: not logged in and not available for use")
+                    if (tmdbLoggedIn || tmdbAvailable) {
+                        val moviesDeferred = async {
+                            try {
+                                trackerManager.tmdb.getTrendingMovies().also {
+                                    android.util.Log.d(
+                                        "HomeFeedDebug",
+                                        "TMDB getTrendingMovies returned ${it.size} items",
+                                    )
+                                }.map { track ->
+                                    HomeItemData(
+                                        id = track.remote_id,
+                                        isAnime = true,
+                                        inLibrary = false,
+                                        title = track.title,
+                                        subtitle = "Película",
+                                        coverUrl = track.cover_url,
+                                        coverData = track.cover_url,
+                                        mediaType = MediaType.MOVIES,
+                                        rating = if (track.score > 0) String.format("%.1f", track.score) else "",
+                                        synopsis = track.summary,
+                                        genres = "Película, Cine, Movie",
+                                    )
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                android.util.Log.e("HomeFeedDebug", "Failed to fetch TMDB movies", e)
+                                emptyList()
+                            }
+                        }
+
+                        val seriesDeferred = async {
+                            try {
+                                trackerManager.tmdb.getTrendingTv().also {
+                                    android.util.Log.d(
+                                        "HomeFeedDebug",
+                                        "TMDB getTrendingTv returned ${it.size} items",
+                                    )
+                                }.map { track ->
+                                    HomeItemData(
+                                        id = track.remote_id,
+                                        isAnime = true,
+                                        inLibrary = false,
+                                        title = track.title,
+                                        subtitle = "Serie",
+                                        coverUrl = track.cover_url,
+                                        coverData = track.cover_url,
+                                        mediaType = MediaType.SERIES,
+                                        rating = if (track.score > 0) String.format("%.1f", track.score) else "",
+                                        synopsis = track.summary,
+                                        genres = "Serie, TV, Show",
+                                    )
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                android.util.Log.e("HomeFeedDebug", "Failed to fetch TMDB series", e)
+                                emptyList()
+                            }
+                        }
+
+                        val movies = moviesDeferred.await()
+                        val series = seriesDeferred.await()
+                        remoteMovieSeriesState.value = movies + series
+                        android.util.Log.d(
+                            "HomeFeedDebug",
+                            "remoteMovieSeriesState updated with ${movies.size + series.size} items",
+                        )
+                    } else {
+                        android.util.Log.w("HomeFeedDebug", "TMDB skipped: not logged in and not available for use")
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.e("HomeFeedDebug", "Critical error in TMDB fetch coroutine", e)
                 }
-            } catch (e: Exception) {
-                android.util.Log.e("HomeFeedDebug", "Critical error in TMDB fetch coroutine", e)
             }
         }
     }

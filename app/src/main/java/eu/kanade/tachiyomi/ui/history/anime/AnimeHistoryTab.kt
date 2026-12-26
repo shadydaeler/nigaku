@@ -43,14 +43,16 @@ fun animeHistoryTab(
     context: Context,
     fromMore: Boolean,
 ): TabContent {
-    val snackbarHostState = SnackbarHostState()
-
     val navigator = LocalNavigator.current
     val viewModel = metroViewModel<AnimeHistoryViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchQuery = state.searchQuery ?: ""
 
-    suspend fun openEpisode(context: Context, episode: Episode?) {
+    suspend fun openEpisode(
+        context: Context,
+        episode: Episode?,
+        snackbarHostState: SnackbarHostState,
+    ) {
         val playerPreferences = context.appGraph.playerPreferences
         val extPlayer = playerPreferences.alwaysUseExternalPlayer().get()
         if (episode != null) {
@@ -74,11 +76,10 @@ fun animeHistoryTab(
     return TabContent(
         titleRes = AYMR.strings.label_anime_history,
         searchEnabled = true,
-        content = { contentPadding, _ ->
+        content = { contentPadding, snackbarHostState ->
             AnimeHistoryScreen(
                 state = state,
                 searchQuery = searchQuery,
-                snackbarHostState = snackbarHostState,
                 onClickCover = { navigator.push(AnimeRoute(it)) },
                 onClickResume = viewModel::getNextEpisodeForAnime,
                 onDialogChange = viewModel::setDialog,
@@ -167,14 +168,15 @@ fun animeHistoryTab(
                         AnimeHistoryViewModel.Event.HistoryCleared ->
                             snackbarHostState.showSnackbar(context.stringResource(MR.strings.clear_history_completed))
 
-                        is AnimeHistoryViewModel.Event.OpenEpisode -> openEpisode(context, e.episode)
+                        is AnimeHistoryViewModel.Event.OpenEpisode ->
+                            openEpisode(context, e.episode, snackbarHostState)
                     }
                 }
             }
 
             LaunchedEffect(Unit) {
                 resumeLastEpisodeSeenEvent.receiveAsFlow().collectLatest {
-                    openEpisode(context, viewModel.getNextEpisode())
+                    openEpisode(context, viewModel.getNextEpisode(), snackbarHostState)
                 }
             }
         },

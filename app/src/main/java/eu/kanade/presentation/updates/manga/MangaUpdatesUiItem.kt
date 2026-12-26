@@ -74,7 +74,7 @@ internal fun LazyListScope.mangaUpdatesLastUpdatedItem(
     }
 }
 
-private fun groupMangaUpdatesByDate(
+internal fun groupMangaUpdatesByDate(
     uiModels: List<MangaUpdatesUiModel>,
 ): List<UpdatesDateSection<MangaUpdatesItem>> {
     val sections = mutableListOf<UpdatesDateSection<MangaUpdatesItem>>()
@@ -103,18 +103,19 @@ private fun groupMangaUpdatesByDate(
 }
 
 internal fun LazyListScope.mangaUpdatesUiItems(
-    uiModels: List<MangaUpdatesUiModel>,
+    sections: List<UpdatesDateSection<MangaUpdatesItem>>,
     selectionMode: Boolean,
     onUpdateSelected: (MangaUpdatesItem, Boolean, Boolean) -> Unit,
     onClickCover: (MangaUpdatesItem) -> Unit,
     onClickUpdate: (MangaUpdatesItem) -> Unit,
     onDownloadChapter: (List<MangaUpdatesItem>, ChapterDownloadAction) -> Unit,
 ) {
-    val sections = groupMangaUpdatesByDate(uiModels)
-
     sections.forEach { section ->
         if (section.date != null) {
-            stickyHeader(key = "${STICKY_HEADER_KEY_PREFIX}mangaUpdatesHeader-${section.date}") {
+            stickyHeader(
+                key = "${STICKY_HEADER_KEY_PREFIX}mangaUpdatesHeader-${section.date}",
+                contentType = "header",
+            ) {
                 UpdatesStickyDateHeader(
                     modifier = Modifier.animateItem(),
                     text = relativeDateText(section.date),

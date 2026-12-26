@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -45,7 +43,6 @@ import tachiyomi.presentation.core.util.plus
 @Composable
 fun AnimeHistoryScreen(
     state: AnimeHistoryViewModel.State,
-    snackbarHostState: SnackbarHostState,
     onClickCover: (animeId: Long) -> Unit,
     onClickResume: (animeId: Long, episodeId: Long) -> Unit,
     onClickFavorite: (animeId: Long) -> Unit,
@@ -56,7 +53,6 @@ fun AnimeHistoryScreen(
 
     Scaffold(
         containerColor = appleColors.groupedBackground,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
     ) { contentPadding ->
         state.list.let {
             if (it == null) {
@@ -197,7 +193,6 @@ internal fun HistoryScreenPreviews(
     TachiyomiPreviewTheme {
         AnimeHistoryScreen(
             state = historyState,
-            snackbarHostState = SnackbarHostState(),
             searchQuery = null,
             onClickCover = {},
             onClickResume = { _, _ -> run {} },

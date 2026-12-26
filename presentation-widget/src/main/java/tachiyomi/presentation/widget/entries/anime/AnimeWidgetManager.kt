@@ -1,6 +1,7 @@
 package tachiyomi.presentation.widget.entries.anime
 
 import android.content.Context
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.LifecycleCoroutineScope
 import dev.zacsweers.metro.Inject
@@ -37,13 +38,18 @@ class AnimeWidgetManager(
             }
             .onEach {
                 try {
-                    AnimeUpdatesGridGlanceWidget().updateAll(context)
-                    AnimeUpdatesGridCoverScreenGlanceWidget().updateAll(context)
+                    val manager = GlanceAppWidgetManager(context)
+                    if (manager.getGlanceIds(AnimeUpdatesGridGlanceWidget::class.java).isNotEmpty()) {
+                        AnimeUpdatesGridGlanceWidget().updateAll(context)
+                    }
+                    if (manager.getGlanceIds(AnimeUpdatesGridCoverScreenGlanceWidget::class.java).isNotEmpty()) {
+                        AnimeUpdatesGridCoverScreenGlanceWidget().updateAll(context)
+                    }
                 } catch (e: Exception) {
                     context.logcat(LogPriority.ERROR, e) { "Failed to update widget" }
                 }
             }
-            .flowOn(Dispatchers.Main)
+            .flowOn(Dispatchers.Default)
             .launchIn(scope)
     }
 }

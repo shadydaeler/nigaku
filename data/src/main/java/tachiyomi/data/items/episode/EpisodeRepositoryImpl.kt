@@ -64,6 +64,66 @@ class EpisodeRepositoryImpl(
         partialUpdate(*episodeUpdates.toTypedArray())
     }
 
+    override suspend fun updateFromRemote(
+        removedIds: List<Long>,
+        added: List<Episode>,
+        updated: List<EpisodeUpdate>,
+    ): List<Episode> {
+        return handler.await(inTransaction = true) {
+            if (removedIds.isNotEmpty()) {
+                episodesQueries.removeEpisodesWithIds(removedIds)
+            }
+            val inserted = added.map { episode ->
+                val lastInsertId = episodesQueries.insertReturningId(
+                    episode.animeId,
+                    episode.url,
+                    episode.name,
+                    episode.scanlator,
+                    episode.seen,
+                    episode.bookmark,
+                    episode.lastSecondSeen,
+                    episode.totalSeconds,
+                    episode.episodeNumber,
+                    episode.sourceOrder,
+                    episode.dateFetch,
+                    episode.dateUpload,
+                    episode.version,
+                    episode.summary,
+                    episode.previewUrl,
+                    episode.fillermark,
+                    episode.memo,
+                    episode.dateUploadOverride,
+                ).awaitAsOne()
+                episode.copy(id = lastInsertId)
+            }
+            updated.forEach { episodeUpdate ->
+                episodesQueries.update(
+                    animeId = episodeUpdate.animeId,
+                    url = episodeUpdate.url,
+                    name = episodeUpdate.name,
+                    scanlator = episodeUpdate.scanlator,
+                    seen = episodeUpdate.seen,
+                    bookmark = episodeUpdate.bookmark,
+                    lastSecondSeen = episodeUpdate.lastSecondSeen,
+                    totalSeconds = episodeUpdate.totalSeconds,
+                    episodeNumber = episodeUpdate.episodeNumber,
+                    sourceOrder = episodeUpdate.sourceOrder,
+                    dateFetch = episodeUpdate.dateFetch,
+                    dateUpload = episodeUpdate.dateUpload,
+                    episodeId = episodeUpdate.id,
+                    version = episodeUpdate.version,
+                    isSyncing = 0,
+                    summary = episodeUpdate.summary,
+                    previewUrl = episodeUpdate.previewUrl,
+                    fillermark = episodeUpdate.fillermark,
+                    dateUploadOverride = episodeUpdate.dateUploadOverride,
+                    memo = episodeUpdate.memo,
+                )
+            }
+            inserted
+        }
+    }
+
     private suspend fun partialUpdate(vararg episodeUpdates: EpisodeUpdate) {
         handler.await(inTransaction = true) {
             episodeUpdates.forEach { episodeUpdate ->

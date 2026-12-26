@@ -18,9 +18,14 @@ import androidx.palette.graphics.Palette
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.toBitmap
+import com.materialkolor.PaletteStyle
 import eu.kanade.presentation.theme.colorscheme.CustomCompatColorScheme
 import eu.kanade.presentation.theme.colorscheme.toAppleNeutralSurface
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mihon.app.di.appGraph
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.manga.model.Manga
@@ -32,12 +37,54 @@ import tachiyomi.presentation.core.util.collectAsState
 
 val LocalCoverAmbientColor = compositionLocalOf<Color?> { null }
 
+internal data class CoverThemeCacheKey(
+    val mediaType: String,
+    val entryId: Long,
+    val thumbnailUrl: String?,
+    val coverLastModified: Long,
+    val style: PaletteStyle,
+    val isDark: Boolean,
+    val isAmoled: Boolean,
+)
+
+internal data class CoverThemeResult(
+    val colorScheme: ColorScheme,
+    val ambientColor: Color,
+)
+
+internal class CoverThemeCache(private val maxEntries: Int = 32) {
+    private val entries = object : LinkedHashMap<CoverThemeCacheKey, CoverThemeResult>(16, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<CoverThemeCacheKey, CoverThemeResult>?,
+        ): Boolean {
+            return size > maxEntries
+        }
+    }
+
+    @Synchronized
+    fun get(key: CoverThemeCacheKey): CoverThemeResult? = entries[key]
+
+    @Synchronized
+    fun put(key: CoverThemeCacheKey, value: CoverThemeResult) {
+        entries[key] = value
+    }
+}
+
+private val coverThemeCache = CoverThemeCache()
+
 @Composable
 fun CoverBasedTheme(
     anime: Anime,
     content: @Composable () -> Unit,
 ) {
-    CoverBasedThemeImpl(coverData = anime, thumbnailUrl = anime.thumbnailUrl, content = content)
+    CoverBasedThemeImpl(
+        coverData = anime,
+        mediaType = "anime",
+        entryId = anime.id,
+        thumbnailUrl = anime.thumbnailUrl,
+        coverLastModified = anime.coverLastModified,
+        content = content,
+    )
 }
 
 @Composable
@@ -45,13 +92,23 @@ fun CoverBasedTheme(
     manga: Manga,
     content: @Composable () -> Unit,
 ) {
-    CoverBasedThemeImpl(coverData = manga, thumbnailUrl = manga.thumbnailUrl, content = content)
+    CoverBasedThemeImpl(
+        coverData = manga,
+        mediaType = "manga",
+        entryId = manga.id,
+        thumbnailUrl = manga.thumbnailUrl,
+        coverLastModified = manga.coverLastModified,
+        content = content,
+    )
 }
 
 @Composable
 private fun CoverBasedThemeImpl(
     coverData: Any,
+    mediaType: String,
+    entryId: Long,
     thumbnailUrl: String?,
+    coverLastModified: Long,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -63,43 +120,80 @@ private fun CoverBasedThemeImpl(
         return
     }
 
+    if (thumbnailUrl == null && coverLastModified == 0L) {
+        content()
+        return
+    }
+
     val isDark = isSystemInDarkTheme()
     val isAmoled by uiPreferences.themeDarkAmoled.collectAsState()
     val style by uiPreferences.themeCoverBasedStyle.collectAsState()
 
-    var coverColorScheme by remember { mutableStateOf<ColorScheme?>(null) }
-    var ambientColor by remember { mutableStateOf<Color?>(null) }
+    val cacheKey = CoverThemeCacheKey(
+        mediaType = mediaType,
+        entryId = entryId,
+        thumbnailUrl = thumbnailUrl,
+        coverLastModified = coverLastModified,
+        style = style,
+        isDark = isDark,
+        isAmoled = isAmoled,
+    )
+    var result by remember(cacheKey) { mutableStateOf(coverThemeCache.get(cacheKey)) }
 
-    LaunchedEffect(coverData, thumbnailUrl, style, isDark, isAmoled) {
-        thumbnailUrl ?: return@LaunchedEffect
+    LaunchedEffect(cacheKey) {
+        if (result != null) return@LaunchedEffect
         try {
-            val request = ImageRequest.Builder(context)
-                .data(coverData)
-                .build()
-            val result = context.imageLoader.execute(request)
-            if (result is SuccessResult) {
-                val bitmap = result.image.toBitmap().copy(Bitmap.Config.ARGB_8888, false)
-                val palette = Palette.from(bitmap).generate()
+            val computed = withContext(Dispatchers.Default) {
+                val request = ImageRequest.Builder(context)
+                    .data(coverData)
+                    .size(128, 128)
+                    .allowHardware(false)
+                    .build()
+                val coilResult = context.imageLoader.execute(request)
+                if (coilResult !is SuccessResult) return@withContext null
+                val rawBitmap = coilResult.image.toBitmap()
+                val paletteBitmap = if (rawBitmap.config == Bitmap.Config.ARGB_8888) {
+                    rawBitmap
+                } else {
+                    rawBitmap.copy(Bitmap.Config.ARGB_8888, false)
+                }
+                val palette = if (paletteBitmap !== rawBitmap) {
+                    try {
+                        Palette.from(paletteBitmap).generate()
+                    } finally {
+                        paletteBitmap.recycle()
+                    }
+                } else {
+                    Palette.from(paletteBitmap).generate()
+                }
                 val dominantColor = palette.getDominantColor(
                     palette.getVibrantColor(
                         palette.getMutedColor(0xFF6200EE.toInt()),
                     ),
                 )
                 val extractedColor = Color(dominantColor)
-                coverColorScheme = CustomCompatColorScheme.generateColorSchemeFromSeed(
-                    seed = extractedColor,
-                    dark = isDark,
-                    style = style,
-                ).toAppleNeutralSurface(isDark = isDark, isAmoled = isAmoled)
-                ambientColor = extractedColor
+                CoverThemeResult(
+                    colorScheme = CustomCompatColorScheme.generateColorSchemeFromSeed(
+                        seed = extractedColor,
+                        dark = isDark,
+                        style = style,
+                    ).toAppleNeutralSurface(isDark = isDark, isAmoled = isAmoled),
+                    ambientColor = extractedColor,
+                )
             }
+            if (computed != null) {
+                coverThemeCache.put(cacheKey, computed)
+                result = computed
+            }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Fallback: use current theme
         }
     }
 
-    val colorScheme = coverColorScheme
-    val resolvedAmbientColor = ambientColor
+    val colorScheme = result?.colorScheme
+    val resolvedAmbientColor = result?.ambientColor
     if (colorScheme != null) {
         val appleColors = remember(colorScheme, isDark, isAmoled, resolvedAmbientColor) {
             appleColorsFromScheme(

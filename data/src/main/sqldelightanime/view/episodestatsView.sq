@@ -8,4 +8,5 @@ SELECT
     sum(episodes.bookmark) AS bookmarkCount,
     sum(episodes.fillermark) AS fillermarkCount
 FROM episodes
+WHERE episodes.anime_id IN (SELECT _id FROM animes WHERE favorite = 1 OR parent_id IS NOT NULL)
 GROUP BY episodes.anime_id;

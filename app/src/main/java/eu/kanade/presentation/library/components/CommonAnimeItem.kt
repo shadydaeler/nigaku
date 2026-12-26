@@ -56,12 +56,10 @@ import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Check
 import mihon.icons.materialsymbols.roundedfilled.PlayArrow
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import tachiyomi.presentation.core.apple.LocalAppleColors
-import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.apple.applePressable
 import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.apple.currentAppleHaptics
@@ -565,19 +563,25 @@ private fun ContinueWatchingButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val appleColors = LocalAppleColors.current
     val haptics = currentAppleHaptics()
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier = modifier
             .size(size)
-            .shadow(elevation = 4.dp, shape = CircleShape, clip = false)
             .applePressable(
                 pressedScale = 0.92f,
                 interactionSource = interactionSource,
             )
-            .appleGlass(
-                tier = AppleGlassTier.Capsule,
+            .clip(CircleShape)
+            .background(
+                color = appleColors.glassSurface.copy(alpha = 0.88f),
+                shape = CircleShape,
+            )
+            .border(
+                width = 0.5.dp,
+                color = appleColors.glassBorderTop,
                 shape = CircleShape,
             )
             .clickable(

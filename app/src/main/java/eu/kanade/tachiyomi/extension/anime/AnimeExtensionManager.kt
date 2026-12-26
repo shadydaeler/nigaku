@@ -358,18 +358,21 @@ class AnimeExtensionManager(
     private fun refreshStatuses() {
         val available = availableExtensionListFlow.value
         if (available.isNotEmpty()) {
+            val availableByPkgName = available.groupBy { it.pkgName }
             loadedExtensionsMapFlow.value = loadedExtensionsMapFlow.value.mapValues { (_, extension) ->
-                val listing = extension.findListing(available)
+                val candidates = availableByPkgName[extension.pkgName].orEmpty()
+                val listing = extension.findListing(candidates)
                 extension.copy(
-                    hasUpdate = extension.findUpdate(available) != null,
+                    hasUpdate = extension.findUpdate(candidates) != null,
                     isObsolete = listing == null,
-                    store = if (stores.isEmpty()) extension.store else extension.pickStore(),
+                    store = if (stores.isEmpty()) extension.store else extension.pickStore(candidates),
                 )
             }
             notLoadedExtensionsMapFlow.value = notLoadedExtensionsMapFlow.value.mapValues { (_, extension) ->
+                val candidates = availableByPkgName[extension.pkgName].orEmpty()
                 extension.copy(
-                    hasUpdate = extension.findUpdate(available) != null,
-                    store = if (stores.isEmpty()) extension.store else extension.pickStore(),
+                    hasUpdate = extension.findUpdate(candidates) != null,
+                    store = if (stores.isEmpty()) extension.store else extension.pickStore(candidates),
                 )
             }
         }
@@ -380,21 +383,24 @@ class AnimeExtensionManager(
      * Several stores can share a signing key, so one that lists the extension names where it comes from better
      * than whichever of them was added first.
      */
-    private fun AnimeExtension.Installed.pickStore(): ExtensionStore? {
+    private fun AnimeExtension.Installed.pickStore(availableForPkg: List<AnimeExtension.Available>): ExtensionStore? {
         val signingStores = stores.filter { it.signingKey in signatures }
-        val listedBy = availableExtensionListFlow.value
-            .filter { it.pkgName == pkgName }
-            .mapTo(HashSet()) { it.store.indexUrl }
+        val listedBy = availableForPkg.mapTo(HashSet()) { it.store.indexUrl }
         return signingStores.firstOrNull { it.indexUrl in listedBy } ?: signingStores.firstOrNull()
     }
 
     private fun assignStores(stores: List<ExtensionStore>) {
         this.stores = stores
+        val availableByPkgName = availableExtensionListFlow.value.groupBy { it.pkgName }
         loadedExtensionsMapFlow.update { extensions ->
-            extensions.mapValues { (_, extension) -> extension.copy(store = extension.pickStore()) }
+            extensions.mapValues { (_, extension) ->
+                extension.copy(store = extension.pickStore(availableByPkgName[extension.pkgName].orEmpty()))
+            }
         }
         notLoadedExtensionsMapFlow.update { extensions ->
-            extensions.mapValues { (_, extension) -> extension.copy(store = extension.pickStore()) }
+            extensions.mapValues { (_, extension) ->
+                extension.copy(store = extension.pickStore(availableByPkgName[extension.pkgName].orEmpty()))
+            }
         }
     }
 

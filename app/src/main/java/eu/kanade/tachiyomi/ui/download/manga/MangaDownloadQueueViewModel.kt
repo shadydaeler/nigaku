@@ -39,6 +39,11 @@ class MangaDownloadQueueViewModel(
 
     fun startDownloads() = downloadManager.startDownloads()
 
+    fun retryDownload(download: MangaDownload) {
+        download.status = MangaDownload.State.QUEUE
+        downloadManager.startDownloads()
+    }
+
     fun pauseDownloads() = downloadManager.pauseDownloads()
 
     fun clearQueue() = downloadManager.clearQueue()

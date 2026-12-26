@@ -5,13 +5,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +31,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -65,6 +66,7 @@ import coil3.request.crossfade
 import coil3.size.Size
 import eu.kanade.presentation.entries.EditCoverAction
 import eu.kanade.tachiyomi.data.coil.useBackground
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
@@ -140,9 +142,7 @@ fun AnimeImagesDialog(
     val dismissOffsetY = remember { Animatable(0f) }
     val dismissThresholdPx = with(density) { 140.dp.toPx() }
     val dismissSpring = remember { appleSpring<Float>(response = 0.30f, damping = 0.85f) }
-
-    val backdropAlpha = (1f - (abs(dismissOffsetY.value) / (dismissThresholdPx * 2.4f)).coerceIn(0f, 0.72f))
-    val dragScale = 1f - (dismissOffsetY.value.coerceAtLeast(0f) / (dismissThresholdPx * 6f)).coerceIn(0f, 0.12f)
+    val isDraggingToDismiss by remember { derivedStateOf { abs(dismissOffsetY.value) >= 24f } }
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -156,7 +156,7 @@ fun AnimeImagesDialog(
             containerColor = Color.Transparent,
             topBar = {
                 AnimatedVisibility(
-                    visible = showChrome && abs(dismissOffsetY.value) < 24f,
+                    visible = showChrome && !isDraggingToDismiss,
                     enter = fadeIn(tween(150)),
                     exit = fadeOut(tween(120)),
                 ) {
@@ -207,7 +207,7 @@ fun AnimeImagesDialog(
             },
             bottomBar = {
                 AnimatedVisibility(
-                    visible = showChrome && abs(dismissOffsetY.value) < 24f,
+                    visible = showChrome && !isDraggingToDismiss,
                     enter = fadeIn(tween(150)),
                     exit = fadeOut(tween(120)),
                 ) {
@@ -258,7 +258,11 @@ fun AnimeImagesDialog(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = backdropAlpha))
+                    .drawBehind {
+                        val backdropAlpha =
+                            (1f - (abs(dismissOffsetY.value) / (dismissThresholdPx * 2.4f)).coerceIn(0f, 0.72f))
+                        drawRect(Color.Black.copy(alpha = backdropAlpha))
+                    }
                     .onSizeChanged { containerHeightPx = it.height.toFloat() },
             ) {
                 HorizontalPager(
@@ -290,7 +294,9 @@ fun AnimeImagesDialog(
                                 } else {
                                     rawNext
                                 }
-                                scope.launch { dismissOffsetY.snapTo(nextOffset) }
+                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                    dismissOffsetY.snapTo(nextOffset)
+                                }
                             },
                             onVerticalDragEnd = { velocityY ->
                                 val currentY = dismissOffsetY.value
@@ -310,7 +316,7 @@ fun AnimeImagesDialog(
                                         }
                                     }
                                 } else {
-                                    scope.launch {
+                                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                         if (reduceMotion) {
                                             dismissOffsetY.snapTo(0f)
                                         } else {
@@ -327,6 +333,9 @@ fun AnimeImagesDialog(
                                 .fillMaxSize()
                                 .offset { IntOffset(0, dismissOffsetY.value.roundToInt()) }
                                 .graphicsLayer {
+                                    val progress =
+                                        dismissOffsetY.value.coerceAtLeast(0f) / (dismissThresholdPx * 6f)
+                                    val dragScale = 1f - progress.coerceIn(0f, 0.12f)
                                     scaleX = dragScale
                                     scaleY = dragScale
                                 },
@@ -357,7 +366,7 @@ private fun ZoomableDismissibleLightboxPage(
     var boxWidthPx by remember { mutableFloatStateOf(0f) }
     var boxHeightPx by remember { mutableFloatStateOf(0f) }
 
-    val isZoomed = scale.value > 1.01f
+    val isZoomed by remember { derivedStateOf { scale.value > 1.01f } }
     LaunchedEffect(isZoomed) {
         onZoomChanged(isZoomed)
     }
@@ -376,7 +385,7 @@ private fun ZoomableDismissibleLightboxPage(
         detectTapGestures(
             onTap = { onTap() },
             onDoubleTap = {
-                scope.launch {
+                scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     val targetScale = if (scale.value > 1.05f) 1f else 2.5f
                     if (targetScale == 1f) {
                         panOffset = Offset.Zero
@@ -394,68 +403,86 @@ private fun ZoomableDismissibleLightboxPage(
         )
     }
 
-    val gestureModifier = if (isZoomed) {
-        Modifier.pointerInput(true) {
-            detectTransformGestures { _, pan, zoom, _ ->
-                val nextScale = (scale.value * zoom).coerceIn(1f, 4f)
-                scope.launch { scale.snapTo(nextScale) }
-                panOffset = clampPan(panOffset + pan, nextScale)
-            }
-        }
-    } else {
-        Modifier.pointerInput(containerHeightPx, dismissThresholdPx) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                val velocityTracker = VelocityTracker()
-                var totalDelta = Offset.Zero
-                var draggingVertically = false
-                var zooming = false
-                val touchSlop = viewConfiguration.touchSlop
+    val gestureModifier = Modifier.pointerInput(containerHeightPx, dismissThresholdPx) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val velocityTracker = VelocityTracker()
+            var totalDelta = Offset.Zero
+            var draggingVertically = false
+            var zooming = false
+            val touchSlop = viewConfiguration.touchSlop
 
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val pressedCount = event.changes.count { it.pressed }
-                    if (pressedCount == 0) break
+            while (true) {
+                val event = awaitPointerEvent()
+                val pressedCount = event.changes.count { it.pressed }
+                if (pressedCount == 0) break
 
-                    if (pressedCount >= 2 || zooming) {
-                        zooming = true
+                if (pressedCount >= 2 || zooming) {
+                    zooming = true
+                    if (pressedCount >= 2) {
                         val zoomChange = event.calculateZoom()
+                        val panChange = event.calculatePan()
+                        val nextScale = (scale.value * zoomChange).coerceIn(1f, 4f)
                         if (zoomChange != 1f) {
-                            val nextScale = (scale.value * zoomChange).coerceIn(1f, 4f)
-                            scope.launch { scale.snapTo(nextScale) }
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                scale.snapTo(nextScale)
+                            }
                         }
-                        event.changes.forEach { it.consume() }
-                        continue
+                        panOffset = clampPan(panOffset + panChange, nextScale)
                     }
+                    event.changes.forEach { it.consume() }
+                    continue
+                }
 
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.first()
-                    val delta = change.positionChange()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.first()
+                val delta = change.positionChange()
+
+                if (scale.value > 1.01f) {
                     totalDelta += delta
-
-                    if (!draggingVertically) {
-                        val absX = abs(totalDelta.x)
-                        val absY = abs(totalDelta.y)
-                        if (absY > touchSlop && absY > absX * 1.2f) {
-                            draggingVertically = true
-                        } else if (absX > touchSlop && absX > absY) {
-                            // Yield to HorizontalPager
-                            break
-                        }
-                    }
-
-                    if (draggingVertically) {
-                        velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        onVerticalDragOffset(delta.y)
+                    if (totalDelta.getDistance() > touchSlop) {
+                        panOffset = clampPan(panOffset + delta, scale.value)
                         change.consume()
+                    }
+                    continue
+                }
+
+                totalDelta += delta
+
+                if (!draggingVertically) {
+                    val absX = abs(totalDelta.x)
+                    val absY = abs(totalDelta.y)
+                    if (absY > touchSlop && absY > absX * 1.2f) {
+                        draggingVertically = true
+                    } else if (absX > touchSlop && absX > absY) {
+                        // Yield to HorizontalPager
+                        break
                     }
                 }
 
                 if (draggingVertically) {
-                    val velocityY = velocityTracker.calculateVelocity().y
-                    onVerticalDragEnd(velocityY)
+                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                    onVerticalDragOffset(delta.y)
+                    change.consume()
                 }
             }
+
+            if (draggingVertically) {
+                val velocityY = velocityTracker.calculateVelocity().y
+                onVerticalDragEnd(velocityY)
+            }
         }
+    }
+
+    val context = LocalContext.current
+    val imageLastModified = if (useBackground) anime.backgroundLastModified else anime.coverLastModified
+    val imageUrl = if (useBackground) anime.backgroundUrl else anime.thumbnailUrl
+    val imageRequest = remember(context, anime.id, imageUrl, imageLastModified, useBackground) {
+        ImageRequest.Builder(context)
+            .data(anime)
+            .useBackground(useBackground)
+            .size(Size.ORIGINAL)
+            .crossfade(true)
+            .build()
     }
 
     Box(
@@ -468,14 +495,8 @@ private fun ZoomableDismissibleLightboxPage(
             .then(gestureModifier),
         contentAlignment = Alignment.Center,
     ) {
-        val context = LocalContext.current
         SubcomposeAsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(anime)
-                .useBackground(useBackground)
-                .size(Size.ORIGINAL)
-                .crossfade(true)
-                .build(),
+            model = imageRequest,
             contentDescription = null,
             contentScale = ContentScale.Fit,
             loading = {

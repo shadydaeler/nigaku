@@ -32,7 +32,14 @@ class StorageManager(
     private val folderProvider: FolderProvider,
 ) {
     private val storageDirPreference = storagePreferences.baseStorageDirectory
-    private var baseDir: UniFile? = getBaseDir(storageDirPreference.get())
+
+    @Volatile
+    private var baseDirInitialized = false
+
+    @Volatile
+    private var cachedBaseDir: UniFile? = null
+
+    private val baseDirLock = Any()
 
     private val _changes: Channel<Unit> = Channel(Channel.UNLIMITED)
     val changes = _changes.receiveAsFlow()
@@ -44,8 +51,13 @@ class StorageManager(
             .drop(1)
             .distinctUntilChanged()
             .onEach { uri ->
-                baseDir = getBaseDir(uri)
-                baseDir?.let { parent ->
+                val newBaseDir = synchronized(baseDirLock) {
+                    getBaseDir(uri).also {
+                        cachedBaseDir = it
+                        baseDirInitialized = true
+                    }
+                }
+                newBaseDir?.let { parent ->
                     parent.createDirectory(AUTOMATIC_BACKUPS_PATH)
                     parent.createDirectory(LOCAL_SOURCE_PATH)
                     parent.createDirectory(LOCAL_ANIMESOURCE_PATH)
@@ -65,25 +77,37 @@ class StorageManager(
             .launchIn(scope)
     }
 
+    private fun resolveBaseDir(): UniFile? {
+        if (!baseDirInitialized) {
+            synchronized(baseDirLock) {
+                if (!baseDirInitialized) {
+                    cachedBaseDir = getBaseDir(storageDirPreference.get())
+                    baseDirInitialized = true
+                }
+            }
+        }
+        return cachedBaseDir
+    }
+
     private fun getBaseDir(uri: String): UniFile? {
         return UniFile.fromUri(context, uri.toUri())
             .takeIf { it?.exists() == true }
     }
 
     fun getAutomaticBackupsDirectory(): UniFile? {
-        return baseDir?.createDirectory(AUTOMATIC_BACKUPS_PATH)
+        return resolveBaseDir()?.createDirectory(AUTOMATIC_BACKUPS_PATH)
     }
 
     fun getDownloadsDirectory(): UniFile? {
-        return baseDir?.createDirectory(DOWNLOADS_PATH)
+        return resolveBaseDir()?.createDirectory(DOWNLOADS_PATH)
     }
 
     fun getLocalMangaSourceDirectory(): UniFile? {
-        return baseDir?.createDirectory(LOCAL_SOURCE_PATH)
+        return resolveBaseDir()?.createDirectory(LOCAL_SOURCE_PATH)
     }
 
     fun getLocalAnimeSourceDirectory(): UniFile? {
-        return baseDir?.createDirectory(LOCAL_ANIMESOURCE_PATH)
+        return resolveBaseDir()?.createDirectory(LOCAL_ANIMESOURCE_PATH)
     }
 
     fun getFontsDirectory(): UniFile? {
@@ -103,7 +127,7 @@ class StorageManager(
     }
 
     fun getMPVConfigDirectory(): UniFile? {
-        return baseDir?.createDirectory(MPV_CONFIG_PATH)
+        return resolveBaseDir()?.createDirectory(MPV_CONFIG_PATH)
     }
 }
 

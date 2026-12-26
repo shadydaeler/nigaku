@@ -9,6 +9,9 @@ SELECT
     animes.favorite,
     animes.cover_last_modified,
     episodes.episode_number AS episodeNumber,
+    episodes.seen AS seen,
+    episodes.last_second_seen AS lastSecondSeen,
+    episodes.total_seconds AS totalSeconds,
     animehistory.last_seen AS seenAt,
     max_last_seen.last_seen AS maxSeenAt,
     max_last_seen.episode_id AS maxSeenAtEpisodeId
@@ -36,6 +39,9 @@ source,
 favorite,
 cover_last_modified,
 episodeNumber,
+seen,
+lastSecondSeen,
+totalSeconds,
 seenAt
 FROM animehistoryView
 WHERE animehistoryView.seenAt > 0
@@ -51,23 +57,30 @@ ORDER BY seenAt DESC;
 
 getLatestAnimeHistory:
 SELECT
-id,
-animeId,
-episodeId,
-title,
-thumbnailUrl,
-source,
-favorite,
-cover_last_modified,
-episodeNumber,
-seenAt
-FROM animehistoryView
-WHERE animehistoryView.seenAt > 0
+    animehistory._id AS id,
+    animes._id AS animeId,
+    episodes._id AS episodeId,
+    animes.title,
+    animes.thumbnail_url AS thumbnailUrl,
+    animes.source,
+    animes.favorite,
+    animes.cover_last_modified,
+    episodes.episode_number AS episodeNumber,
+    episodes.seen AS seen,
+    episodes.last_second_seen AS lastSecondSeen,
+    episodes.total_seconds AS totalSeconds,
+    animehistory.last_seen AS seenAt
+FROM animehistory
+JOIN episodes
+ON episodes._id = animehistory.episode_id
+JOIN animes
+ON animes._id = episodes.anime_id
+WHERE animehistory.last_seen > 0
 -- Entries in a secret category stay out of history so they only show in the unlocked library
-AND animeId NOT IN (
+AND animes._id NOT IN (
     SELECT AC.anime_id FROM animes_categories AC
     JOIN categories C ON C._id = AC.category_id
     WHERE C.secret = 1
 )
-ORDER BY seenAt DESC
+ORDER BY animehistory.last_seen DESC
 LIMIT 1;

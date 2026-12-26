@@ -25,12 +25,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -103,6 +106,7 @@ fun DownloadsTab() {
 
     val state = rememberPagerState { 2 }
     val snackbarHostState = remember { SnackbarHostState() }
+    var showCancelAllDialog by remember { mutableStateOf(false) }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     var fabExpanded by remember { mutableStateOf(true) }
@@ -139,10 +143,15 @@ fun DownloadsTab() {
                             modifier = Modifier.weight(1f, false),
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (animeDownloadCount > 0) {
+                        val activeDownloadCount = if (state.currentPage == 0) {
+                            animeDownloadCount
+                        } else {
+                            mangaDownloadCount
+                        }
+                        if (activeDownloadCount > 0) {
                             val pillAlpha = if (isSystemInDarkTheme()) 0.12f else 0.08f
                             Pill(
-                                text = "$animeDownloadCount",
+                                text = "$activeDownloadCount",
                                 modifier = Modifier.padding(start = 4.dp),
                                 color = MaterialTheme.colorScheme.onBackground
                                     .copy(alpha = pillAlpha),
@@ -161,6 +170,7 @@ fun DownloadsTab() {
                 scrollBehavior = scrollBehavior,
             )
         },
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             AnimatedVisibility(
@@ -246,13 +256,7 @@ fun DownloadsTab() {
                         label = null,
                         contentDescription = stringResource(MR.strings.action_cancel_all),
                         tint = appleColors.destructive,
-                        onClick = {
-                            if (state.currentPage == 0) {
-                                animeViewModel.clearQueue()
-                            } else {
-                                mangaScreenModel.clearQueue()
-                            }
-                        },
+                        onClick = { showCancelAllDialog = true },
                     )
                 }
             }
@@ -310,6 +314,34 @@ fun DownloadsTab() {
                 }
             }
         }
+    }
+
+    if (showCancelAllDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelAllDialog = false },
+            shape = AppleShapes.Dialog,
+            title = { Text(text = stringResource(MR.strings.action_cancel_all)) },
+            text = { Text(text = stringResource(MR.strings.are_you_sure)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (state.currentPage == 0) {
+                            animeViewModel.clearQueue()
+                        } else {
+                            mangaScreenModel.clearQueue()
+                        }
+                        showCancelAllDialog = false
+                    },
+                ) {
+                    Text(text = stringResource(MR.strings.action_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelAllDialog = false }) {
+                    Text(text = stringResource(MR.strings.action_cancel))
+                }
+            },
+        )
     }
 }
 

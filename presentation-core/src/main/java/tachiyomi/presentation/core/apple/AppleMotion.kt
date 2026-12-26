@@ -2,6 +2,7 @@ package tachiyomi.presentation.core.apple
 
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
@@ -270,6 +271,25 @@ object AppleTransitions {
                 initialAlpha = 0.85f,
             ),
             initialContentExit = slideOutHorizontally(animationSpec = slideSpec) { fullWidth -> fullWidth },
+            targetContentZIndex = -1f,
+        )
+    }
+
+    fun predictiveParallaxPop(reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) {
+            val fadeSpec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+            return fadeIn(animationSpec = fadeSpec) togetherWith fadeOut(animationSpec = fadeSpec)
+        }
+        val linearSlideSpec = tween<IntOffset>(durationMillis = 300, easing = LinearEasing)
+        val linearFadeSpec = tween<Float>(durationMillis = 300, easing = LinearEasing)
+        return ContentTransform(
+            targetContentEnter = slideInHorizontally(animationSpec = linearSlideSpec) { fullWidth ->
+                -(fullWidth * 0.28f).roundToInt()
+            } + fadeIn(
+                animationSpec = linearFadeSpec,
+                initialAlpha = 0.85f,
+            ),
+            initialContentExit = slideOutHorizontally(animationSpec = linearSlideSpec) { fullWidth -> fullWidth },
             targetContentZIndex = -1f,
         )
     }

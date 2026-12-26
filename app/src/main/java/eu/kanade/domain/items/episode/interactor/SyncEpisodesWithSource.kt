@@ -70,14 +70,12 @@ class SyncEpisodesWithSource(
             }
 
         val dbEpisodes = getEpisodesByAnimeId.await(anime.id)
+        val dbEpisodesByUrl = dbEpisodes.associateBy { it.url }
+        val sourceEpisodeUrls = sourceEpisodes.mapTo(HashSet(sourceEpisodes.size)) { it.url }
 
         val newEpisodes = mutableListOf<Episode>()
         val updatedEpisodes = mutableListOf<Episode>()
-        val removedEpisodes = dbEpisodes.filterNot { dbEpisode ->
-            sourceEpisodes.any { sourceEpisode ->
-                dbEpisode.url == sourceEpisode.url
-            }
-        }
+        val removedEpisodes = dbEpisodes.filterNot { it.url in sourceEpisodeUrls }
 
         // Used to not set upload date of older episodes
         // to a higher value than newer episodes
@@ -101,7 +99,7 @@ class SyncEpisodesWithSource(
             )
             episode = episode.copy(episodeNumber = episodeNumber)
 
-            val dbEpisode = dbEpisodes.find { it.url == episode.url }
+            val dbEpisode = dbEpisodesByUrl[episode.url]
 
             if (dbEpisode == null) {
                 val toAddEpisode = if (episode.dateUpload == 0L) {
@@ -221,18 +219,12 @@ class SyncEpisodesWithSource(
             episode
         }
 
-        if (removedEpisodes.isNotEmpty()) {
-            val toDeleteIds = removedEpisodes.map { it.id }
-            episodeRepository.removeEpisodesWithIds(toDeleteIds)
-        }
-
-        if (updatedToAdd.isNotEmpty()) {
-            updatedToAdd = episodeRepository.addAllEpisodes(updatedToAdd)
-        }
-
-        if (updatedEpisodes.isNotEmpty()) {
-            val episodeUpdates = updatedEpisodes.map { it.toEpisodeUpdate() }
-            updateEpisode.awaitAll(episodeUpdates)
+        if (removedEpisodes.isNotEmpty() || updatedToAdd.isNotEmpty() || updatedEpisodes.isNotEmpty()) {
+            updatedToAdd = episodeRepository.updateFromRemote(
+                removedIds = removedEpisodes.map { it.id },
+                added = updatedToAdd,
+                updated = updatedEpisodes.map { it.toEpisodeUpdate() },
+            )
         }
         updateAnime.awaitUpdateFetchInterval(anime, now, fetchWindow)
 

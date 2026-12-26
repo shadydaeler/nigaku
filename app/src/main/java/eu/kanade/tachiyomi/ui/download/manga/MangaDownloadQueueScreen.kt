@@ -45,6 +45,7 @@ fun DownloadQueueScreen(
             },
             onCancel = { screenModel.cancel(listOf((it as DownloadQueueEntry.Manga).download)) },
             onCancelSeries = { screenModel.cancelSeries((it as DownloadQueueEntry.Manga).download) },
+            onRetry = { screenModel.retryDownload((it as DownloadQueueEntry.Manga).download) },
             modifier = Modifier
                 .background(appleColors.groupedBackground)
                 .nestedScroll(nestedScrollConnection),

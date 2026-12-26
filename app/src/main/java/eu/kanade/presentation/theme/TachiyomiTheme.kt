@@ -60,7 +60,6 @@ fun TachiyomiTheme(
 ) {
     val context = LocalContext.current
     val uiPreferences = remember(context) { context.appGraph.uiPreferences }
-    val playerPreferences = remember(context) { context.appGraph.playerPreferences }
 
     val prefAppTheme by uiPreferences.appTheme.collectAsState()
     val prefAmoled by uiPreferences.themeDarkAmoled.collectAsState()
@@ -70,19 +69,17 @@ fun TachiyomiTheme(
     val increaseContrast by uiPreferences.increaseContrast.collectAsState()
     val colorTheme by uiPreferences.colorTheme.collectAsState()
     val customThemeStyle by uiPreferences.customThemeStyle.collectAsState()
-    val playerReduceMotion by playerPreferences.reduceMotion().collectAsState()
     val systemReduceMotion = rememberSystemReduceMotion()
 
     val accessibilityState = remember(
         uiReduceMotion,
-        playerReduceMotion,
         systemReduceMotion,
         liveBlur,
         reduceTransparency,
         increaseContrast,
     ) {
         AppleAccessibilityState(
-            reduceMotion = uiReduceMotion || playerReduceMotion || systemReduceMotion,
+            reduceMotion = uiReduceMotion || systemReduceMotion,
             liveBlur = liveBlur,
             reduceTransparency = reduceTransparency,
             increaseContrast = increaseContrast,

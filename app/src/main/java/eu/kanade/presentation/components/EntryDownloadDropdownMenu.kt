@@ -32,9 +32,7 @@ fun EntryDownloadDropdownMenu(
         add(DownloadAction.NEXT_10_ITEMS to pluralStringResource(downloadAmount, 10, 10))
         add(DownloadAction.NEXT_25_ITEMS to pluralStringResource(downloadAmount, 25, 25))
         add(DownloadAction.UNVIEWED_ITEMS to stringResource(downloadUnviewed))
-        if (isManga) {
-            add(DownloadAction.BOOKMARKED_ITEMS to stringResource(MR.strings.download_bookmarked))
-        }
+        add(DownloadAction.BOOKMARKED_ITEMS to stringResource(MR.strings.download_bookmarked))
     }
 
     DropdownMenu(

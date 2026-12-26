@@ -1,11 +1,5 @@
 package eu.kanade.presentation.entries.anime.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,13 +22,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -42,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.tachiyomi.animesource.model.Credit
@@ -113,23 +107,26 @@ fun CastRow(
                         )
 
                     val ctx = LocalContext.current
-                    if (!credit.image_url.isNullOrBlank()) {
-                        val request = ImageRequest.Builder(ctx)
-                            .data(credit.image_url)
-                            .crossfade(true)
-                            .build()
+                    val hasImage = !credit.image_url.isNullOrBlank()
+                    var loadFailed by remember(credit.image_url) { mutableStateOf(false) }
+                    if (hasImage && !loadFailed) {
+                        val request = remember(ctx, credit.image_url) {
+                            ImageRequest.Builder(ctx)
+                                .data(credit.image_url)
+                                .crossfade(true)
+                                .build()
+                        }
+                        val placeholder = remember(appleColors.tertiaryGroupedBackground) {
+                            ColorPainter(appleColors.tertiaryGroupedBackground)
+                        }
 
-                        SubcomposeAsyncImage(
+                        AsyncImage(
                             model = request,
                             contentDescription = credit.name,
                             contentScale = ContentScale.Crop,
+                            placeholder = placeholder,
+                            onError = { loadFailed = true },
                             modifier = avatarModifier,
-                            loading = {
-                                ShimmerPlaceholder(modifier = Modifier.fillMaxSize())
-                            },
-                            error = {
-                                CastPlaceholderAvatar()
-                            },
                         )
                     } else {
                         Box(
@@ -184,41 +181,4 @@ private fun CastPlaceholderAvatar() {
             modifier = Modifier.size(32.dp),
         )
     }
-}
-
-@Composable
-private fun ShimmerPlaceholder(modifier: Modifier = Modifier) {
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    if (reduceMotion) {
-        Box(
-            modifier = modifier.background(LocalAppleColors.current.tertiaryGroupedBackground),
-        )
-        return
-    }
-    val transition = rememberInfiniteTransition(label = "castShimmer")
-    val translateAnim by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 600f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "castShimmerTranslate",
-    )
-
-    val base = LocalAppleColors.current.tertiaryGroupedBackground
-    val shimmerBrush = Brush.linearGradient(
-        colors = listOf(
-            base.copy(alpha = 0.7f),
-            base.copy(alpha = 0.3f),
-            base.copy(alpha = 0.7f),
-        ),
-        start = Offset.Zero,
-        end = Offset(x = translateAnim, y = translateAnim),
-        tileMode = TileMode.Mirror,
-    )
-
-    Box(
-        modifier = modifier.background(shimmerBrush),
-    )
 }

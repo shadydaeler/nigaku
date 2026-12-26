@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
+import eu.kanade.tachiyomi.ui.home.LocalFloatingBottomBarHeight
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.automirroredrounded.Help
@@ -101,13 +102,17 @@ fun MoreScreen(
 ) {
     val uriHandler = LocalUriHandler.current
     val appleColors = LocalAppleColors.current
+    val floatingBottomBarHeight = LocalFloatingBottomBarHeight.current
 
     Scaffold(
         containerColor = appleColors.groupedBackground,
     ) { contentPadding ->
         ScrollbarLazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = contentPadding + PaddingValues(vertical = 12.dp),
+            contentPadding = contentPadding + PaddingValues(
+                top = 12.dp,
+                bottom = 12.dp + floatingBottomBarHeight,
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item {

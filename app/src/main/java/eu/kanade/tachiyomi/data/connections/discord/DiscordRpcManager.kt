@@ -204,6 +204,7 @@ object DiscordRpcManager {
     fun isAuthorized(): Boolean = authorizedInternal
     fun isReady(): Boolean = readyInternal
 
+    @Synchronized
     fun init(context: Context) {
         val appContext = context.applicationContext
         connectionsManager = appContext.appGraph.connectionsManager

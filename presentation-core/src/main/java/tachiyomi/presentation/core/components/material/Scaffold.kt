@@ -42,6 +42,7 @@ fun Scaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = contentColorFor(containerColor),
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    registerHazeSource: Boolean = true,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var fabHeight by remember { mutableIntStateOf(0) }
@@ -69,7 +70,13 @@ fun Scaffold(
                     if (fabHeight == 0) 0.dp else with(density) { fabHeight.toDp() } + FabSpacing
                 }
             }
-            Box(modifier = Modifier.appleHazeSource(state = hazeState)) {
+            Box(
+                modifier = if (registerHazeSource) {
+                    Modifier.appleHazeSource(state = hazeState)
+                } else {
+                    Modifier
+                },
+            ) {
                 content(paddingValues)
             }
         }

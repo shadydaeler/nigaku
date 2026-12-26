@@ -20,8 +20,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -32,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
+import eu.kanade.tachiyomi.ui.home.LocalFloatingBottomBarHeight
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -65,11 +64,7 @@ fun TabbedScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val hazeState = LocalAppleHazeState.current ?: rememberAppleHazeState()
-
-    // KMK -->
-    @Suppress("UNUSED_VARIABLE")
-    val feedState by feedScreenModel.state.collectAsState()
-    // KMK <--
+    val floatingBottomBarHeight = LocalFloatingBottomBarHeight.current
 
     CompositionLocalProvider(LocalAppleHazeState provides hazeState) {
         Scaffold(
@@ -139,7 +134,12 @@ fun TabbedScreen(
                     }
                 }
             },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(bottom = floatingBottomBarHeight),
+                )
+            },
         ) { contentPadding ->
             Column(
                 modifier = Modifier.padding(

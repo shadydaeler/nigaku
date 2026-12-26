@@ -408,7 +408,7 @@ class AnimeViewModel(
     }
 
     fun fetchAllFromSource(manualFetch: Boolean = true) {
-        viewModelScope.launch {
+        viewModelScope.launchIO {
             updateSuccessState { it.copy(isRefreshingData = true) }
             val fetchFromSourceTasks = listOf(
                 // AM -->
@@ -423,7 +423,11 @@ class AnimeViewModel(
                     )
                 },
             )
-            updateSuccessState { it.copy(isRefreshingData = false) }
+            try {
+                fetchFromSourceTasks.awaitAll()
+            } finally {
+                updateSuccessState { it.copy(isRefreshingData = false) }
+            }
             successState?.let { updateAiringTime(it.anime, it.trackItems, manualFetch) }
         }
     }
@@ -1071,6 +1075,14 @@ class AnimeViewModel(
         return if (anime.sortDescending()) episodes.reversed() else episodes
     }
 
+    private fun getBookmarkedEpisodes(): List<Episode> {
+        return successState?.processedEpisodes
+            ?.filter { (episode, dlStatus) -> episode.bookmark && dlStatus == AnimeDownload.State.NOT_DOWNLOADED }
+            ?.map { it.episode }
+            ?.toList()
+            ?: emptyList()
+    }
+
     private fun startDownload(
         episodes: List<Episode>,
         startNow: Boolean,
@@ -1141,7 +1153,7 @@ class AnimeViewModel(
             DownloadAction.NEXT_10_ITEMS -> getUnseenEpisodesSorted().take(10)
             DownloadAction.NEXT_25_ITEMS -> getUnseenEpisodesSorted().take(25)
             DownloadAction.UNVIEWED_ITEMS -> getUnseenEpisodes()
-            DownloadAction.BOOKMARKED_ITEMS -> emptyList()
+            DownloadAction.BOOKMARKED_ITEMS -> getBookmarkedEpisodes()
         }
         if (episodesToDownload.isNotEmpty()) {
             startDownload(episodesToDownload, false)
@@ -1508,6 +1520,13 @@ class AnimeViewModel(
             snackbarHostState.showSnackbar(
                 message = context.stringResource(AYMR.strings.episode_settings_updated),
             )
+        }
+    }
+
+    fun resetToDefaultSettings() {
+        val anime = successState?.anime ?: return
+        viewModelScope.launchNonCancellable {
+            setAnimeDefaultEpisodeFlags.await(anime)
         }
     }
 
