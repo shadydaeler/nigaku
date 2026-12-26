@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
+import eu.kanade.tachiyomi.ui.home.LocalFloatingBottomBarHeight
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -65,6 +66,7 @@ fun TabbedScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val hazeState = LocalAppleHazeState.current ?: rememberAppleHazeState()
+    val floatingBottomBarHeight = LocalFloatingBottomBarHeight.current
 
     // KMK -->
     @Suppress("UNUSED_VARIABLE")
@@ -139,7 +141,12 @@ fun TabbedScreen(
                     }
                 }
             },
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(bottom = floatingBottomBarHeight),
+                )
+            },
         ) { contentPadding ->
             Column(
                 modifier = Modifier.padding(

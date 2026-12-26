@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.history.anime
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -70,8 +69,6 @@ class AnimeHistoryViewModel(
     private val updateAnime: UpdateAnime,
     private val sourceManager: AnimeSourceManager,
 ) : ViewModel() {
-
-    val snackbarHostState: SnackbarHostState = SnackbarHostState()
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
     val events: Flow<Event> = _events.receiveAsFlow()

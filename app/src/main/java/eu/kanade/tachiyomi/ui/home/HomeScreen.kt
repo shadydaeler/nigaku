@@ -63,6 +63,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -149,6 +150,8 @@ import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import kotlin.math.roundToInt
+
+val LocalFloatingBottomBarHeight = compositionLocalOf { 0.dp }
 
 @Serializable
 sealed interface TopLevelRoute : NavKey {
@@ -316,7 +319,22 @@ fun HomeScreen() {
     val hazeState = rememberAppleHazeState()
     var sidebarExpanded by rememberSaveable { mutableStateOf(true) }
 
-    CompositionLocalProvider(LocalAppleHazeState provides hazeState) {
+    val isConnected = castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
+    val castControls by remember { appGraph.playerPreferences.castControls() }.collectAsState()
+    val isCastMiniPlayerVisible = isConnected && castControls == CastControls.MINI_PLAYER
+    val isTabBarVisible = bottomNavVisible && tabNavigator.current != navStyle.moreTab
+    val density = LocalDensity.current
+    var floatingBottomBarHeightPx by remember { mutableIntStateOf(0) }
+    val floatingBottomBarHeight = if (tabletUi || (!isCastMiniPlayerVisible && !isTabBarVisible)) {
+        0.dp
+    } else {
+        with(density) { floatingBottomBarHeightPx.toDp() }
+    }
+
+    CompositionLocalProvider(
+        LocalAppleHazeState provides hazeState,
+        LocalFloatingBottomBarHeight provides floatingBottomBarHeight,
+    ) {
         Row(modifier = Modifier.fillMaxSize()) {
             if (tabletUi) {
                 TabletGlassSidebar(
@@ -330,17 +348,21 @@ fun HomeScreen() {
             Scaffold(
                 bottomBar = {
                     if (!tabletUi) {
-                        Column(
-                            modifier = Modifier
+                        val bottomBarModifier = if (isCastMiniPlayerVisible || isTabBarVisible) {
+                            Modifier
                                 .fillMaxWidth()
                                 .navigationBarsPadding()
-                                .padding(bottom = 12.dp),
+                                .padding(bottom = 12.dp)
+                        } else {
+                            Modifier.fillMaxWidth()
+                        }
+                        Column(
+                            modifier = bottomBarModifier.onSizeChanged {
+                                floatingBottomBarHeightPx = it.height
+                            },
                         ) {
-                            val isConnected =
-                                castManager.castState.collectAsState().value == CastManager.CastState.CONNECTED
-                            val castControls by remember { appGraph.playerPreferences.castControls() }.collectAsState()
                             AnimatedVisibility(
-                                visible = isConnected && castControls == CastControls.MINI_PLAYER,
+                                visible = isCastMiniPlayerVisible,
                                 enter = if (reduceMotion) {
                                     fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
                                 } else {
@@ -361,7 +383,7 @@ fun HomeScreen() {
                             }
 
                             AnimatedVisibility(
-                                visible = bottomNavVisible && tabNavigator.current != navStyle.moreTab,
+                                visible = isTabBarVisible,
                                 enter = if (reduceMotion) {
                                     fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
                                 } else {

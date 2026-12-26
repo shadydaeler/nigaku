@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.history.manga
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -68,8 +67,6 @@ class MangaHistoryViewModel(
     private val updateManga: UpdateManga,
     private val sourceManager: MangaSourceManager,
 ) : ViewModel() {
-
-    val snackbarHostState: SnackbarHostState = SnackbarHostState()
 
     private val _events: Channel<Event> = Channel(Channel.UNLIMITED)
     val events: Flow<Event> = _events.receiveAsFlow()
