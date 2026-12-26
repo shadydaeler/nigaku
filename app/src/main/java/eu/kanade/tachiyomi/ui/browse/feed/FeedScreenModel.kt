@@ -381,6 +381,7 @@ open class FeedScreenModel(
                 }
         }
     }
+
     // KMK -->
     fun showDialog(dialog: Dialog) {
         if (!state.value.isLoading) {
