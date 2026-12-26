@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -73,6 +72,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -108,6 +108,7 @@ import tachiyomi.presentation.core.util.clearFocusOnSoftKeyboardHide
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
 import tachiyomi.presentation.core.util.secondaryItemAlpha
 import tachiyomi.presentation.core.util.showSoftKeyboard
+import kotlin.math.roundToInt
 
 @Composable
 fun AppBar(
@@ -649,19 +650,30 @@ fun AppleLargeTopBar(
     }
 
     val isSearchActive = searchQuery != null && onChangeSearchQuery != null
-    val rawFraction by remember(collapsedFraction, scrollBehavior) {
-        derivedStateOf {
-            (collapsedFraction ?: scrollBehavior?.state?.collapsedFraction ?: 0f).coerceIn(0f, 1f)
-        }
-    }
-    val searchTransitionFraction by animateFloatAsState(
+    val currentCollapsedFraction by rememberUpdatedState(collapsedFraction)
+    val currentScrollBehavior by rememberUpdatedState(scrollBehavior)
+    val searchTransitionFraction = animateFloatAsState(
         targetValue = if (isSearchActive) 1f else 0f,
         animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
         label = "appleLargeTopBarSearchFraction",
     )
-    val effectiveFraction = maxOf(rawFraction, searchTransitionFraction).coerceIn(0f, 1f)
-    val compactTitleAlpha = ((effectiveFraction - 0.55f) / 0.45f).coerceIn(0f, 1f)
-    val largeTitleProgress = (1f - effectiveFraction).coerceIn(0f, 1f)
+    val readEffectiveFraction: () -> Float = remember {
+        {
+            val raw = (currentCollapsedFraction ?: currentScrollBehavior?.state?.collapsedFraction ?: 0f)
+                .coerceIn(0f, 1f)
+            maxOf(raw, searchTransitionFraction.value).coerceIn(0f, 1f)
+        }
+    }
+    val showGlassBar by remember(isSearchActive) {
+        derivedStateOf {
+            isSearchActive || readEffectiveFraction() > 0.05f
+        }
+    }
+    val showLargeTitle by remember(isSearchActive) {
+        derivedStateOf {
+            !isSearchActive && (1f - readEffectiveFraction()) > 0.01f
+        }
+    }
 
     val focusRequester = remember { FocusRequester() }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
@@ -684,7 +696,7 @@ fun AppleLargeTopBar(
         }
     }
 
-    val barModifier = if (effectiveFraction > 0.05f || isSearchActive) {
+    val barModifier = if (showGlassBar) {
         modifier.appleGlass(
             tier = AppleGlassTier.Bar,
             shape = RectangleShape,
@@ -767,7 +779,9 @@ fun AppleLargeTopBar(
                 },
                 center = {
                     Row(
-                        modifier = Modifier.graphicsLayer { alpha = compactTitleAlpha },
+                        modifier = Modifier.graphicsLayer {
+                            alpha = ((readEffectiveFraction() - 0.55f) / 0.45f).coerceIn(0f, 1f)
+                        },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -811,7 +825,7 @@ fun AppleLargeTopBar(
             )
         }
 
-        if (largeTitleProgress > 0.01f && !isSearchActive) {
+        if (showLargeTitle) {
             val titleClickModifier = if (onTitleClick != null) {
                 Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -824,7 +838,14 @@ fun AppleLargeTopBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(largeSectionHeight * largeTitleProgress)
+                    .layout { measurable, constraints ->
+                        val progress = (1f - readEffectiveFraction()).coerceIn(0f, 1f)
+                        val targetHeight = (largeSectionHeightPx * progress).roundToInt().coerceAtLeast(0)
+                        val placeable = measurable.measure(constraints.copy(minHeight = 0))
+                        layout(placeable.width, targetHeight) {
+                            placeable.placeRelative(0, targetHeight - placeable.height)
+                        }
+                    }
                     .clipToBounds()
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.BottomStart,
@@ -834,6 +855,7 @@ fun AppleLargeTopBar(
                         .fillMaxWidth()
                         .padding(bottom = 8.dp)
                         .graphicsLayer {
+                            val largeTitleProgress = (1f - readEffectiveFraction()).coerceIn(0f, 1f)
                             alpha = largeTitleProgress
                             translationY = (1f - largeTitleProgress) * -12.dp.toPx()
                         },

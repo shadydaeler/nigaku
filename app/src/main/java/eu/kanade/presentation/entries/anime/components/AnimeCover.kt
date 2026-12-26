@@ -9,17 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.vectorResource
@@ -28,16 +25,14 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import eu.kanade.presentation.entries.components.appleSharedCover
+import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
-import tachiyomi.presentation.core.apple.AppleActivitySpinner
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.applePressable
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.domain.entries.anime.model.AnimeCover as DomainAnimeCover
-
-private enum class CoverStatus { Loading, Success, Error }
 
 enum class AnimeCover(val ratio: Float) {
     Square(1f / 1f),
@@ -72,75 +67,58 @@ enum class AnimeCover(val ratio: Float) {
         // KMK <--
         sharedElementKey: String? = null,
     ) {
-        var status by remember { mutableStateOf(CoverStatus.Loading) }
-        val modifierColored = modifier
-            .appleSharedCover(sharedElementKey)
-            .aspectRatio(ratio)
-            .clip(shape)
-            // KMK -->
-            .alpha(if (status == CoverStatus.Success) alpha else 1f)
-            .background(bgColor ?: CoverPlaceholderColor)
-            // KMK <--
-            .then(
-                if (onClick != null) {
-                    val haptics = currentAppleHaptics()
-                    val interactionSource = remember { MutableInteractionSource() }
-                    Modifier
-                        .applePressable(
-                            pressedScale = 0.96f,
-                            interactionSource = interactionSource,
-                        )
-                        .clickable(
-                            role = Role.Button,
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = {
-                                haptics.lightImpact()
-                                onClick()
-                            },
-                        )
-                } else {
-                    Modifier
-                },
-            )
-
-        Box(modifier = modifierColored, contentAlignment = Alignment.Center) {
-            AsyncImage(
-                model = data,
-                modifier = Modifier.matchParentSize(),
-                contentDescription = contentDescription,
-                contentScale = scale,
-                onLoading = { status = CoverStatus.Loading },
-                onError = { status = CoverStatus.Error },
-                onSuccess = { result ->
-                    status = CoverStatus.Success
-                    if (onCoverLoaded != null) {
-                        when (data) {
-                            is Anime -> onCoverLoaded(data.asAnimeCover(), result)
-                            is DomainAnimeCover -> onCoverLoaded(data, result)
-                        }
-                    }
-                },
-            )
-            if (status != CoverStatus.Success) {
-                val indicatorSize = when (size) {
-                    Size.Big -> COVER_TEMPLATE_SIZE_BIG
-                    Size.Medium -> COVER_TEMPLATE_SIZE_MEDIUM
-                    else -> COVER_TEMPLATE_SIZE_NORMAL
-                }
-                val color = tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor
-                if (status == CoverStatus.Loading) {
-                    AppleActivitySpinner(color = color, modifier = Modifier.size(indicatorSize))
-                } else {
-                    Image(
-                        imageVector = ImageVector.vectorResource(R.drawable.cover_error_vector),
-                        contentDescription = null,
-                        modifier = Modifier.size(indicatorSize),
-                        colorFilter = ColorFilter.tint(color),
-                    )
-                }
-            }
+        val placeholderPainter = remember(bgColor) {
+            ColorPainter(bgColor ?: CoverPlaceholderColor)
         }
+        val errorPainter = rememberResourceBitmapPainter(id = R.drawable.cover_error)
+
+        AsyncImage(
+            model = data,
+            placeholder = placeholderPainter,
+            error = errorPainter,
+            contentDescription = contentDescription,
+            contentScale = scale,
+            alpha = alpha,
+            onSuccess = if (onCoverLoaded != null) {
+                { result ->
+                    when (data) {
+                        is Anime -> onCoverLoaded(data.asAnimeCover(), result)
+                        is DomainAnimeCover -> onCoverLoaded(data, result)
+                    }
+                }
+            } else {
+                null
+            },
+            modifier = modifier
+                .appleSharedCover(sharedElementKey)
+                .aspectRatio(ratio)
+                .clip(shape)
+                // KMK -->
+                .background(bgColor ?: CoverPlaceholderColor)
+                // KMK <--
+                .then(
+                    if (onClick != null) {
+                        val haptics = currentAppleHaptics()
+                        val interactionSource = remember { MutableInteractionSource() }
+                        Modifier
+                            .applePressable(
+                                pressedScale = 0.96f,
+                                interactionSource = interactionSource,
+                            )
+                            .clickable(
+                                role = Role.Button,
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = {
+                                    haptics.lightImpact()
+                                    onClick()
+                                },
+                            )
+                    } else {
+                        Modifier
+                    },
+                ),
+        )
     }
 
     companion object {

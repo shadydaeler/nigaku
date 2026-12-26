@@ -26,8 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -59,8 +59,8 @@ fun CombinedCircularProgressIndicator(
             )
         } else {
             // Determinate
-            val rotation = if (reduceMotion) {
-                0f
+            val rotationState = if (reduceMotion) {
+                null
             } else {
                 val infiniteTransition = rememberInfiniteTransition(label = "infiniteRotation")
                 infiniteTransition.animateFloat(
@@ -71,7 +71,7 @@ fun CombinedCircularProgressIndicator(
                         repeatMode = RepeatMode.Restart,
                     ),
                     label = "rotation",
-                ).value
+                )
             }
             val animatedProgress by animateFloatAsState(
                 targetValue = progress(),
@@ -80,7 +80,7 @@ fun CombinedCircularProgressIndicator(
             )
             CircularProgressIndicator(
                 progress = { animatedProgress },
-                modifier = Modifier.rotate(rotation),
+                modifier = Modifier.graphicsLayer { rotationZ = rotationState?.value ?: 0f },
                 strokeWidth = 3.dp,
                 strokeCap = StrokeCap.Round,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),

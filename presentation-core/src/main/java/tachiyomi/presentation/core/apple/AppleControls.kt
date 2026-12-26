@@ -27,9 +27,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,8 +58,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -385,7 +388,7 @@ fun AppleSwitch(
         }
     }
 
-    val trackColor by animateColorAsState(
+    val trackColor = animateColorAsState(
         targetValue = if (checked) {
             appleColors.accent
         } else if (appleColors.isDark) {
@@ -397,14 +400,15 @@ fun AppleSwitch(
         label = "appleSwitchTrack",
     )
 
-    val thumbWidth by animateDpAsState(
-        targetValue = if (isPressed && enabled && !reduceMotion) 32.dp else 27.dp,
+    val targetThumbWidth = if (isPressed && enabled && !reduceMotion) 32.dp else 27.dp
+    val thumbWidth = animateDpAsState(
+        targetValue = targetThumbWidth,
         animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.22f, damping = 1.0f),
         label = "appleSwitchThumbWidth",
     )
 
-    val thumbOffsetX by animateDpAsState(
-        targetValue = if (checked) 51.dp - 2.dp - thumbWidth else 2.dp,
+    val thumbOffsetX = animateDpAsState(
+        targetValue = if (checked) 51.dp - 2.dp - targetThumbWidth else 2.dp,
         animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.25f, damping = 0.85f),
         label = "appleSwitchThumbOffset",
     )
@@ -437,7 +441,9 @@ fun AppleSwitch(
             modifier = Modifier
                 .size(width = 51.dp, height = 31.dp)
                 .clip(AppleShapes.Capsule)
-                .background(color = trackColor, shape = AppleShapes.Capsule)
+                .drawBehind {
+                    drawRect(color = trackColor.value)
+                }
                 .then(
                     if (accessibility.increaseContrast && !checked) {
                         Modifier.border(1.dp, appleColors.separator, AppleShapes.Capsule)
@@ -449,10 +455,26 @@ fun AppleSwitch(
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = thumbOffsetX)
-                    .size(width = thumbWidth, height = 27.dp)
-                    .shadow(elevation = 2.dp, shape = AppleShapes.Capsule, clip = false)
-                    .background(color = Color.White, shape = AppleShapes.Capsule),
+                    .fillMaxSize()
+                    .drawBehind {
+                        val widthPx = thumbWidth.value.toPx()
+                        val heightPx = 27.dp.toPx()
+                        val xPx = thumbOffsetX.value.toPx()
+                        val yPx = (size.height - heightPx) / 2f
+                        val radius = CornerRadius(heightPx / 2f, heightPx / 2f)
+                        drawRoundRect(
+                            color = Color.Black.copy(alpha = 0.14f),
+                            topLeft = Offset(x = xPx, y = yPx + 1.5.dp.toPx()),
+                            size = Size(width = widthPx, height = heightPx),
+                            cornerRadius = radius,
+                        )
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(x = xPx, y = yPx),
+                            size = Size(width = widthPx, height = heightPx),
+                            cornerRadius = radius,
+                        )
+                    },
             )
         }
     }

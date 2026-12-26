@@ -39,7 +39,9 @@ fun rememberAppleHazeState(): AppleHazeState? {
     val accessibility = LocalAppleAccessibility.current
     if (!accessibility.liveBlur || accessibility.reduceTransparency || accessibility.increaseContrast ||
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-    ) return null
+    ) {
+        return null
+    }
     val context = LocalContext.current
     if (remember(context) { isLowRamDevice(context) }) return null
 
@@ -188,11 +190,12 @@ fun Modifier.appleGlass(
     }
 }
 
+@Composable
 fun Modifier.appleSmokedGlass(
     shape: Shape = AppleShapes.Capsule,
     alpha: Float = 0.72f,
     borderEnabled: Boolean = true,
-): Modifier = composed {
+): Modifier {
     val accessibility = LocalAppleAccessibility.current
     val resolvedAlpha = when {
         accessibility.increaseContrast -> alpha.coerceAtLeast(0.92f)
@@ -202,18 +205,12 @@ fun Modifier.appleSmokedGlass(
     val fillColor = Color(0xFF141416).copy(alpha = resolvedAlpha)
     val borderWidth = if (accessibility.increaseContrast) 1.dp else 0.5.dp
     val borderBrush = if (accessibility.increaseContrast) {
-        val borderColor = Color.White.copy(alpha = 0.45f)
-        Brush.verticalGradient(listOf(borderColor, borderColor))
+        SmokedGlassContrastBorderBrush
     } else {
-        Brush.verticalGradient(
-            listOf(
-                Color.White.copy(alpha = 0.24f),
-                Color.White.copy(alpha = 0.06f),
-            ),
-        )
+        SmokedGlassBorderBrush
     }
 
-    this
+    return this
         .clip(shape)
         .background(color = fillColor, shape = shape)
         .then(
@@ -225,6 +222,20 @@ fun Modifier.appleSmokedGlass(
         )
 }
 
+private val SmokedGlassContrastBorderBrush = Brush.verticalGradient(
+    listOf(
+        Color.White.copy(alpha = 0.45f),
+        Color.White.copy(alpha = 0.45f),
+    ),
+)
+
+private val SmokedGlassBorderBrush = Brush.verticalGradient(
+    listOf(
+        Color.White.copy(alpha = 0.24f),
+        Color.White.copy(alpha = 0.06f),
+    ),
+)
+
 fun Modifier.appleScrollEdgeFeather(
     edge: AppleEdge,
     hazeState: AppleHazeState? = null,
@@ -235,14 +246,16 @@ fun Modifier.appleScrollEdgeFeather(
 
     val edgeBase = appleColors.groupedBackground
     val scrimAlpha = if (accessibility.increaseContrast) 0.96f else 0.82f
-    val scrimBrush = when (edge) {
-        AppleEdge.Top -> Brush.verticalGradient(
-            listOf(edgeBase.copy(alpha = scrimAlpha), Color.Transparent),
-        )
+    val scrimBrush = remember(edge, edgeBase, scrimAlpha) {
+        when (edge) {
+            AppleEdge.Top -> Brush.verticalGradient(
+                listOf(edgeBase.copy(alpha = scrimAlpha), Color.Transparent),
+            )
 
-        AppleEdge.Bottom -> Brush.verticalGradient(
-            listOf(Color.Transparent, edgeBase.copy(alpha = scrimAlpha)),
-        )
+            AppleEdge.Bottom -> Brush.verticalGradient(
+                listOf(Color.Transparent, edgeBase.copy(alpha = scrimAlpha)),
+            )
+        }
     }
 
     val useBlur =

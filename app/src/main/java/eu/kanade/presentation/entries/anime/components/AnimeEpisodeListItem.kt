@@ -15,7 +15,6 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -23,7 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
@@ -642,19 +641,22 @@ private fun EpisodeThumbnail(
     previewUrl: String?,
 ) {
     if (previewUrl != null) {
+        val context = LocalContext.current
+        val request = remember(context, previewUrl) {
+            ImageRequest.Builder(context)
+                .data(previewUrl)
+                .crossfade(true)
+                .build()
+        }
         // Size from the row, not the screen: in the two-pane layout the episode list only gets
         // part of the screen, and a screen-based width leaves little room for the title and summary.
-        BoxWithConstraints {
-            ItemCover.Thumb(
-                modifier = Modifier
-                    .width(minOf(maxWidth * 0.4f, 250.dp)),
-                shape = AppleShapes.Small,
-                data = ImageRequest.Builder(LocalContext.current)
-                    .data(previewUrl)
-                    .crossfade(true)
-                    .build(),
-            )
-        }
+        ItemCover.Thumb(
+            modifier = Modifier
+                .fillMaxWidth(0.4f)
+                .widthIn(max = 250.dp),
+            shape = AppleShapes.Small,
+            data = request,
+        )
     }
 }
 
