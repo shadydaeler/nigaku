@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,10 +53,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -63,6 +66,7 @@ import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
@@ -172,15 +176,31 @@ fun AnimeEpisodeListItem(
     var rawDragX by remember { mutableFloatStateOf(0f) }
     var thresholdReached by remember { mutableStateOf(false) }
 
-    val latestStartAction by rememberUpdatedState(startAction)
-    val latestEndAction by rememberUpdatedState(endAction)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val rightAction = if (isRtl) endAction else startAction
+    val leftAction = if (isRtl) startAction else endAction
+    val latestRightAction by rememberUpdatedState(rightAction)
+    val latestLeftAction by rememberUpdatedState(leftAction)
     val canSwipe = !isAnyEpisodeSelected && (startAction != null || endAction != null)
+
+    val swipeDirection = remember {
+        derivedStateOf {
+            when {
+                offsetX.value > 0.5f -> 1
+                offsetX.value < -0.5f -> -1
+                else -> 0
+            }
+        }
+    }
+    val isActivated = remember(swipeThresholdPx) {
+        derivedStateOf { abs(offsetX.value) >= swipeThresholdPx }
+    }
 
     val draggableState = rememberDraggableState { delta ->
         val nextRaw = rawDragX + delta
         rawDragX = when {
-            nextRaw > 0f && latestStartAction == null -> 0f
-            nextRaw < 0f && latestEndAction == null -> 0f
+            nextRaw > 0f && latestRightAction == null -> 0f
+            nextRaw < 0f && latestLeftAction == null -> 0f
             else -> nextRaw
         }
         val absRaw = abs(rawDragX)
@@ -200,7 +220,7 @@ fun AnimeEpisodeListItem(
             haptics.segmentTick()
         }
         thresholdReached = nowReached
-        scope.launch { offsetX.snapTo(visualOffset) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { offsetX.snapTo(visualOffset) }
     }
 
     Column(
@@ -231,27 +251,27 @@ fun AnimeEpisodeListItem(
                     onDragStopped = { velocity ->
                         val current = offsetX.value
                         val projected = current + project(velocity, decelRate = 0.998f)
-                        val startCandidate = latestStartAction
-                        val endCandidate = latestEndAction
+                        val rightCandidate = latestRightAction
+                        val leftCandidate = latestLeftAction
 
-                        val triggerStart = startCandidate != null && current > 0f && (
+                        val triggerRight = rightCandidate != null && current > 0f && (
                             (current >= swipeThresholdPx && velocity >= -300f) ||
                                 projected >= swipeThresholdPx * 1.15f
                             )
-                        val triggerEnd = endCandidate != null && current < 0f && (
+                        val triggerLeft = leftCandidate != null && current < 0f && (
                             (current <= -swipeThresholdPx && velocity <= 300f) ||
                                 projected <= -swipeThresholdPx * 1.15f
                             )
 
                         when {
-                            triggerStart -> {
+                            triggerRight -> {
                                 if (!thresholdReached) haptics.gestureThreshold()
-                                startCandidate!!.onSwipe()
+                                rightCandidate!!.onSwipe()
                             }
 
-                            triggerEnd -> {
+                            triggerLeft -> {
                                 if (!thresholdReached) haptics.gestureThreshold()
-                                endCandidate!!.onSwipe()
+                                leftCandidate!!.onSwipe()
                             }
                         }
 
@@ -271,16 +291,16 @@ fun AnimeEpisodeListItem(
                     },
                 ),
         ) {
-            val activeOffset = offsetX.value
-            val activeSwipe = when {
-                activeOffset > 0.5f -> startAction
-                activeOffset < -0.5f -> endAction
+            val direction = swipeDirection.value
+            val activeSwipe = when (direction) {
+                1 -> rightAction
+                -1 -> leftAction
                 else -> null
             }
             if (activeSwipe != null) {
-                val isActivated = abs(activeOffset) >= swipeThresholdPx
+                val activated = isActivated.value
                 val swipeBg by animateColorAsState(
-                    targetValue = if (isActivated) {
+                    targetValue = if (activated) {
                         activeSwipe.background
                     } else {
                         appleColors.tertiaryGroupedBackground
@@ -289,7 +309,7 @@ fun AnimeEpisodeListItem(
                     label = "episodeSwipeBg",
                 )
                 val iconTint by animateColorAsState(
-                    targetValue = if (isActivated) {
+                    targetValue = if (activated) {
                         activeSwipe.iconTint
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
@@ -298,7 +318,7 @@ fun AnimeEpisodeListItem(
                     label = "episodeSwipeIconTint",
                 )
                 val iconScale by animateFloatAsState(
-                    targetValue = if (isActivated && !reduceMotion) 1.18f else 0.95f,
+                    targetValue = if (activated && !reduceMotion) 1.18f else 0.95f,
                     animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.25f, damping = 0.75f),
                     label = "episodeSwipeIconScale",
                 )
@@ -307,7 +327,11 @@ fun AnimeEpisodeListItem(
                         .matchParentSize()
                         .background(swipeBg)
                         .padding(horizontal = 20.dp),
-                    contentAlignment = if (activeOffset > 0f) Alignment.CenterStart else Alignment.CenterEnd,
+                    contentAlignment = if (direction > 0) {
+                        if (isRtl) Alignment.CenterEnd else Alignment.CenterStart
+                    } else {
+                        if (isRtl) Alignment.CenterStart else Alignment.CenterEnd
+                    },
                 ) {
                     Icon(
                         imageVector = activeSwipe.icon,

@@ -18,16 +18,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,6 +48,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
@@ -85,6 +85,7 @@ fun MangaChapterListItem(
     read: Boolean,
     bookmark: Boolean,
     selected: Boolean,
+    isAnyChapterSelected: Boolean = false,
     downloadIndicatorEnabled: Boolean,
     downloadStateProvider: () -> MangaDownload.State,
     downloadProgressProvider: () -> Int,
@@ -131,7 +132,7 @@ fun MangaChapterListItem(
 
     val rightDragConfig = if (isRtl) endConfig else startConfig
     val leftDragConfig = if (isRtl) startConfig else endConfig
-    val swipeEnabled = rightDragConfig != null || leftDragConfig != null
+    val swipeEnabled = !isAnyChapterSelected && (rightDragConfig != null || leftDragConfig != null)
 
     val offsetX = remember { Animatable(0f) }
     var rawDragX by remember { mutableFloatStateOf(0f) }
@@ -140,9 +141,18 @@ fun MangaChapterListItem(
     val swipeThresholdPx = with(density) { SwipeActionThreshold.toPx() }
     val resistanceDimensionPx = with(density) { 120.dp.toPx() }
 
-    val activeSwipeConfig = when {
-        offsetX.value > 0f -> rightDragConfig
-        offsetX.value < 0f -> leftDragConfig
+    val swipeDirection = remember {
+        derivedStateOf {
+            when {
+                offsetX.value > 0.5f -> 1
+                offsetX.value < -0.5f -> -1
+                else -> 0
+            }
+        }
+    }
+    val activeSwipeConfig = when (swipeDirection.value) {
+        1 -> rightDragConfig
+        -1 -> leftDragConfig
         else -> null
     }
     val swipeBackgroundColor by animateColorAsState(
@@ -217,21 +227,24 @@ fun MangaChapterListItem(
                         thresholdCrossed = false
                         haptics.lightImpact()
                     }
-                    scope.launch { offsetX.snapTo(visualX) }
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) { offsetX.snapTo(visualX) }
                 },
                 onDragStarted = {
                     rawDragX = offsetX.value
                     thresholdCrossed = false
                 },
                 onDragStopped = { velocityX ->
-                    val projectedX = offsetX.value + project(velocityPxPerSec = velocityX, decelRate = 0.99f)
+                    val currentX = offsetX.value
+                    val projectedX = currentX + project(velocityPxPerSec = velocityX, decelRate = 0.99f)
+                    val triggerRight = rightDragConfig != null && currentX > 0f && (
+                        (projectedX >= swipeThresholdPx || currentX >= swipeThresholdPx)
+                        )
+                    val triggerLeft = leftDragConfig != null && currentX < 0f && (
+                        (projectedX <= -swipeThresholdPx || currentX <= -swipeThresholdPx)
+                        )
                     val triggered = when {
-                        (projectedX >= swipeThresholdPx || offsetX.value >= swipeThresholdPx) &&
-                            rightDragConfig != null -> rightDragConfig
-
-                        (projectedX <= -swipeThresholdPx || offsetX.value <= -swipeThresholdPx) &&
-                            leftDragConfig != null -> leftDragConfig
-
+                        triggerRight -> rightDragConfig
+                        triggerLeft -> leftDragConfig
                         else -> null
                     }
                     if (triggered != null) {
@@ -254,13 +267,18 @@ fun MangaChapterListItem(
                 },
             ),
     ) {
-        if (offsetX.value != 0f && activeSwipeConfig != null) {
+        val direction = swipeDirection.value
+        if (direction != 0 && activeSwipeConfig != null) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .background(swipeBackgroundColor)
                     .padding(horizontal = 20.dp),
-                contentAlignment = if (offsetX.value > 0f) Alignment.CenterStart else Alignment.CenterEnd,
+                contentAlignment = if (direction > 0) {
+                    if (isRtl) Alignment.CenterEnd else Alignment.CenterStart
+                } else {
+                    if (isRtl) Alignment.CenterStart else Alignment.CenterEnd
+                },
             ) {
                 Icon(
                     imageVector = activeSwipeConfig.icon,
@@ -307,7 +325,6 @@ fun MangaChapterListItem(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        var textHeight by remember { mutableIntStateOf(0) }
                         if (!read) {
                             Icon(
                                 imageVector = MaterialSymbols.RoundedFilled.Circle,
@@ -322,11 +339,7 @@ fun MangaChapterListItem(
                                 imageVector = MaterialSymbols.RoundedFilled.Bookmark,
                                 contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                                 modifier = Modifier
-                                    .sizeIn(
-                                        maxHeight = with(LocalDensity.current) {
-                                            (textHeight.toDp() - 2.dp).coerceAtLeast(12.dp)
-                                        },
-                                    ),
+                                    .size(15.dp),
                                 tint = appleColors.accent,
                             )
                         }
@@ -337,7 +350,6 @@ fun MangaChapterListItem(
                             ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { textHeight = it.size.height },
                             color = LocalContentColor.current.copy(alpha = if (read) DISABLED_ALPHA else 1f),
                         )
                     }
