@@ -11,4 +11,7 @@ data class AnimeHistoryWithRelations(
     val episodeNumber: Double,
     val seenAt: Date?,
     val coverData: AnimeCover,
+    val seen: Boolean = false,
+    val lastSecondSeen: Long = 0L,
+    val totalSeconds: Long = 0L,
 )
