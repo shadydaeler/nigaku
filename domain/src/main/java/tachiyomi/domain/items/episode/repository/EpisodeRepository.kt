@@ -13,6 +13,12 @@ interface EpisodeRepository {
 
     suspend fun updateAllEpisodes(episodeUpdates: List<EpisodeUpdate>)
 
+    suspend fun updateFromRemote(
+        removedIds: List<Long>,
+        added: List<Episode>,
+        updated: List<EpisodeUpdate>,
+    ): List<Episode>
+
     suspend fun removeEpisodesWithIds(episodeIds: List<Long>)
 
     suspend fun getEpisodeByAnimeId(animeId: Long): List<Episode>

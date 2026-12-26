@@ -408,7 +408,7 @@ class AnimeViewModel(
     }
 
     fun fetchAllFromSource(manualFetch: Boolean = true) {
-        viewModelScope.launch {
+        viewModelScope.launchIO {
             updateSuccessState { it.copy(isRefreshingData = true) }
             val fetchFromSourceTasks = listOf(
                 // AM -->
@@ -423,7 +423,11 @@ class AnimeViewModel(
                     )
                 },
             )
-            updateSuccessState { it.copy(isRefreshingData = false) }
+            try {
+                fetchFromSourceTasks.awaitAll()
+            } finally {
+                updateSuccessState { it.copy(isRefreshingData = false) }
+            }
             successState?.let { updateAiringTime(it.anime, it.trackItems, manualFetch) }
         }
     }
