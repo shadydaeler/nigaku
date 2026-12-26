@@ -120,6 +120,7 @@ import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
@@ -274,8 +275,12 @@ class MainActivity : BaseActivity() {
         if (appGraph.playerPreferences.enableCast().get()) CastProgressSync.start(this)
 
         // AM (DISCORD) -->
-        // Initialize Discord RPC Manager early so native library is loaded
-        DiscordRpcManager.init(applicationContext)
+        // Initialize Discord RPC Manager early so native library is loaded, only when enabled
+        if (appGraph.connectionsPreferences.enableDiscordRPC().get()) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                DiscordRpcManager.init(applicationContext)
+            }
+        }
         // <-- AM (DISCORD)
 
         setComposeContent {
