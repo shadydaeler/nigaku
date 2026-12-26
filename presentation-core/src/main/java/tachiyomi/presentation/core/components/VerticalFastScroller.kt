@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ScrollIndicatorState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.draggable
@@ -32,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -48,11 +51,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
-import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
-import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import kotlin.math.max
@@ -173,7 +174,8 @@ private fun FastScrollerThumb(
 ) {
     val dragInteractionSource = remember { MutableInteractionSource() }
     val isThumbDragged by dragInteractionSource.collectIsDraggedAsState()
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val accessibility = LocalAppleAccessibility.current
+    val reduceMotion = accessibility.reduceMotion
     val thumbWidth by animateDpAsState(
         targetValue = if (isThumbDragged) ThumbDraggedThickness else ThumbThickness,
         animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.25f, damping = 1.0f),
@@ -273,11 +275,21 @@ private fun FastScrollerThumb(
             .graphicsLayer { this.alpha = alpha.value }
             .then(
                 if (isThumbVisible) {
-                    Modifier.appleGlass(
-                        tier = AppleGlassTier.Capsule,
-                        shape = ThumbShape,
-                        tintOverride = thumbColor.copy(alpha = if (isThumbDragged) 0.92f else 0.78f),
-                    )
+                    Modifier
+                        .clip(ThumbShape)
+                        .background(
+                            color = thumbColor.copy(alpha = if (isThumbDragged) 0.92f else 0.78f),
+                            shape = ThumbShape,
+                        )
+                        .border(
+                            width = if (accessibility.increaseContrast) 1.dp else 0.5.dp,
+                            color = if (accessibility.increaseContrast) {
+                                thumbColor
+                            } else {
+                                Color.White.copy(alpha = 0.24f)
+                            },
+                            shape = ThumbShape,
+                        )
                 } else {
                     Modifier
                 },

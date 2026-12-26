@@ -378,6 +378,8 @@ class MainActivity : BaseActivity() {
                         )
                     },
                     contentWindowInsets = scaffoldInsets,
+                    // Banner glass has no content behind it; skip the extra full-content source layer.
+                    registerHazeSource = false,
                 ) { contentPadding ->
                     // Consume insets already used by app state banners
                     val reduceMotion = LocalAppleAccessibility.current.reduceMotion

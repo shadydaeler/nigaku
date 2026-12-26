@@ -128,7 +128,7 @@ fun HomeFloatingTopHeader(
                 AppleGlassIconButton(
                     onClick = onSearchClick,
                     size = 40.dp,
-                    hazeState = hazeState,
+                    smoked = true,
                 ) {
                     Icon(
                         imageVector = MaterialSymbols.Rounded.Search,
@@ -140,7 +140,7 @@ fun HomeFloatingTopHeader(
                 AppleGlassIconButton(
                     onClick = onUpdatesClick,
                     size = 40.dp,
-                    hazeState = hazeState,
+                    smoked = true,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Notifications,
@@ -152,7 +152,7 @@ fun HomeFloatingTopHeader(
                 AppleGlassIconButton(
                     onClick = onSettingsClick,
                     size = 40.dp,
-                    hazeState = hazeState,
+                    smoked = true,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Tune,
@@ -166,7 +166,6 @@ fun HomeFloatingTopHeader(
         MediaFormatFilterChips(
             selectedMediaType = selectedMediaType,
             onMediaTypeSelected = onMediaTypeSelected,
-            hazeState = hazeState,
         )
 
         if (showGlassBackdrop) {
@@ -237,7 +236,6 @@ fun MediaFormatFilterChips(
     selectedMediaType: MediaType,
     onMediaTypeSelected: (MediaType) -> Unit,
     modifier: Modifier = Modifier,
-    hazeState: AppleHazeState? = LocalAppleHazeState.current,
 ) {
     val appleColors = LocalAppleColors.current
     val accessibility = LocalAppleAccessibility.current
@@ -282,11 +280,24 @@ fun MediaFormatFilterChips(
                         },
                     )
             } else {
-                Modifier.appleGlass(
-                    tier = AppleGlassTier.Capsule,
-                    shape = AppleShapes.Capsule,
-                    hazeState = hazeState,
-                )
+                // Translucent fill only: the header behind this row already blurs the feed.
+                Modifier
+                    .clip(AppleShapes.Capsule)
+                    .background(
+                        color = appleColors.tertiaryGroupedBackground.copy(
+                            alpha = if (accessibility.reduceTransparency) 0.94f else 0.78f,
+                        ),
+                        shape = AppleShapes.Capsule,
+                    )
+                    .border(
+                        width = if (accessibility.increaseContrast) 1.dp else 0.5.dp,
+                        color = if (accessibility.increaseContrast) {
+                            appleColors.separator.copy(alpha = 0.85f)
+                        } else {
+                            appleColors.glassBorderTop
+                        },
+                        shape = AppleShapes.Capsule,
+                    )
             }
 
             Row(

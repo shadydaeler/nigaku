@@ -335,7 +335,13 @@ fun HomeScreen() {
         LocalAppleHazeState provides hazeState,
         LocalFloatingBottomBarHeight provides floatingBottomBarHeight,
     ) {
-        Row(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                // Same-state threshold above tab content sources (default 0f); covers the floating
+                // bottom bar and tab top bars without adding a second full-screen source.
+                .appleHazeSource(hazeState, zIndex = 1f),
+        ) {
             if (tabletUi) {
                 TabletGlassSidebar(
                     tabs = enabledTabs,
@@ -406,14 +412,12 @@ fun HomeScreen() {
                 },
                 containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets(0),
+                registerHazeSource = false,
             ) { _ ->
                 // Full-bleed container so tab content scrolls visibly underneath the floating glass bar.
                 Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        // Above the tab screens' own content sources (default 0f) so their
-                        // top bar / floating bar glass can blur this content.
-                        .appleHazeSource(hazeState, zIndex = 1f),
+                        .fillMaxSize(),
                 ) {
                     val tabStateHolder = rememberSaveableStateHolder()
                     NavigatorDisplay(

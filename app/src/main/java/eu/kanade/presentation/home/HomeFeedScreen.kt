@@ -50,8 +50,8 @@ import mihon.core.navigation.MangaRoute
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.LocalAppleColors
+import tachiyomi.presentation.core.apple.LocalAppleHazeState
 import tachiyomi.presentation.core.apple.appleHazeSource
-import tachiyomi.presentation.core.apple.rememberAppleHazeState
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -136,7 +136,7 @@ fun HomeFeedScreen(
         navBarBottom + 96.dp
     }
 
-    val feedHazeState = rememberAppleHazeState()
+    val feedHazeState = LocalAppleHazeState.current
     val listState = rememberLazyListState()
     var headerHeightPx by remember { mutableIntStateOf(0) }
     val headerHeightDp = with(density) { headerHeightPx.toDp() }
@@ -188,6 +188,7 @@ fun HomeFeedScreen(
     Scaffold(
         containerColor = appleColors.groupedBackground,
         contentWindowInsets = WindowInsets(0),
+        registerHazeSource = false,
     ) { padding ->
         Box(
             modifier = Modifier
