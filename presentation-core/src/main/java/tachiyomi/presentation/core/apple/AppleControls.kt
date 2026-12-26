@@ -553,9 +553,25 @@ fun AppleActivitySpinner(
     progress: Float? = null,
     color: Color = LocalContentColor.current,
 ) {
+    AppleActivitySpinner(
+        modifier = modifier,
+        progressProvider = { progress },
+        color = color,
+    )
+}
+
+@Composable
+fun AppleActivitySpinner(
+    modifier: Modifier = Modifier,
+    progressProvider: () -> Float?,
+    color: Color = LocalContentColor.current,
+) {
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
 
-    val animation = if (progress == null) {
+    val isIndeterminate by remember(progressProvider) {
+        derivedStateOf { progressProvider() == null }
+    }
+    val animation = if (isIndeterminate) {
         rememberInfiniteTransition(label = "appleSpinner").animateFloat(
             initialValue = if (reduceMotion) 0.35f else 0f,
             targetValue = if (reduceMotion) 0.85f else 12f,
@@ -576,9 +592,9 @@ fun AppleActivitySpinner(
         }
     }
 
-    val semanticsModifier = if (progress != null) {
-        val clamped = progress.coerceIn(0f, 1f)
+    val semanticsModifier = if (!isIndeterminate) {
         Modifier.semantics {
+            val clamped = progressProvider()?.coerceIn(0f, 1f) ?: 0f
             progressBarRangeInfo = ProgressBarRangeInfo(current = clamped, range = 0f..1f)
         }
     } else {
@@ -597,8 +613,9 @@ fun AppleActivitySpinner(
         val strokeWidth = (size.minDimension * 0.105f).coerceAtLeast(1.5f)
         val center = Offset(size.width / 2f, size.height / 2f)
 
-        val activeIndex = phase.value.toInt() % tickCount
-        val litTicks = progress?.coerceIn(0f, 1f)?.times(tickCount)
+        val progress = progressProvider()?.coerceIn(0f, 1f)
+        val litTicks = progress?.times(tickCount)
+        val activeIndex = if (litTicks == null) phase.value.toInt() % tickCount else 0
 
         for (i in 0 until tickCount) {
             val tickAlpha = when {

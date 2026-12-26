@@ -3,10 +3,8 @@ package tachiyomi.presentation.core.components
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -35,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -46,6 +45,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import tachiyomi.presentation.core.apple.AppleGrabberHandle
 import tachiyomi.presentation.core.apple.AppleMotion
@@ -73,7 +74,7 @@ fun AdaptiveSheet(
     val accessibility = LocalAppleAccessibility.current
     val reduceMotion = accessibility.reduceMotion
     val haptics = currentAppleHaptics()
-    val scrimMultiplier by animateFloatAsState(
+    val scrimMultiplierState = animateFloatAsState(
         targetValue = if (dimBackground) 1f else 0f,
         animationSpec = if (reduceMotion) {
             tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
@@ -89,34 +90,40 @@ fun AdaptiveSheet(
     }
 
     if (isTabletUi) {
-        var visible by remember { mutableStateOf(false) }
-        val alpha by animateFloatAsState(
-            targetValue = if (visible) 1f else 0f,
-            animationSpec = if (reduceMotion) {
-                tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
-            } else {
-                appleSpring(response = 0.30f, damping = 0.80f)
-            },
-            label = "tabletSheetAlpha",
-        )
-        val scale by animateFloatAsState(
-            targetValue = if (reduceMotion || visible) 1f else 0.94f,
-            animationSpec = if (reduceMotion) {
-                snap()
-            } else {
-                appleSpring(response = 0.30f, damping = 0.80f)
-            },
-            label = "tabletSheetScale",
-        )
+        val alpha = remember { Animatable(0f) }
+        val scale = remember { Animatable(if (reduceMotion) 1f else 0.94f) }
+        var isDismissing by remember { mutableStateOf(false) }
+        val sheetSpring = remember { appleSpring<Float>(response = 0.30f, damping = 0.80f) }
         val internalOnDismissRequest: () -> Unit = {
-            haptics.lightImpact()
-            visible = false
-            onDismissRequest()
+            if (!isDismissing) {
+                isDismissing = true
+                haptics.lightImpact()
+                scope.launch {
+                    coroutineScope {
+                        launch {
+                            alpha.animateTo(
+                                targetValue = 0f,
+                                animationSpec = if (reduceMotion) {
+                                    tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+                                } else {
+                                    sheetSpring
+                                },
+                            )
+                        }
+                        if (!reduceMotion) {
+                            launch { scale.animateTo(targetValue = 0.94f, animationSpec = sheetSpring) }
+                        }
+                    }
+                    onDismissRequest()
+                }
+            }
         }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.36f * alpha * scrimMultiplier))
+                .drawBehind {
+                    drawRect(Color.Black.copy(alpha = 0.36f * alpha.value * scrimMultiplierState.value))
+                }
                 .clickable(
                     interactionSource = null,
                     indication = null,
@@ -129,9 +136,9 @@ fun AdaptiveSheet(
                 modifier = Modifier
                     .requiredWidthIn(max = 460.dp)
                     .graphicsLayer {
-                        this.alpha = alpha
-                        this.scaleX = scale
-                        this.scaleY = scale
+                        this.alpha = alpha.value
+                        this.scaleX = scale.value
+                        this.scaleY = scale.value
                     }
                     .clickable(
                         interactionSource = null,
@@ -147,7 +154,7 @@ fun AdaptiveSheet(
                 border = contrastBorder,
                 content = {
                     BackHandler(
-                        enabled = enableImplicitDismiss && alpha > 0f,
+                        enabled = enableImplicitDismiss && !isDismissing,
                         onBack = internalOnDismissRequest,
                     )
                     content()
@@ -155,7 +162,21 @@ fun AdaptiveSheet(
             )
 
             LaunchedEffect(Unit) {
-                visible = true
+                coroutineScope {
+                    launch {
+                        alpha.animateTo(
+                            targetValue = 1f,
+                            animationSpec = if (reduceMotion) {
+                                tween(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+                            } else {
+                                sheetSpring
+                            },
+                        )
+                    }
+                    if (!reduceMotion) {
+                        launch { scale.animateTo(targetValue = 1f, animationSpec = sheetSpring) }
+                    }
+                }
             }
         }
     } else {
@@ -227,7 +248,7 @@ fun AdaptiveSheet(
                         val next = (current + delta).coerceAtLeast(0f)
                         val consumed = next - current
                         rawDragY = next
-                        scope.launch { offsetY.snapTo(next) }
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { offsetY.snapTo(next) }
                         Offset(0f, consumed)
                     } else {
                         Offset.Zero
@@ -243,7 +264,7 @@ fun AdaptiveSheet(
                         isDismissing = false
                         val next = offsetY.value.coerceAtLeast(0f) + available.y
                         rawDragY = next
-                        scope.launch { offsetY.snapTo(next) }
+                        scope.launch(start = CoroutineStart.UNDISPATCHED) { offsetY.snapTo(next) }
                         available
                     } else {
                         Offset.Zero
@@ -271,17 +292,18 @@ fun AdaptiveSheet(
             }
         }
 
-        val openFraction = when {
-            !hasMeasured -> 0f
-            reduceMotion -> fadeAlpha.value.coerceIn(0f, 1f)
-            sheetHeightPx > 0f -> (1f - (offsetY.value / sheetHeightPx).coerceIn(0f, 1f)) * fadeAlpha.value
-            else -> 0f
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.36f * openFraction * scrimMultiplier))
+                .drawBehind {
+                    val openFraction = when {
+                        !hasMeasured -> 0f
+                        reduceMotion -> fadeAlpha.value.coerceIn(0f, 1f)
+                        sheetHeightPx > 0f -> (1f - (offsetY.value / sheetHeightPx).coerceIn(0f, 1f)) * fadeAlpha.value
+                        else -> 0f
+                    }
+                    drawRect(Color.Black.copy(alpha = 0.36f * openFraction * scrimMultiplierState.value))
+                }
                 .clickable(
                     interactionSource = null,
                     indication = null,
@@ -339,7 +361,7 @@ fun AdaptiveSheet(
                             } else {
                                 rawDragY
                             }
-                            scope.launch { offsetY.snapTo(visualOffset) }
+                            scope.launch(start = CoroutineStart.UNDISPATCHED) { offsetY.snapTo(visualOffset) }
                         },
                         onDragStarted = {
                             isDismissing = false

@@ -398,7 +398,7 @@ class MainActivity : BaseActivity() {
                                         transitionSpec = { AppleTransitions.parallaxPush(reduceMotion) },
                                         popTransitionSpec = { AppleTransitions.parallaxPop(reduceMotion) },
                                         predictivePopTransitionSpec = {
-                                            AppleTransitions.parallaxPop(reduceMotion)
+                                            AppleTransitions.predictiveParallaxPop(reduceMotion)
                                         },
                                         entryDecorators = listOf(
                                             rememberSaveableStateHolderNavEntryDecorator(),
