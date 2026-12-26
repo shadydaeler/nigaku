@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.vivvvek.seeker.Segment
 import `is`.xyz.mpv.Utils
@@ -126,7 +127,7 @@ fun ThumbnailPreview(
 
                 Box(
                     modifier = Modifier
-                        .offset(x = constrainedX)
+                        .offset { IntOffset(constrainedX.roundToPx(), 0) }
                         .size(previewWidth, previewHeight)
                         .appleSmokedGlass(shape = AppleShapes.Medium, alpha = 0.80f)
                         .padding(3.dp),

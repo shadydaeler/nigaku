@@ -28,7 +28,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,8 +49,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
+import dev.vivvvek.seeker.Segment
 import eu.kanade.presentation.more.settings.screen.player.custombutton.getButtons
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.CastManager
@@ -85,8 +87,11 @@ import eu.kanade.tachiyomi.ui.player.controls.components.ThumbnailPreview
 import eu.kanade.tachiyomi.ui.player.controls.components.VolumeSlider
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.toFixed
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
+import eu.kanade.tachiyomi.ui.player.settings.GesturePreferences
+import eu.kanade.tachiyomi.ui.player.settings.PlayerPreferences
 import eu.kanade.tachiyomi.ui.player.utils.PlayerWindowLayout
 import `is`.xyz.mpv.MPV
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -130,8 +135,6 @@ fun PlayerControls(
     val isLoading by viewModel.isLoading.collectAsState()
     val isLoadingEpisode by viewModel.isLoadingEpisode.collectAsState()
     val duration by viewModel.duration.collectAsState()
-    val position by viewModel.pos.collectAsState()
-    val seekPosition by viewModel.seekPosition.collectAsState()
     val isSeeking by viewModel.isSeeking.collectAsState()
     val paused by viewModel.paused.collectAsState()
     val gestureSeekAmount by viewModel.gestureSeekAmount.collectAsState()
@@ -168,11 +171,19 @@ fun PlayerControls(
 
     val playerReduceMotion by playerPreferences.reduceMotion().collectAsState()
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion || playerReduceMotion
-    val transparentOverlay by animateFloatAsState(
-        if (controlsShown && !areControlsLocked) 0.55f else 0f,
+    val transparentOverlayState = animateFloatAsState(
+        targetValue = if (controlsShown && !areControlsLocked) 0.55f else 0f,
         animationSpec = playerControlsExitAnimationSpec(reduceMotion),
         label = "controls_transparent_overlay",
     )
+    val scrimBrush = remember {
+        Brush.verticalGradient(
+            Pair(0f, Color.Black),
+            Pair(.2f, Color.Transparent),
+            Pair(.7f, Color.Transparent),
+            Pair(1f, Color.Black),
+        )
+    }
     GestureHandler(
         viewModel = viewModel,
         interactionSource = interactionSource,
@@ -199,15 +210,12 @@ fun PlayerControls(
                 modifier = modifier
                     .fillMaxSize()
                     .padding(top = controlsTop)
-                    .background(
-                        Brush.verticalGradient(
-                            Pair(0f, Color.Black),
-                            Pair(.2f, Color.Transparent),
-                            Pair(.7f, Color.Transparent),
-                            Pair(1f, Color.Black),
-                        ),
-                        alpha = transparentOverlay,
-                    )
+                    .drawBehind {
+                        val alpha = transparentOverlayState.value
+                        if (alpha > 0f) {
+                            drawRect(brush = scrimBrush, alpha = alpha)
+                        }
+                    }
                     // Keep the seek bar and button rows readable on very wide or unfolded screens.
                     .wrapContentWidth()
                     .widthIn(max = layout.controlsMaxWidthDp?.dp ?: Dp.Unspecified)
@@ -448,28 +456,13 @@ fun PlayerControls(
                         bottom.linkTo(parent.bottom, spacing.medium)
                     },
                 ) {
-                    val invertDuration by playerPreferences.invertDuration().collectAsState()
-                    val readAhead by viewModel.readAhead.collectAsState()
-                    val preciseSeeking by gesturePreferences.playerSmoothSeek().collectAsState()
-                    SeekbarWithTimers(
-                        playerPosition = position,
-                        seekPosition = seekPosition,
+                    PlayerSeekbarWithTimers(
+                        viewModel = viewModel,
+                        playerPreferences = playerPreferences,
+                        gesturePreferences = gesturePreferences,
                         isGestureSeeking = gestureSeekAmount != null,
                         isSeeking = isSeeking,
                         duration = duration,
-                        readAheadValue = readAhead,
-                        onValueChange = {
-                            viewModel.updateSeekPos(it)
-                            viewModel.updateIsSeeking(true)
-                        },
-                        onValueChangeFinished = {
-                            viewModel.seekTo(it.toInt(), preciseSeeking)
-                            viewModel.updatePlayBackPos(it)
-                            viewModel.updateIsSeeking(false)
-                        },
-                        timersInverted = Pair(false, invertDuration),
-                        durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
-                        positionTimerOnClick = {},
                         chapters = chapters,
                     )
                 }
@@ -627,10 +620,10 @@ fun PlayerControls(
                 }
 
                 val thumbnailImage by viewModel.thumbnailImage.collectAsState()
-                ThumbnailPreview(
+                PlayerThumbnailPreview(
+                    viewModel = viewModel,
                     visible = isSeeking,
                     image = thumbnailImage,
-                    positionS = seekPosition.toLong(),
                     durationS = duration.toLong(),
                     chapters = chapters,
                     modifier = Modifier.fillMaxWidth().constrainAs(thumbnail) {
@@ -769,6 +762,64 @@ fun PlayerControls(
             onDismissRequest = { showCastSheet = false },
         )
     }
+}
+
+@Composable
+private fun PlayerSeekbarWithTimers(
+    viewModel: PlayerViewModel,
+    playerPreferences: PlayerPreferences,
+    gesturePreferences: GesturePreferences,
+    isGestureSeeking: Boolean,
+    isSeeking: Boolean,
+    duration: Float,
+    chapters: ImmutableList<Segment>,
+) {
+    val invertDuration by playerPreferences.invertDuration().collectAsState()
+    val readAhead by viewModel.readAhead.collectAsState()
+    val preciseSeeking by gesturePreferences.playerSmoothSeek().collectAsState()
+    val position by viewModel.pos.collectAsState()
+    val seekPosition by viewModel.seekPosition.collectAsState()
+    SeekbarWithTimers(
+        playerPosition = position,
+        seekPosition = seekPosition,
+        isGestureSeeking = isGestureSeeking,
+        isSeeking = isSeeking,
+        duration = duration,
+        readAheadValue = readAhead,
+        onValueChange = {
+            viewModel.updateSeekPos(it)
+            viewModel.updateIsSeeking(true)
+        },
+        onValueChangeFinished = {
+            viewModel.seekTo(it.toInt(), preciseSeeking)
+            viewModel.updatePlayBackPos(it)
+            viewModel.updateIsSeeking(false)
+        },
+        timersInverted = Pair(false, invertDuration),
+        durationTimerOnCLick = { playerPreferences.invertDuration().set(!invertDuration) },
+        positionTimerOnClick = {},
+        chapters = chapters,
+    )
+}
+
+@Composable
+private fun PlayerThumbnailPreview(
+    viewModel: PlayerViewModel,
+    visible: Boolean,
+    image: ImageBitmap?,
+    durationS: Long,
+    chapters: ImmutableList<Segment>,
+    modifier: Modifier = Modifier,
+) {
+    val seekPosition by viewModel.seekPosition.collectAsState()
+    ThumbnailPreview(
+        visible = visible,
+        image = image,
+        positionS = seekPosition.toLong(),
+        durationS = durationS,
+        chapters = chapters,
+        modifier = modifier,
+    )
 }
 
 fun <T> playerControlsExitAnimationSpec(reduceMotion: Boolean = false): FiniteAnimationSpec<T> =

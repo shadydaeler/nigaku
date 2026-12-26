@@ -19,7 +19,6 @@ package eu.kanade.tachiyomi.ui.player.controls
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -51,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -98,7 +98,6 @@ fun GestureHandler(
     val panelShown by viewModel.panelShown.collectAsState()
     val allowGesturesInPanels by playerPreferences.allowGestures().collectAsState()
     val duration by viewModel.duration.collectAsState()
-    val position by viewModel.pos.collectAsState()
     val controlsShown by viewModel.controlsShown.collectAsState()
     val areControlsLocked by viewModel.areControlsLocked.collectAsState()
     val seekAmount by viewModel.doubleTapSeekAmount.collectAsState()
@@ -195,12 +194,12 @@ fun GestureHandler(
             }
             .pointerInput(areControlsLocked, horizontalSwipeGesture) {
                 if (horizontalSwipeGesture != HorizontalSwipeGesture.Seek || areControlsLocked) return@pointerInput
-                var startingPosition = position.toInt()
+                var startingPosition = viewModel.pos.value.toInt()
                 var startingX = 0f
                 var wasPlayerAlreadyPause = false
                 detectHorizontalDragGestures(
                     onDragStart = {
-                        startingPosition = position.toInt()
+                        startingPosition = viewModel.pos.value.toInt()
                         startingX = it.x
                         wasPlayerAlreadyPause = viewModel.paused.value
                         viewModel.updateIsSeeking(true)
@@ -215,8 +214,10 @@ fun GestureHandler(
                         if (!wasPlayerAlreadyPause) viewModel.unpause()
                     },
                 ) { change, dragAmount ->
-                    if (position <= 0f && dragAmount < 0) return@detectHorizontalDragGestures
-                    if (position >= duration && dragAmount > 0) return@detectHorizontalDragGestures
+                    if (viewModel.pos.value <= 0f && dragAmount < 0) return@detectHorizontalDragGestures
+                    if (viewModel.pos.value >= duration && dragAmount > 0) {
+                        return@detectHorizontalDragGestures
+                    }
                     calculateNewHorizontalGestureValue(startingPosition, startingX, change.position.x, 0.15f).let {
                         viewModel.gestureSeekAmount.update { _ ->
                             Pair(
@@ -361,7 +362,7 @@ fun DoubleTapToSeekOvals(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    val alpha by animateFloatAsState(
+    val alphaState = animateFloatAsState(
         targetValue = if (amount == 0) 0f else 0.18f,
         animationSpec = if (reduceMotion) {
             tween(AppleMotion.ReducedMotionFadeDurationMs)
@@ -389,7 +390,9 @@ fun DoubleTapToSeekOvals(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(if (amount > 0) RightSideOvalShape else LeftSideOvalShape)
-                                .background(Color.White.copy(alpha))
+                                .drawBehind {
+                                    drawRect(color = Color.White.copy(alpha = alphaState.value))
+                                }
                                 .indication(interactionSource, ripple()),
                         )
                     }
