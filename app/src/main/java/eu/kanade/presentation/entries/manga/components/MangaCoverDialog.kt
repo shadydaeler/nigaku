@@ -6,7 +6,6 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -36,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,6 +54,7 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.size.Size
 import eu.kanade.presentation.entries.EditCoverAction
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.Close
@@ -93,6 +94,14 @@ fun MangaCoverDialog(
     val appleColors = LocalAppleColors.current
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val haptics = currentAppleHaptics()
+
+    val coverRequest = remember(context, manga.id, manga.thumbnailUrl, manga.coverLastModified) {
+        ImageRequest.Builder(context)
+            .data(manga)
+            .size(Size.ORIGINAL)
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .build()
+    }
 
     val dismissSpring = remember { appleSpring<Float>(response = 0.30f, damping = 0.85f) }
     val zoomSpring = remember { appleSpring<Float>(response = 0.30f, damping = 0.85f) }
@@ -139,13 +148,6 @@ fun MangaCoverDialog(
         }
     }
 
-    val dragProgress = if (containerHeightPx > 0f) {
-        (abs(dragOffsetY.value) / (containerHeightPx * 0.45f)).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-    val backdropAlpha = (1f - dragProgress * 0.75f) * 0.94f * entryAlpha.value
-
     Dialog(
         onDismissRequest = { commitDismiss(0f) },
         properties = DialogProperties(
@@ -156,7 +158,15 @@ fun MangaCoverDialog(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = backdropAlpha))
+                .drawBehind {
+                    val dragProgress = if (containerHeightPx > 0f) {
+                        (abs(dragOffsetY.value) / (containerHeightPx * 0.45f)).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    val backdropAlpha = (1f - dragProgress * 0.75f) * 0.94f * entryAlpha.value
+                    drawRect(Color.Black.copy(alpha = backdropAlpha))
+                }
                 .onSizeChanged { size ->
                     containerWidthPx = size.width.toFloat()
                     containerHeightPx = size.height.toFloat()
@@ -350,7 +360,7 @@ fun MangaCoverDialog(
                                             x = nextPan.x.coerceIn(-maxPanX, maxPanX),
                                             y = nextPan.y.coerceIn(-maxPanY, maxPanY),
                                         )
-                                        scope.launch {
+                                        scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                             scale.snapTo(nextScale)
                                             panOffset.snapTo(clampedPan)
                                             if (dragOffsetY.value != 0f) dragOffsetY.snapTo(0f)
@@ -368,7 +378,9 @@ fun MangaCoverDialog(
                                                     x = (panOffset.value.x + delta.x).coerceIn(-maxPanX, maxPanX),
                                                     y = (panOffset.value.y + delta.y).coerceIn(-maxPanY, maxPanY),
                                                 )
-                                                scope.launch { panOffset.snapTo(nextPan) }
+                                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                                    panOffset.snapTo(nextPan)
+                                                }
                                                 change.consume()
                                             }
                                         } else {
@@ -391,7 +403,9 @@ fun MangaCoverDialog(
                                                 } else {
                                                     rawDragY
                                                 }
-                                                scope.launch { dragOffsetY.snapTo(visualY) }
+                                                scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                                                    dragOffsetY.snapTo(visualY)
+                                                }
                                                 change.consume()
                                             }
                                         }
@@ -406,7 +420,7 @@ fun MangaCoverDialog(
                                         x = panOffset.value.x.coerceIn(-maxPanX, maxPanX),
                                         y = panOffset.value.y.coerceIn(-maxPanY, maxPanY),
                                     )
-                                    scope.launch {
+                                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                         if (reduceMotion) {
                                             scale.snapTo(targetScale)
                                             panOffset.snapTo(targetPan)
@@ -425,7 +439,7 @@ fun MangaCoverDialog(
                                     if (projectedY > effectiveThreshold || currentY > containerHeightPx * 0.28f) {
                                         commitDismiss(vy)
                                     } else {
-                                        scope.launch {
+                                        scope.launch(start = CoroutineStart.UNDISPATCHED) {
                                             if (reduceMotion) {
                                                 dragOffsetY.snapTo(0f)
                                             } else {
@@ -442,20 +456,21 @@ fun MangaCoverDialog(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    val coverScale = scale.value * (1f - dragProgress * 0.08f)
                     // A new image per edit: the previous image must not outlive the file it was loaded from
                     key(manga.coverLastModified) {
                         AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(manga)
-                                .size(Size.ORIGINAL)
-                                .memoryCachePolicy(CachePolicy.DISABLED)
-                                .build(),
+                            model = coverRequest,
                             contentDescription = stringResource(MR.strings.manga_cover),
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .graphicsLayer {
+                                    val dragProgress = if (containerHeightPx > 0f) {
+                                        (abs(dragOffsetY.value) / (containerHeightPx * 0.45f)).coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
+                                    val coverScale = scale.value * (1f - dragProgress * 0.08f)
                                     alpha = entryAlpha.value
                                     scaleX = coverScale
                                     scaleY = coverScale
