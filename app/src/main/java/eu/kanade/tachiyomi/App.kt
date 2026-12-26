@@ -87,9 +87,6 @@ import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.crash.CrashActivity
 import eu.kanade.tachiyomi.crash.GlobalExceptionHandler
-import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
-import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
-import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.coil.AnimeCoverKeyer
 import eu.kanade.tachiyomi.data.coil.AnimeImageFetcher
 import eu.kanade.tachiyomi.data.coil.AnimeKeyer
@@ -116,9 +113,6 @@ import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import eu.kanade.tachiyomi.data.updater.AppUpdateChecker
-import eu.kanade.tachiyomi.extension.anime.AnimeExtensionManager
-import eu.kanade.tachiyomi.extension.manga.MangaExtensionManager
-import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.ui.base.delegate.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
@@ -253,8 +247,6 @@ import tachiyomi.domain.source.anime.interactor.GetSavedSearchBySourceIdFeed
 import tachiyomi.domain.source.anime.interactor.GetSavedSearchGlobalFeed
 import tachiyomi.domain.source.anime.interactor.InsertFeedSavedSearch
 import tachiyomi.domain.source.anime.interactor.ReorderFeed
-import tachiyomi.domain.source.anime.service.AnimeSourceManager
-import tachiyomi.domain.source.manga.service.MangaSourceManager
 import tachiyomi.domain.storage.service.StorageManager
 import tachiyomi.domain.storage.service.StoragePreferences
 import tachiyomi.domain.track.anime.interactor.DeleteAnimeTrack
@@ -298,25 +290,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     @Inject lateinit var syncPreferences: SyncPreferences
 
-    @Inject lateinit var coverCache: MangaCoverCache
-
-    @Inject lateinit var animeCoverCache: AnimeCoverCache
-
-    @Inject lateinit var animeBackgroundCache: AnimeBackgroundCache
-
     @Inject lateinit var mangaRepository: MangaRepository
 
     @Inject lateinit var animeDatabase: AnimeDatabase
-
-    @Inject lateinit var networkHelper: NetworkHelper
-
-    @Inject lateinit var sourceManager: MangaSourceManager
-
-    @Inject lateinit var animeSourceManager: AnimeSourceManager
-
-    @Inject lateinit var mangaExtensionManager: MangaExtensionManager
-
-    @Inject lateinit var animeExtensionManager: AnimeExtensionManager
 
     @Inject lateinit var mangaWidgetManager: MangaWidgetManager
 
@@ -425,9 +401,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
     private fun deleteOrphanedCustomImages() {
         ProcessLifecycleOwner.get().lifecycleScope.launchIO {
             val animeIds: suspend () -> List<Long> = { animeDatabase.animesQueries.getAllAnimeIds().awaitAsList() }
-            animeCoverCache.deleteOrphanedCustomCovers(animeIds)
-            animeBackgroundCache.deleteOrphanedCustomBackgrounds(animeIds)
-            coverCache.deleteOrphanedCustomCovers(mangaRepository::getAllMangaIds)
+            graph.animeCoverCache.deleteOrphanedCustomCovers(animeIds)
+            graph.animeBackgroundCache.deleteOrphanedCustomBackgrounds(animeIds)
+            graph.mangaCoverCache.deleteOrphanedCustomCovers(mangaRepository::getAllMangaIds)
         }
     }
 
@@ -449,7 +425,12 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
     override fun newImageLoader(context: Context): ImageLoader {
         return ImageLoader.Builder(this).apply {
-            val callFactoryLazy = lazy { networkHelper.client }
+            val callFactoryLazy = lazy { graph.networkHelper.client }
+            val coverCache = graph.mangaCoverCache
+            val animeCoverCache = graph.animeCoverCache
+            val animeBackgroundCache = graph.animeBackgroundCache
+            val sourceManager = graph.mangaSourceManager
+            val animeSourceManager = graph.animeSourceManager
             components {
                 // NetworkFetcher.Factory
                 add(OkHttpNetworkFetcherFactory(callFactoryLazy::value))
@@ -472,10 +453,8 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                 add(
                     ExtensionIconFetcher.SourceFactory(
                         context,
-                        lazy {
-                            mangaExtensionManager
-                        },
-                        lazy { animeExtensionManager },
+                        lazy { graph.mangaExtensionManager },
+                        lazy { graph.animeExtensionManager },
                     ),
                 )
                 // Keyer
