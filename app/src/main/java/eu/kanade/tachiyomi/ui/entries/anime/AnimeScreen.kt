@@ -48,7 +48,6 @@ import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsGesturesScreen.SkipIntroLengthDialog
 import eu.kanade.presentation.theme.CoverBasedTheme
-import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.FetchType
@@ -165,10 +164,8 @@ fun AnimeScreen(
             }
         }
     }
-    TachiyomiTheme {
-        CoverBasedTheme(anime = successState.anime) {
-            content()
-        }
+    CoverBasedTheme(anime = successState.anime) {
+        content()
     }
 }
 

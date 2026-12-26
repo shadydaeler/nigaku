@@ -40,7 +40,6 @@ import eu.kanade.presentation.entries.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.more.settings.screen.SettingsTrackingScreen
 import eu.kanade.presentation.more.settings.screen.openSettings
 import eu.kanade.presentation.theme.CoverBasedTheme
-import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.manga.isLocalOrStub
 import eu.kanade.tachiyomi.source.online.HttpSource
@@ -152,10 +151,8 @@ fun MangaScreen(
             }
         }
     }
-    TachiyomiTheme {
-        CoverBasedTheme(manga = successState.manga) {
-            content()
-        }
+    CoverBasedTheme(manga = successState.manga) {
+        content()
     }
     // KMK <--
 
