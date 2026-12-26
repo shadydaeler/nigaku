@@ -36,6 +36,9 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.library.SecretCategoryFilter
 import eu.kanade.tachiyomi.ui.library.SecretCategoryLock
 import eu.kanade.tachiyomi.ui.library.SecretCategoryPage
+import eu.kanade.tachiyomi.ui.library.anime.buildTagOrder
+import eu.kanade.tachiyomi.ui.library.anime.groupItemsByTag
+import eu.kanade.tachiyomi.ui.library.anime.tracksMatchFilter
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import kotlinx.collections.immutable.ImmutableList
@@ -58,7 +61,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.runBlocking
 import mihon.domain.library.model.search.QueryNode
 import mihon.feature.library.matches
 import tachiyomi.core.common.preference.CheckboxState
@@ -150,14 +152,10 @@ class MangaLibraryViewModel(
     init {
         viewModelScope.launchIO {
             combine(
-                state.map { it.searchQuery }.debounce(0.25.seconds),
+                state.map { it.searchQuery }.distinctUntilChanged().debounce(0.25.seconds),
                 getLibraryFlow(),
                 getTracksPerManga.subscribe(),
-                combine(
-                    getTrackingFilterFlow(),
-                    downloadCache.changes,
-                    ::Pair,
-                ),
+                getTrackingFilterFlow(),
                 // SY -->
                 combine(
                     state.map { it.groupType }.distinctUntilChanged(),
@@ -165,18 +163,18 @@ class MangaLibraryViewModel(
                     ::Pair,
                 ),
                 // SY <--
-            ) { searchQuery, library, tracks, (trackingFilter, _), (groupType, sort) ->
+            ) { searchQuery, library, tracks, trackingFilter, (groupType, sort) ->
+                val queryNode = searchQuery?.takeIf { it.isNotEmpty() }?.let(QueryNode::from)
                 library
                     // SY -->
-                    .applyGrouping(groupType)
+                    .applyGrouping(groupType, tracks)
                     // SY <--
                     .applyFilters(tracks, trackingFilter)
                     .applySort(tracks, sort.takeIf { groupType != MangaLibraryGroup.BY_DEFAULT }, trackingFilter.keys)
                     .mapValues { (_, value) ->
-                        if (searchQuery.isNullOrEmpty()) {
+                        if (queryNode == null) {
                             value
                         } else {
-                            val queryNode = QueryNode.from(searchQuery)
                             value.filter { queryNode.matches(it) }
                         }
                     }
@@ -267,8 +265,8 @@ class MangaLibraryViewModel(
 
         val isNotLoggedInAnyTrack = trackingFilter.isEmpty()
 
-        val excludedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_NOT) it.key else null }
-        val includedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_IS) it.key else null }
+        val excludedTracks: Set<Long> = trackingFilter.filterValues { it == TriState.ENABLED_NOT }.keys
+        val includedTracks: Set<Long> = trackingFilter.filterValues { it == TriState.ENABLED_IS }.keys
         val trackFiltersIsIgnored = includedTracks.isEmpty() && excludedTracks.isEmpty()
 
         val filterFnDownloaded: (MangaLibraryItem) -> Boolean = {
@@ -302,14 +300,12 @@ class MangaLibraryViewModel(
         val filterFnTracking: (MangaLibraryItem) -> Boolean = tracking@{ item ->
             if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) return@tracking true
 
-            val mangaTracks = trackMap
-                .mapValues { entry -> entry.value.map { it.trackerId } }[item.libraryManga.id]
-                .orEmpty()
-
-            val isExcluded = excludedTracks.isNotEmpty() && mangaTracks.fastAny { it in excludedTracks }
-            val isIncluded = includedTracks.isEmpty() || mangaTracks.fastAny { it in includedTracks }
-
-            !isExcluded && isIncluded
+            tracksMatchFilter(
+                tracks = trackMap[item.libraryManga.id].orEmpty(),
+                trackerId = { it.trackerId },
+                includedTracks = includedTracks,
+                excludedTracks = excludedTracks,
+            )
         }
 
         val filterFn: (MangaLibraryItem) -> Boolean = {
@@ -350,13 +346,7 @@ class MangaLibraryViewModel(
         }
 
         fun MangaLibrarySort.comparator(): Comparator<MangaLibraryItem> = Comparator { i1, i2 ->
-            // SY -->
-            // Use groupSort when provided, otherwise use the sort from the category
-            val currentSort = when {
-                groupSort != null -> groupSort
-                else -> keys.find { it.id == i1.libraryManga.category }?.sort ?: MangaLibrarySort.default
-            }
-            // SY <--
+            val currentSort = this
             when (currentSort.type) {
                 MangaLibrarySort.Type.Alphabetical -> {
                     sortAlphabetically(i1, i2)
@@ -468,17 +458,20 @@ class MangaLibraryViewModel(
         ) { libraryMangaList, prefs, _ ->
             libraryMangaList
                 .map { libraryManga ->
+                    val source = sourceManager.getOrStub(libraryManga.manga.source)
+                    val downloadCount = downloadManager.getDownloadCount(libraryManga.manga)
+                    val isLocal = libraryManga.manga.isLocal()
                     // Display mode based on user preference: take it from global library setting or category
                     MangaLibraryItem(
                         libraryManga = libraryManga,
-                        downloadCount = downloadManager.getDownloadCount(libraryManga.manga),
+                        downloadCount = downloadCount,
                         unreadCount = libraryManga.unreadCount,
-                        isLocal = libraryManga.manga.isLocal(),
-                        sourceName = sourceManager.getOrStub(libraryManga.manga.source).name.lowercase(),
-                        sourceLanguage = sourceManager.getOrStub(libraryManga.manga.source).lang,
+                        isLocal = isLocal,
+                        sourceName = source.name.lowercase(),
+                        sourceLanguage = source.lang,
                         badges = MangaLibraryItem.Badges(
                             downloadCount = if (prefs.downloadBadge) {
-                                downloadManager.getDownloadCount(libraryManga.manga)
+                                downloadCount
                             } else {
                                 0
                             },
@@ -488,12 +481,12 @@ class MangaLibraryViewModel(
                                 0
                             },
                             isLocal = if (prefs.localBadge) {
-                                libraryManga.manga.isLocal()
+                                isLocal
                             } else {
                                 false
                             },
                             sourceLanguage = if (prefs.languageBadge) {
-                                sourceManager.getOrStub(libraryManga.manga.source).lang
+                                source.lang
                             } else {
                                 ""
                             },
@@ -525,7 +518,10 @@ class MangaLibraryViewModel(
     }
 
     // SY -->
-    private fun MangaLibraryMap.applyGrouping(groupType: Int): MangaLibraryMap {
+    private suspend fun MangaLibraryMap.applyGrouping(
+        groupType: Int,
+        tracks: Map<Long, List<MangaTrack>>,
+    ): MangaLibraryMap {
         val items = when (groupType) {
             MangaLibraryGroup.BY_DEFAULT -> this
 
@@ -546,6 +542,7 @@ class MangaLibraryViewModel(
                 getGroupedMangaItems(
                     groupType = groupType,
                     libraryManga = this.values.flatten().distinctBy { it.libraryManga.manga.id },
+                    tracks = tracks,
                 )
             }
         }
@@ -919,14 +916,14 @@ class MangaLibraryViewModel(
     }
 
     @Suppress("MagicNumber", "LongMethod", "CyclomaticComplexMethod")
-    private fun getGroupedMangaItems(
+    private suspend fun getGroupedMangaItems(
         groupType: Int,
         libraryManga: List<MangaLibraryItem>,
+        tracks: Map<Long, List<MangaTrack>>,
     ): MangaLibraryMap {
         val context = preferences.context
         return when (groupType) {
             MangaLibraryGroup.BY_TRACK_STATUS -> {
-                val tracks = runBlocking { getTracks.await() }.groupBy { it.mangaId }
                 libraryManga.groupBy { item ->
                     val status = tracks[item.libraryManga.manga.id]?.firstNotNullOfOrNull { track ->
                         TrackStatus.parseTrackerStatus(track.trackerId, track.status)
@@ -950,21 +947,19 @@ class MangaLibraryViewModel(
             }
 
             MangaLibraryGroup.BY_SOURCE -> {
-                val sourceMap = runBlocking {
-                    libraryManga.map { it.libraryManga.manga.source }.distinct().associateWith {
-                        sourceManager.getOrStub(it)
-                    }
+                val sourceMap = libraryManga.map { it.libraryManga.manga.source }.distinct().associateWith {
+                    sourceManager.getOrStub(it)
                 }
-                val sources: List<Long>
+                val sources = libraryManga.map { it.libraryManga.manga.source }
+                    .distinct()
+                    .mapNotNull { sourceMap[it] }
+                    .sortedWith(
+                        compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { it.id.toString() } },
+                    )
+                    .map { it.id }
+                val sourceOrder = sources.withIndex().associate { (index, id) -> id to index.toLong() }
                 libraryManga.groupBy { item ->
                     item.libraryManga.manga.source
-                }.also {
-                    sources = it.keys
-                        .mapNotNull { sourceMap[it] }
-                        .sortedWith(
-                            compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { it.id.toString() } },
-                        )
-                        .map { it.id }
                 }.mapKeys {
                     Category(
                         id = it.key,
@@ -974,7 +969,7 @@ class MangaLibraryViewModel(
                             val source = sourceMap[it.key]
                             source?.name?.ifBlank { source.id.toString() } ?: it.key.toString()
                         },
-                        order = sources.indexOf(it.key).takeUnless { it == -1 }?.toLong() ?: Long.MAX_VALUE,
+                        order = sourceOrder[it.key] ?: Long.MAX_VALUE,
                         flags = 0,
                         hidden = false,
                     )
@@ -984,17 +979,15 @@ class MangaLibraryViewModel(
             MangaLibraryGroup.BY_TAG -> {
                 val tags: List<String> = libraryManga.flatMap { item ->
                     item.libraryManga.manga.genre?.distinct() ?: emptyList()
-                }
-                libraryManga.flatMap { item ->
-                    item.libraryManga.manga.genre?.distinct()?.map { genre ->
-                        Pair(genre, item)
-                    } ?: emptyList()
-                }.groupBy({ it.first }, { it.second }).filterValues { it.size > 3 }
+                }.distinct()
+                val tagOrder = buildTagOrder(tags)
+                groupItemsByTag(libraryManga) { it.libraryManga.manga.genre }
+                    .filterValues { it.size > 3 }
                     .mapKeys { (genre, _) ->
                         Category(
                             id = genre.hashCode().toLong(),
                             name = genre,
-                            order = tags.indexOf(genre).takeUnless { it == -1 }?.toLong() ?: Long.MAX_VALUE,
+                            order = tagOrder[genre] ?: Long.MAX_VALUE,
                             flags = 0,
                             hidden = false,
                         )

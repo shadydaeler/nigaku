@@ -62,7 +62,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.runBlocking
 import mihon.domain.library.model.search.QueryNode
 import mihon.feature.library.matches
 import tachiyomi.core.common.i18n.stringResource
@@ -103,6 +102,29 @@ import kotlin.time.Duration.Companion.seconds
  * Typealias for the library anime, using the category as keys, and list of anime as values.
  */
 typealias AnimeLibraryMap = Map<Category, List<AnimeLibraryItem>>
+
+internal fun <T> tracksMatchFilter(
+    tracks: List<T>,
+    trackerId: (T) -> Long,
+    includedTracks: Set<Long>,
+    excludedTracks: Set<Long>,
+): Boolean {
+    val isExcluded = excludedTracks.isNotEmpty() && tracks.fastAny { trackerId(it) in excludedTracks }
+    val isIncluded = includedTracks.isEmpty() || tracks.fastAny { trackerId(it) in includedTracks }
+    return !isExcluded && isIncluded
+}
+
+internal fun <T> groupItemsByTag(
+    items: List<T>,
+    tagsOf: (T) -> List<String>?,
+): Map<String, List<T>> = items
+    .flatMap { item ->
+        tagsOf(item)?.distinct()?.map { tag -> tag to item } ?: emptyList()
+    }
+    .groupBy({ it.first }, { it.second })
+
+internal fun buildTagOrder(tags: List<String>): Map<String, Long> =
+    tags.withIndex().associate { (index, tag) -> tag to index.toLong() }
 
 @Inject
 @ViewModelKey
@@ -160,18 +182,14 @@ class AnimeLibraryViewModel(
                 String?,
                 AnimeLibraryMap,
                 Map<Long, List<AnimeTrack>>,
-                Pair<Map<Long, TriState>, Unit>,
+                Map<Long, TriState>,
                 Pair<Int, AnimeLibrarySort>,
                 AnimeLibraryMap,
                 >(
-                state.map { it.searchQuery }.debounce(0.25.seconds),
+                state.map { it.searchQuery }.distinctUntilChanged().debounce(0.25.seconds),
                 getLibraryFlow(),
                 getTracksPerAnime.subscribe(),
-                combine<Map<Long, TriState>, Unit, Pair<Map<Long, TriState>, Unit>>(
-                    getTrackingFilterFlow(),
-                    downloadCache.changes,
-                    ::Pair,
-                ),
+                getTrackingFilterFlow(),
                 // SY -->
                 combine<Int, AnimeLibrarySort, Pair<Int, AnimeLibrarySort>>(
                     state.map { it.groupType }.distinctUntilChanged(),
@@ -179,18 +197,18 @@ class AnimeLibraryViewModel(
                     ::Pair,
                 ),
                 // SY <--
-            ) { searchQuery, library, tracks, (trackingFilter, _), (groupType, sort) ->
+            ) { searchQuery, library, tracks, trackingFilter, (groupType, sort) ->
+                val queryNode = searchQuery?.takeIf { it.isNotEmpty() }?.let(QueryNode::from)
                 library
                     // SY -->
-                    .applyGrouping(groupType)
+                    .applyGrouping(groupType, tracks)
                     // SY <--
                     .applyFilters(tracks, trackingFilter)
                     .applySort(tracks, sort.takeIf { groupType != AnimeLibraryGroup.BY_DEFAULT }, trackingFilter.keys)
                     .mapValues { (_, value) ->
-                        if (searchQuery.isNullOrEmpty()) {
+                        if (queryNode == null) {
                             value
                         } else {
-                            val queryNode = QueryNode.from(searchQuery)
                             value.filter { queryNode.matches(it) }
                         }
                     }
@@ -281,8 +299,8 @@ class AnimeLibraryViewModel(
 
         val isNotLoggedInAnyTrack = trackingFilter.isEmpty()
 
-        val excludedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_NOT) it.key else null }
-        val includedTracks = trackingFilter.mapNotNull { if (it.value == TriState.ENABLED_IS) it.key else null }
+        val excludedTracks: Set<Long> = trackingFilter.filterValues { it == TriState.ENABLED_NOT }.keys
+        val includedTracks: Set<Long> = trackingFilter.filterValues { it == TriState.ENABLED_IS }.keys
         val trackFiltersIsIgnored = includedTracks.isEmpty() && excludedTracks.isEmpty()
 
         val filterFnDownloaded: (AnimeLibraryItem) -> Boolean = {
@@ -316,14 +334,12 @@ class AnimeLibraryViewModel(
         val filterFnTracking: (AnimeLibraryItem) -> Boolean = tracking@{ item ->
             if (isNotLoggedInAnyTrack || trackFiltersIsIgnored) return@tracking true
 
-            val animeTracks = trackMap
-                .mapValues { entry -> entry.value.map { it.trackerId } }[item.libraryAnime.id]
-                .orEmpty()
-
-            val isExcluded = excludedTracks.isNotEmpty() && animeTracks.fastAny { it in excludedTracks }
-            val isIncluded = includedTracks.isEmpty() || animeTracks.fastAny { it in includedTracks }
-
-            !isExcluded && isIncluded
+            tracksMatchFilter(
+                tracks = trackMap[item.libraryAnime.id].orEmpty(),
+                trackerId = { it.trackerId },
+                includedTracks = includedTracks,
+                excludedTracks = excludedTracks,
+            )
         }
 
         val filterFn: (AnimeLibraryItem) -> Boolean = {
@@ -364,13 +380,7 @@ class AnimeLibraryViewModel(
         }
 
         fun AnimeLibrarySort.comparator(): Comparator<AnimeLibraryItem> = Comparator { i1, i2 ->
-            // SY -->
-            // Use groupSort when provided, otherwise use the sort from the category
-            val currentSort = when {
-                groupSort != null -> groupSort
-                else -> keys.find { it.id == i1.libraryAnime.category }?.sort ?: AnimeLibrarySort.default
-            }
-            // SY <--
+            val currentSort = this
             when (currentSort.type) {
                 AnimeLibrarySort.Type.Alphabetical -> {
                     sortAlphabetically(i1, i2)
@@ -500,17 +510,19 @@ class AnimeLibraryViewModel(
             animelibAnimeList
                 .map { animelibAnime ->
                     val source = sourceManager.getOrStub(animelibAnime.anime.source)
+                    val downloadCount = downloadManager.getDownloadCount(animelibAnime.anime)
+                    val isLocal = animelibAnime.anime.isLocal()
                     // Display mode based on user preference: take it from global library setting or category
                     AnimeLibraryItem(
                         libraryAnime = animelibAnime,
-                        downloadCount = downloadManager.getDownloadCount(animelibAnime.anime),
+                        downloadCount = downloadCount,
                         unseenCount = animelibAnime.unseenCount,
-                        isLocal = animelibAnime.anime.isLocal(),
+                        isLocal = isLocal,
                         sourceName = source.name.lowercase(),
                         sourceLanguage = source.lang,
                         badges = AnimeLibraryItem.Badges(
                             downloadCount = if (prefs.downloadBadge) {
-                                downloadManager.getDownloadCount(animelibAnime.anime)
+                                downloadCount
                             } else {
                                 0
                             },
@@ -520,7 +532,7 @@ class AnimeLibraryViewModel(
                                 0L
                             },
                             isLocal = if (prefs.localBadge) {
-                                animelibAnime.anime.isLocal()
+                                isLocal
                             } else {
                                 false
                             },
@@ -557,7 +569,10 @@ class AnimeLibraryViewModel(
     }
 
     // SY -->
-    private fun AnimeLibraryMap.applyGrouping(groupType: Int): AnimeLibraryMap {
+    private fun AnimeLibraryMap.applyGrouping(
+        groupType: Int,
+        tracks: Map<Long, List<AnimeTrack>>,
+    ): AnimeLibraryMap {
         val items = when (groupType) {
             AnimeLibraryGroup.BY_DEFAULT -> this
 
@@ -578,6 +593,7 @@ class AnimeLibraryViewModel(
                 getGroupedAnimeItems(
                     groupType = groupType,
                     libraryAnime = this.values.flatten().distinctBy { it.libraryAnime.anime.id },
+                    tracks = tracks,
                 )
             }
         }
@@ -953,11 +969,11 @@ class AnimeLibraryViewModel(
     private fun getGroupedAnimeItems(
         groupType: Int,
         libraryAnime: List<AnimeLibraryItem>,
+        tracks: Map<Long, List<AnimeTrack>>,
     ): AnimeLibraryMap {
         val context = preferences.context
         return when (groupType) {
             AnimeLibraryGroup.BY_TRACK_STATUS -> {
-                val tracks = runBlocking { getTracks.await() }.groupBy { it.animeId }
                 libraryAnime.groupBy { item ->
                     val status = tracks[item.libraryAnime.anime.id]?.firstNotNullOfOrNull { track ->
                         TrackStatus.parseTrackerStatus(track.trackerId, track.status)
@@ -981,18 +997,16 @@ class AnimeLibraryViewModel(
             }
 
             AnimeLibraryGroup.BY_SOURCE -> {
-                val sources: List<Long>
+                val sources = libraryAnime
+                    .map { it.libraryAnime.anime.source }
+                    .distinct()
+                    .map { sourceManager.getOrStub(it) }
+                    .sortedWith(
+                        compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { it.id.toString() } },
+                    )
+                val sourceOrder = sources.withIndex().associate { (index, source) -> source.id to index.toLong() }
                 libraryAnime.groupBy { item ->
                     item.libraryAnime.anime.source
-                }.also {
-                    sources = it.keys
-                        .map {
-                            sourceManager.getOrStub(it)
-                        }
-                        .sortedWith(
-                            compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { it.id.toString() } },
-                        )
-                        .map { it.id }
                 }.mapKeys {
                     Category(
                         id = it.key,
@@ -1002,7 +1016,7 @@ class AnimeLibraryViewModel(
                             val source = sourceManager.getOrStub(it.key)
                             source.name.ifBlank { source.id.toString() }
                         },
-                        order = sources.indexOf(it.key).takeUnless { it == -1 }?.toLong() ?: Long.MAX_VALUE,
+                        order = sourceOrder[it.key] ?: Long.MAX_VALUE,
                         flags = 0,
                         hidden = false,
                     )
@@ -1012,15 +1026,16 @@ class AnimeLibraryViewModel(
             AnimeLibraryGroup.BY_TAG -> {
                 val defaultTag = context.stringResource(TLMR.strings.ungrouped)
                 val tags = libraryAnime.flatMap { it.libraryAnime.anime.genre.orEmpty() }.distinct()
-                val groupedAnime = libraryAnime.flatMap { item ->
-                    item.libraryAnime.anime.genre?.map { it to item } ?: listOf(defaultTag to item)
-                }.groupBy({ it.first }, { it.second }).toList()
+                val tagOrder = buildTagOrder(tags)
+                val groupedAnime = groupItemsByTag(libraryAnime) {
+                    it.libraryAnime.anime.genre ?: listOf(defaultTag)
+                }.toList()
 
                 val (bigGroups, defaultGroups) = groupedAnime.partition { (genre, groups) ->
                     genre != defaultTag &&
                         groups.size > 3
                 }
-                val groupedEntries = bigGroups.flatMap { it.second }
+                val groupedEntries = bigGroups.flatMap { it.second }.toHashSet()
                 val defaultGroupEntries = defaultGroups.flatMap { it.second }.distinct().filterNot {
                     it in
                         groupedEntries
@@ -1030,7 +1045,7 @@ class AnimeLibraryViewModel(
                     Category(
                         id = genre.hashCode().toLong(),
                         name = genre,
-                        order = tags.indexOf(genre).takeUnless { it == -1 }?.toLong() ?: Long.MAX_VALUE,
+                        order = tagOrder[genre] ?: Long.MAX_VALUE,
                         flags = 0,
                         hidden = false,
                     )
