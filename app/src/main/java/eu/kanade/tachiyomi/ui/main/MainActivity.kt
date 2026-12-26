@@ -122,7 +122,9 @@ import eu.kanade.tachiyomi.util.system.updaterEnabled
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
@@ -615,8 +617,12 @@ class MainActivity : BaseActivity() {
 
         // Extensions updates
         LaunchedEffect(Unit) {
-            animeExtensionManager.checkForUpdates()
-            mangaExtensionManager.checkForUpdates()
+            coroutineScope {
+                val anime = async { animeExtensionManager.checkForUpdates() }
+                val manga = async { mangaExtensionManager.checkForUpdates() }
+                anime.await()
+                manga.await()
+            }
         }
     }
 
