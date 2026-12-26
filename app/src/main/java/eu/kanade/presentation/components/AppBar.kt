@@ -48,6 +48,7 @@ import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvide
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -1021,6 +1022,7 @@ private fun ApplePillSearchField(
             val clearInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(28.dp)
                     .clip(AppleShapes.Capsule)
                     .applePressable(pressedScale = 0.88f, interactionSource = clearInteraction)

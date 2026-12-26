@@ -15,6 +15,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +59,7 @@ import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.screens.EmptyScreenAction
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 /**
@@ -211,11 +215,30 @@ fun HomeFeedScreen(
                             .padding(top = headerHeightDp, bottom = bottomClearance),
                     )
                 } else if (!hasHero && !hasAnySection) {
+                    val emptyActions = buildList {
+                        if (selectedMediaType != MediaType.ALL) {
+                            add(
+                                EmptyScreenAction(
+                                    stringRes = MR.strings.label_all_media,
+                                    icon = Icons.Outlined.Close,
+                                    onClick = { selectedMediaType = MediaType.ALL },
+                                ),
+                            )
+                        }
+                        add(
+                            EmptyScreenAction(
+                                stringRes = MR.strings.action_retry,
+                                icon = Icons.Outlined.Refresh,
+                                onClick = { screenModel.refresh() },
+                            ),
+                        )
+                    }
                     EmptyScreen(
                         stringRes = MR.strings.information_no_entries_found,
                         modifier = modifier
                             .fillMaxSize()
                             .padding(top = headerHeightDp, bottom = bottomClearance),
+                        actions = emptyActions,
                     )
                 } else {
                     LazyColumn(

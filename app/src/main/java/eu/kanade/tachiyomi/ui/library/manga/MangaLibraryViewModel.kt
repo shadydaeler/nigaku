@@ -609,9 +609,32 @@ class MangaLibraryViewModel(
             DownloadAction.NEXT_10_ITEMS -> downloadUnreadChapters(mangas, 10)
             DownloadAction.NEXT_25_ITEMS -> downloadUnreadChapters(mangas, 25)
             DownloadAction.UNVIEWED_ITEMS -> downloadUnreadChapters(mangas, null)
-            DownloadAction.BOOKMARKED_ITEMS -> Unit
+            DownloadAction.BOOKMARKED_ITEMS -> downloadBookmarkedChapters(mangas)
         }
         clearSelection()
+    }
+
+    private fun downloadBookmarkedChapters(mangas: List<Manga>) {
+        viewModelScope.launchNonCancellable {
+            mangas.forEach { manga ->
+                val chapters = getChaptersByMangaId.await(manga.id)
+                    .fastFilter { it.bookmark }
+                    .fastFilterNot { chapter ->
+                        downloadManager.getQueuedDownloadOrNull(chapter.id) != null ||
+                            downloadManager.isChapterDownloaded(
+                                chapter.name,
+                                chapter.scanlator,
+                                chapter.url,
+                                manga.title,
+                                manga.source,
+                            )
+                    }
+
+                if (chapters.isNotEmpty()) {
+                    downloadManager.downloadChapters(manga, chapters)
+                }
+            }
+        }
     }
 
     /**

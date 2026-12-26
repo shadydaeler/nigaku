@@ -472,6 +472,7 @@ private fun AnimeDetailContent(
             onShowPreviewsEnabled = viewModel::showEpisodePreviews,
             onShowSummariesEnabled = viewModel::showEpisodeSummaries,
             onSetAsDefault = viewModel::setCurrentSettingsAsDefault,
+            onResetToDefault = viewModel::resetToDefaultSettings,
         )
 
         AnimeViewModel.Dialog.SeasonSettingsSheet -> SeasonSettingsDialog(

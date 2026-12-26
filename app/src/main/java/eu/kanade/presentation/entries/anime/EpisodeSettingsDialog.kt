@@ -62,6 +62,7 @@ fun EpisodeSettingsDialog(
     onShowPreviewsEnabled: (Long) -> Unit,
     onShowSummariesEnabled: (Long) -> Unit,
     onSetAsDefault: (applyToExistingAnime: Boolean) -> Unit,
+    onResetToDefault: (() -> Unit)? = null,
 ) {
     var showSetAsDefaultDialog by rememberSaveable { mutableStateOf(false) }
     if (showSetAsDefaultDialog) {
@@ -99,6 +100,27 @@ fun EpisodeSettingsDialog(
                 interactionSource = interactionSource,
                 modifier = Modifier.applePressable(pressedScale = 0.97f, interactionSource = interactionSource),
             )
+            if (onResetToDefault != null) {
+                val resetInteractionSource = remember { MutableInteractionSource() }
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(MR.strings.action_reset),
+                            style = AppleTypography.callout,
+                        )
+                    },
+                    onClick = {
+                        haptics.lightImpact()
+                        onResetToDefault()
+                        closeMenu()
+                    },
+                    interactionSource = resetInteractionSource,
+                    modifier = Modifier.applePressable(
+                        pressedScale = 0.97f,
+                        interactionSource = resetInteractionSource,
+                    ),
+                )
+            }
         },
     ) { page ->
         Column(

@@ -660,9 +660,32 @@ class AnimeLibraryViewModel(
             DownloadAction.NEXT_10_ITEMS -> downloadUnseenEpisodes(animes, 10)
             DownloadAction.NEXT_25_ITEMS -> downloadUnseenEpisodes(animes, 25)
             DownloadAction.UNVIEWED_ITEMS -> downloadUnseenEpisodes(animes, null)
-            DownloadAction.BOOKMARKED_ITEMS -> Unit
+            DownloadAction.BOOKMARKED_ITEMS -> downloadBookmarkedEpisodes(animes)
         }
         clearSelection()
+    }
+
+    private fun downloadBookmarkedEpisodes(animes: List<Anime>) {
+        viewModelScope.launchNonCancellable {
+            animes.forEach { anime ->
+                val episodes = getEpisodesByAnimeId.await(anime.id)
+                    .fastFilter { it.bookmark }
+                    .fastFilterNot { episode ->
+                        downloadManager.getQueuedDownloadOrNull(episode.id) != null ||
+                            downloadManager.isEpisodeDownloaded(
+                                episode.name,
+                                episode.scanlator,
+                                episode.url,
+                                anime.title,
+                                anime.source,
+                            )
+                    }
+
+                if (episodes.isNotEmpty()) {
+                    downloadManager.downloadEpisodes(anime, episodes)
+                }
+            }
+        }
     }
 
     /**

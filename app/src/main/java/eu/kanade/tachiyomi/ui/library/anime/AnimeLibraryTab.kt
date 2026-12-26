@@ -238,7 +238,13 @@ fun AnimeLibraryTab() {
                     onContinueWatchingClicked = { it: LibraryAnime ->
                         scope.launchIO {
                             val episode = viewModel.getNextUnseenEpisode(it.anime)
-                            if (episode != null) openEpisode(episode)
+                            if (episode != null) {
+                                openEpisode(episode)
+                            } else {
+                                snackbarHostState.showSnackbar(
+                                    context.stringResource(AYMR.strings.no_next_episode),
+                                )
+                            }
                         }
                         Unit
                     }.takeIf { state.showAnimeContinueButton },

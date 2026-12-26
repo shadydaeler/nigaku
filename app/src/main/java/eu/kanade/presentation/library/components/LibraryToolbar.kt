@@ -40,6 +40,7 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -421,6 +422,7 @@ private fun LibraryPillSearchField(
             val clearInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
+                    .minimumInteractiveComponentSize()
                     .size(28.dp)
                     .clip(AppleShapes.Capsule)
                     .applePressable(pressedScale = 0.88f, interactionSource = clearInteraction)
