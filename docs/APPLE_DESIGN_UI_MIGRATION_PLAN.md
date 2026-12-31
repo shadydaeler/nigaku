@@ -31,10 +31,10 @@ flowchart LR
 
 ---
 
-## 2. Five Strategic Decisions & Tradeoffs (Confirm Before Coding)
+## 2. Five Strategic Decisions & Tradeoffs
 
 > [!IMPORTANT]
-> These five decisions shape the entire redesign and resolve fundamental tensions between Apple HIG and Android/Animetail realities. Recommended defaults are listed first.
+> Confirm proposed choices before coding. Decision 5 records the agreed icon family and weight.
 
 1. **Theme Strategy — Keep all 21 `AppTheme`s + `CoverBasedTheme`, recast as Apple Neutral-Surface + Vibrant-Accent:**
    - *Tension:* Material 3 Expressive washes entire surfaces in tinted pastels; Apple Design keeps canvases neutral (`#F2F2F7` / `#FFFFFF` in Light; `#000000` / `#1C1C1E` in Dark/OLED) and reserves color for the **accent tint**, artwork, and subtle atmospheric glow behind heroes.
@@ -48,9 +48,19 @@ flowchart LR
 4. **Backdrop Blur & MPV `SurfaceView` Constraint (`minSdk = 26`):**
    - *Tension:* Compose backdrop blur libraries (`dev.chrisbanes.haze`) use `GraphicsLayer` + `RenderEffect` (API 31+) and AGSL `RuntimeShader` (API 33+), and **cannot capture pixels behind an Android `SurfaceView`** (used by `AniyomiMPVView` for zero-copy hardware video decoding). Switching MPV to `TextureView` would hurt 4K/HDR playback and battery life.
    - *Recommendation:* Add **`dev.chrisbanes.haze`** (single lightweight dependency) for real-time backdrop blur across the entire app shell with **3 automatic hardware tiers** (API 33+ blur + specular AGSL edge sheen → API 31–32 `RenderEffect` frosted blur → API 26–30 / Low-RAM / Reduce-Transparency tinted translucent surface). Inside `PlayerActivity`, keep MPV on `SurfaceView` and render the Apple TV HUD capsules with a **dark smoked-glass material** (high-contrast semi-opaque charcoal fill + luminous specular rim + subtle inner shadow), reserving live blur for full-screen Compose sheets.
-5. **Iconography — Unified Rounded Optical Stroke Set (Keep Material Symbols Rounded, Retire M3 AVDs):**
-   - *Tension:* Apple SF Symbols are Apple-licensed and cannot be legally bundled on Android.
-   - *Recommendation:* Keep the existing Valkyrie-generated `:icons:material-symbols` (`Rounded` + `RoundedFilled` pair) and enforce Apple's **optical weight & active-fill convention** (unselected = uniform 1.75–2dp rounded outline; selected = filled variant + spring bounce scale, replacing the legacy XML `AnimatedVectorDrawable` tab icons).
+5. **In-app iconography — Phosphor Regular (confirmed)**
+   - Use **Phosphor Regular** for buttons, menus, unselected tabs, reader and player controls, and secondary icons. Keep Regular at compact sizes. Preserve launcher artwork, brand and service logos, and controls supplied by platform SDKs.
+   - **Proposed state treatment:** Use Phosphor Fill for selected tabs and active toggles where the silhouette communicates state, and for the primary Play action. Keep selection indicators and accessibility semantics even when the two glyphs look alike.
+
+### In-app icon migration
+
+The app currently mixes Valkyrie-generated Material Symbols and Compose Material icons. [HomeScreen.kt](../app/src/main/java/eu/kanade/tachiyomi/ui/home/HomeScreen.kt) already switches between outlined and filled Compose icons for the floating bar and sidebar. Preserve its selection animation, reduced-motion behavior, badges, labels, and long-press actions.
+
+1. Inventory icons by action and state. Import the required [Phosphor SVGs](https://github.com/phosphor-icons/core) with their license and use the existing [Valkyrie generation pattern](../icons/material-symbols/build.gradle.kts). Identify directional icons that need RTL mirroring.
+2. Start with shared app bars and Home controls. Review Regular at the existing sizes, including 24 dp app bar actions, 20 dp glass buttons, and the 18 dp Watch now icon. Keep glyph size independent of the touch target.
+3. Migrate all seven destinations together across the phone bar and tablet sidebar. Review the 22 dp floating tab icons in both states, including configurations with hidden labels.
+4. Migrate library, details, browse, updates, history, settings, reader, player, and Cast controls in small groups. Check equivalent anime and manga actions together. Retain specialized artwork where a generic symbol would obscure the action.
+5. Check light and dark themes, contrast over artwork and video, large text, RTL, TalkBack labels and selected states, and touch targets. Remove superseded resources only after checking remaining Kotlin and XML references.
 
 ---
 
