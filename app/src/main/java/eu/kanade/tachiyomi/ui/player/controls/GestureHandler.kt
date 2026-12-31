@@ -43,9 +43,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +53,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -62,6 +64,7 @@ import eu.kanade.presentation.player.components.LeftSideOvalShape
 import eu.kanade.presentation.player.components.RightSideOvalShape
 import eu.kanade.presentation.theme.playerRippleConfiguration
 import eu.kanade.tachiyomi.ui.player.HorizontalSwipeGesture
+import eu.kanade.tachiyomi.ui.player.LongPressGesture
 import eu.kanade.tachiyomi.ui.player.Panels
 import eu.kanade.tachiyomi.ui.player.PlayerUpdates
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
@@ -70,6 +73,7 @@ import eu.kanade.tachiyomi.ui.player.controls.components.DoubleTapSeekTriangles
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleMotion
@@ -82,12 +86,16 @@ import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
+import kotlin.math.roundToInt
+
+private const val CONTROLS_FADE_RESET_DELAY_MS = 400L
 
 @Composable
 fun GestureHandler(
     viewModel: PlayerViewModel,
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
+    onControlsFadeOnlyChange: (Boolean) -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val appGraph = remember(context) { context.appGraph }
@@ -117,9 +125,12 @@ fun GestureHandler(
     val swapVolumeBrightness by gesturePreferences.swapVolumeBrightness().collectAsState()
     val horizontalSwipeGesture by gesturePreferences.horizontalSwipeGesture().collectAsState()
     val preciseSeeking by gesturePreferences.playerSmoothSeek().collectAsState()
+    val swipeSeekLiveVideo by gesturePreferences.swipeSeekLiveVideo().collectAsState()
     val showSeekbar by gesturePreferences.showSeekBar().collectAsState()
-    var isLongPressing by remember { mutableStateOf(false) }
-    var speedBeforeLongPress by remember { mutableFloatStateOf(1f) }
+    val longPressGesture by gesturePreferences.longPressGesture().collectAsState()
+    val pinchToZoom by gesturePreferences.pinchToZoom().collectAsState()
+    var controlsHiddenByHold by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val currentVolume by viewModel.currentVolume.collectAsState()
     val currentMPVVolume by viewModel.currentMPVVolume.collectAsState()
     val currentBrightness by viewModel.currentBrightness.collectAsState()
@@ -131,6 +142,19 @@ fun GestureHandler(
         modifier = modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeGestures)
+            .pointerInput(horizontalSwipeGesture) {
+                // A speed swipe can follow the hold and sets the speed that is kept afterwards.
+                if (horizontalSwipeGesture == HorizontalSwipeGesture.Speed) return@pointerInput
+                // The finger moves a little while it holds the speed, which would start another swipe.
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (viewModel.isHoldingSpeed) {
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = {
@@ -172,20 +196,31 @@ fun GestureHandler(
                         }
                         interactionSource.emit(press)
                         tryAwaitRelease()
-                        if (isLongPressing) {
-                            isLongPressing = false
-                            viewModel.mpv.setPropertyDouble("speed", speedBeforeLongPress.toDouble())
-                            viewModel.playerUpdate.update { PlayerUpdates.None }
+                        viewModel.endSpeedHold()
+                        if (controlsHiddenByHold) {
+                            controlsHiddenByHold = false
+                            viewModel.showControls()
+                            // Keep fade-only until the fade in has finished, otherwise the panels slide in.
+                            scope.launch {
+                                delay(CONTROLS_FADE_RESET_DELAY_MS)
+                                onControlsFadeOnlyChange(false)
+                            }
                         }
                         interactionSource.emit(PressInteraction.Release(press))
                     },
                     onLongPress = {
                         if (areControlsLocked) return@detectTapGestures
-                        if (!isLongPressing) {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            // Read now, as the speed may have changed since the gesture detector started.
-                            speedBeforeLongPress = viewModel.playbackSpeed.value
-                            isLongPressing = true
+                        if (longPressGesture == LongPressGesture.Off) return@detectTapGestures
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        // A paused video has no speed to change.
+                        if (longPressGesture == LongPressGesture.Speed && !viewModel.paused.value) {
+                            viewModel.startSpeedHold()
+                            if (controlsShown) {
+                                controlsHiddenByHold = true
+                                onControlsFadeOnlyChange(true)
+                                viewModel.hideControls()
+                            }
+                        } else {
                             viewModel.pause()
                             viewModel.sheetShown.update { Sheets.Screenshot }
                         }
@@ -197,22 +232,24 @@ fun GestureHandler(
                 var startingPosition = viewModel.pos.value.toInt()
                 var startingX = 0f
                 var wasPlayerAlreadyPause = false
+                var lastLiveSeekAt = 0L
+                val finishSeek = {
+                    viewModel.finishSwipeSeek(duration, preciseSeeking)
+                    viewModel.updateIsSeeking(false)
+                    viewModel.hideSeekBar()
+                    if (!wasPlayerAlreadyPause) viewModel.unpause()
+                }
                 detectHorizontalDragGestures(
                     onDragStart = {
                         startingPosition = viewModel.pos.value.toInt()
                         startingX = it.x
                         wasPlayerAlreadyPause = viewModel.paused.value
+                        viewModel.updateSeekPos(viewModel.pos.value)
                         viewModel.updateIsSeeking(true)
+                        if (swipeSeekLiveVideo) viewModel.pause()
                     },
-                    onDragEnd = {
-                        // Seek first: the new position only counts as asked for once the seek was requested.
-                        viewModel.seekTo(viewModel.seekPosition.value.coerceIn(0f, duration).toInt(), preciseSeeking)
-                        viewModel.updatePlayBackPos(viewModel.seekPosition.value)
-                        viewModel.updateIsSeeking(false)
-                        viewModel.gestureSeekAmount.update { null }
-                        viewModel.hideSeekBar()
-                        if (!wasPlayerAlreadyPause) viewModel.unpause()
-                    },
+                    onDragEnd = finishSeek,
+                    onDragCancel = finishSeek,
                 ) { change, dragAmount ->
                     if (viewModel.pos.value <= 0f && dragAmount < 0) return@detectHorizontalDragGestures
                     if (viewModel.pos.value >= duration && dragAmount > 0) {
@@ -227,6 +264,10 @@ fun GestureHandler(
                             )
                         }
                         viewModel.updateSeekPos(it.toFloat().coerceIn(0f, duration))
+                        if (swipeSeekLiveVideo && change.uptimeMillis - lastLiveSeekAt >= LIVE_SEEK_INTERVAL_MS) {
+                            lastLiveSeekAt = change.uptimeMillis
+                            viewModel.previewSeek(it)
+                        }
                     }
 
                     if (showSeekbar) viewModel.showSeekBar()
@@ -256,9 +297,7 @@ fun GestureHandler(
                     val speed = speedForSwipe(startingSpeed, change.position.x - startingX, stepWidthPx)
                     if (speed != swipeSpeed) {
                         swipeSpeed = speed
-                        // A swipe that follows a long press keeps its speed when the press is released.
-                        if (isLongPressing) speedBeforeLongPress = speed
-                        viewModel.mpv.setPropertyDouble("speed", speed.toDouble())
+                        viewModel.swipeSpeedTo(speed)
                         appleHaptics.segmentTick()
                     }
                     viewModel.displaySpeedSlider()
@@ -296,6 +335,7 @@ fun GestureHandler(
                         originalBrightness = currentBrightness
                     },
                 ) { change, amount ->
+                    if (viewModel.isHoldingSpeed) return@detectVerticalDragGestures
                     val changeVolume: () -> Unit = {
                         if (isIncreasingVolumeBoost(amount) || isDecreasingVolumeBoost(amount)) {
                             if (mpvVolumeStartingY == 0f) {
@@ -346,6 +386,13 @@ fun GestureHandler(
                     } else {
                         if (change.position.x < size.width / 2) changeBrightness() else changeVolume()
                     }
+                }
+            }
+            .pointerInput(areControlsLocked, pinchToZoom) {
+                if (!pinchToZoom || areControlsLocked) return@pointerInput
+                detectPinchGestures(onStart = viewModel.videoZoom::start) { zoomChange, pan, focus ->
+                    val scale = viewModel.videoZoom.transform(zoomChange, pan, focus)
+                    viewModel.playerUpdate.update { PlayerUpdates.ShowText("${(scale * 100).roundToInt()}%") }
                 }
             },
     )
@@ -439,4 +486,17 @@ fun calculateNewHorizontalGestureValue(originalValue: Int, startingX: Float, new
 
 fun calculateNewHorizontalGestureValue(originalValue: Float, startingX: Float, newX: Float, sensitivity: Float): Float {
     return originalValue + ((newX - startingX) * sensitivity)
+}
+
+/** Wait between seeks of the video itself while the finger moves, so slow streams can keep up. */
+internal const val LIVE_SEEK_INTERVAL_MS = 150L
+
+/** Goes to the position the swipe ended at, which doesn't count as watched. */
+internal fun PlayerViewModel.finishSwipeSeek(duration: Float, precise: Boolean) {
+    val target = seekPosition.value
+    // Seek first: the new position only counts as asked for once the seek was requested.
+    seekTo(target.coerceIn(0f, duration).toInt(), precise)
+    updatePlayBackPos(target)
+    // Cleared last: without it updatePlayBackPos takes the new position as watched.
+    gestureSeekAmount.update { null }
 }

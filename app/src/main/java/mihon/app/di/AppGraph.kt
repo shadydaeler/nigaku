@@ -77,6 +77,7 @@ import eu.kanade.tachiyomi.data.cache.AnimeBackgroundCache
 import eu.kanade.tachiyomi.data.cache.AnimeCoverCache
 import eu.kanade.tachiyomi.data.cache.MangaCoverCache
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
+import eu.kanade.tachiyomi.data.connections.discord.log.DiscordActivityLog
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadCache
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadJob
 import eu.kanade.tachiyomi.data.download.anime.AnimeDownloadManager
@@ -92,6 +93,7 @@ import eu.kanade.tachiyomi.data.library.manga.MangaMetadataUpdateJob
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.opdetect.OpeningEndingDetectionJob
 import eu.kanade.tachiyomi.data.saver.ImageSaver
+import eu.kanade.tachiyomi.data.subtitle.OnlineSubtitles
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
 import eu.kanade.tachiyomi.data.sync.SyncManager
 import eu.kanade.tachiyomi.data.track.TrackerManager
@@ -282,6 +284,7 @@ interface AppGraph : ViewModelGraph {
     val decoderPreferences: DecoderPreferences
     val audioPreferences: AudioPreferences
     val subtitlePreferences: SubtitlePreferences
+    val onlineSubtitles: OnlineSubtitles
     val torrentPreferences: TorrentPreferences
     val connectionsPreferences: ConnectionsPreferences
     val syncPreferences: SyncPreferences
@@ -319,6 +322,7 @@ interface AppGraph : ViewModelGraph {
     val animeSourceManager: AnimeSourceManager
     val trackerManager: TrackerManager
     val connectionsManager: ConnectionsManager
+    val discordActivityLog: DiscordActivityLog
     val mangaExtensionManager: MangaExtensionManager
     val animeExtensionManager: AnimeExtensionManager
     val chapterCache: ChapterCache

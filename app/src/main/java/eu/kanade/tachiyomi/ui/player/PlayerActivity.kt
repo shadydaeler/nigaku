@@ -45,6 +45,8 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -71,10 +73,12 @@ import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.animesource.model.ChapterType
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.SerializableHoster.Companion.serialize
+import eu.kanade.tachiyomi.animesource.model.Track
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.PlayerData
+import eu.kanade.tachiyomi.data.database.models.anime.toDomainEpisode
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.player.service.SourceServerLeases
@@ -99,19 +103,27 @@ import eu.kanade.tachiyomi.ui.player.utils.LanguageTags
 import eu.kanade.tachiyomi.ui.player.utils.VerticalVideoMemory
 import eu.kanade.tachiyomi.ui.player.utils.isNearSquare
 import eu.kanade.tachiyomi.ui.player.utils.isVerticalVideo
+import eu.kanade.tachiyomi.ui.player.utils.resumePositionMs
 import eu.kanade.tachiyomi.ui.player.utils.shouldStartInPortrait
 import eu.kanade.tachiyomi.ui.player.utils.toRequestedOrientation
+import eu.kanade.tachiyomi.util.system.isInSamsungDex
 import eu.kanade.tachiyomi.util.system.powerManager
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import `is`.xyz.mpv.MPV
 import `is`.xyz.mpv.MPVNode
+import `is`.xyz.mpv.Utils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -140,6 +152,7 @@ import java.io.OutputStream
 import java.util.Calendar
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 class PlayerActivity : BaseActivity() {
@@ -177,7 +190,8 @@ class PlayerActivity : BaseActivity() {
     @Inject private lateinit var subtitlePreferences: SubtitlePreferences
 
     @Inject private lateinit var preferenceStore: PreferenceStore
-    val castManager: CastManager by lazy { CastManager(this, preferenceStore) }
+    private val castManagerState by lazy { mutableStateOf(CastManager(this, preferenceStore)) }
+    val castManager: CastManager get() = castManagerState.value
 
     @Inject private lateinit var storageManager: StorageManager
 
@@ -283,6 +297,7 @@ class PlayerActivity : BaseActivity() {
         )
 
         viewModel.saveCurrentEpisodeWatchingProgress()
+        if (viewModel.currentEpisode.value != null) clearCurrentVideo()
 
         lifecycleScope.launchNonCancellable {
             viewModel.updateIsLoadingEpisode(true)
@@ -329,7 +344,16 @@ class PlayerActivity : BaseActivity() {
         setIntent(intent)
     }
 
+    /** The next video doesn't start while the previous one is still selected. */
+    private fun clearCurrentVideo() {
+        viewModel.pause()
+        viewModel.isLoading.update { true }
+        viewModel.resetState()
+        viewModel.cancelHosterVideoLinksJob()
+    }
+
     @SuppressLint("ClickableViewAccessibility")
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         graph.inject(this)
         enableEdgeToEdge()
@@ -417,6 +441,16 @@ class PlayerActivity : BaseActivity() {
             }
             .launchIn(lifecycleScope)
 
+        viewModel.videoZoom.placement
+            .onEach(player::show)
+            .launchIn(lifecycleScope)
+        player.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val isFirstLayout = oldRight == oldLeft
+            val isResized = right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop
+            // Rotating, folding or picture-in-picture: the placement was measured for the old size.
+            if (isResized && !isFirstLayout) viewModel.videoZoom.reset()
+        }
+
         viewModel.currentBrightness
             .onEach { brightness ->
                 window.attributes = window.attributes.apply {
@@ -451,7 +485,21 @@ class PlayerActivity : BaseActivity() {
             // <-- AM (DISCORD)
         }
         // Cast -->
-        castManager
+        // The settings can be opened while the player floats in picture-in-picture.
+        playerPreferences.castBackend().changes()
+            .distinctUntilChanged()
+            .drop(1)
+            .onEach {
+                castManager.release()
+                viewModel.isCasting.value = false
+                castManagerState.value = CastManager(this, preferenceStore)
+            }
+            .launchIn(lifecycleScope)
+
+        snapshotFlow { castManager }
+            .flatMapLatest { it.castState }
+            .onEach { viewModel.isCasting.value = it == CastManager.CastState.CONNECTED }
+            .launchIn(lifecycleScope)
         // <-- Cast
 
         binding.controls.setContent {
@@ -544,6 +592,9 @@ class PlayerActivity : BaseActivity() {
     }
 
     override fun onPause() {
+        // The release of a held finger never arrives if the activity is recreated or leaves the screen.
+        viewModel.endSpeedHold()
+
         // The cast device keeps its state when the player leaves the screen: pausing it here
         // stopped the TV every time the cast controls opened.
         viewModel.saveCurrentEpisodeWatchingProgress()
@@ -576,11 +627,22 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
+        // Turning the screen off also stops the activity, but the video goes on in the same window
         if (isInPictureInPictureMode && powerManager.isInteractive) {
-            viewModel.deletePendingEpisodes()
+            closeAfterPip()
         }
 
         super.onStop()
+    }
+
+    /**
+     * Closing the picture-in-picture window only stops the activity. Left like that it plays on in the background,
+     * and the next episode is opened in it.
+     */
+    private fun closeAfterPip() {
+        if (isFinishing) return
+        viewModel.deletePendingEpisodes()
+        finish()
     }
 
     @SuppressLint("MissingSuperCall")
@@ -610,6 +672,15 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
+    // Hiding the bars through the insets controller alone leaves the window's title bar in DeX on Android 12.
+    @Suppress("DEPRECATION")
+    private fun hideDexTitleBar() {
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LOW_PROFILE
+    }
+
     override fun onStart() {
         super.onStart()
         runCatching { setPictureInPictureParams(createPipParams()) }
@@ -619,6 +690,7 @@ class PlayerActivity : BaseActivity() {
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         )
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (playerPreferences.dexFullscreen().get() && isInSamsungDex()) hideDexTitleBar()
         windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
         windowInsetsController.hide(WindowInsetsCompat.Type.navigationBars())
         windowInsetsController.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -643,7 +715,6 @@ class PlayerActivity : BaseActivity() {
             if (castState.value == CastManager.CastState.CONNECTED) {
                 updateCastState(CastManager.CastState.CONNECTED)
             }
-            viewModel.isCasting.value = castState.value == CastManager.CastState.CONNECTED
         }
     }
 
@@ -810,7 +881,7 @@ class PlayerActivity : BaseActivity() {
     fun showSoftwareKeyboard() {
         val view = currentFocus ?: window.decorView
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+        imm?.showSoftInput(view, 0)
     }
 
     fun hideSoftwareKeyboard() {
@@ -953,11 +1024,13 @@ class PlayerActivity : BaseActivity() {
 
             MPV.mpvEvent.MPV_EVENT_PLAYBACK_RESTART -> {
                 player.isExiting = false
+                viewModel.startSeekPrecision.usual?.let { mpv.setPropertyString("hr-seek", it) }
                 // A seek served from the demuxer cache can finish before "seeking" is observed
                 // as true, so its change never arrives and the spinner from the seek event stayed.
                 viewModel.isLoading.update { false }
                 // Read from mpv: the observed position can still be the previous file's
                 viewModel.onPlaybackRestart(playbackId, mpv.getPropertyDouble("time-pos")?.toFloat() ?: 0f)
+                updateDiscordRPCAfterSeek()
             }
 
             MPV.mpvEvent.MPV_EVENT_END_FILE -> {
@@ -1036,6 +1109,8 @@ class PlayerActivity : BaseActivity() {
                 unregisterReceiver(pipReceiver)
                 pipReceiver = null
             }
+            // The window was expanded if the activity is still started, and closed otherwise
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) closeAfterPip()
         } else {
             setPictureInPictureParams(createPipParams())
             viewModel.hideControls()
@@ -1371,13 +1446,10 @@ class PlayerActivity : BaseActivity() {
 
         if (viewModel.isLoadingEpisode.value) {
             viewModel.currentEpisode.value?.let { episode ->
-                val preservePos = playerPreferences.preserveWatchingPosition().get()
+                val keepSeenPosition = playerPreferences.preserveWatchingPosition().get()
                 val resumePosition = position
-                    ?: if (episode.seen && !preservePos) {
-                        0L
-                    } else {
-                        episode.last_second_seen
-                    }
+                    ?: episode.toDomainEpisode()?.resumePositionMs(keepSeenPosition)
+                    ?: 0L
                 mpv.command("set", "start", "${resumePosition / 1000F}")
                 viewModel.onVideoStartSet(resumePosition / 1000F)
             }
@@ -1388,9 +1460,13 @@ class PlayerActivity : BaseActivity() {
             }
         }
 
-        val videoOptions = (video.mpvArgs + extensionServerOptions(video)).joinToString(",") { (option, value) ->
-            "$option=\"$value\""
+        val startOptions = if (playerPreferences.startAtKeyframe().get()) {
+            viewModel.startSeekPrecision.keyframeOptions { mpv.getPropertyString("hr-seek") }
+        } else {
+            emptyList()
         }
+        val videoOptions = (video.mpvArgs + extensionServerOptions(video) + startOptions)
+            .joinToString(",") { (option, value) -> "$option=\"$value\"" }
 
         if (torrentPreferences.torrServerEnable().get() &&
             (
@@ -1704,35 +1780,68 @@ class PlayerActivity : BaseActivity() {
         }
     }
 
-    private fun setupTracks() {
+    private suspend fun setupTracks() {
         if (player.isExiting) return
         viewModel.isLoadingTracks.update { _ -> true }
 
         val audioTracks = viewModel.currentVideo.value?.audioTracks?.takeIf { it.isNotEmpty() }
         val subtitleTracks = viewModel.currentVideo.value?.subtitleTracks?.takeIf { it.isNotEmpty() }
 
+        val playbackId = viewModel.playbackId
+        val onlineSubtitle = viewModel.findStoredOnlineSubtitle()
+        // The player can be closed, or play another video, while the storage is read
+        if (player.isExiting || viewModel.playbackId != playbackId) return
+
         // If no external audio or subtitle tracks are present, loadTracks() won't be
         // called and we need to call onFinishLoadingTracks() manually
         if (audioTracks == null && subtitleTracks == null) {
+            onlineSubtitle?.let(viewModel::addStoredOnlineSubtitle)
             viewModel.onFinishLoadingTracks()
             return
         }
 
-        // Each track is downloaded before the next one and the video waits paused meanwhile, which
-        // takes a while when a source offers dozens of subtitles: that time isn't a stall.
+        // The video waits paused while these are downloaded, one after another, and that time isn't a stall. A
+        // source can offer dozens of subtitles, so with a fast start it only waits for the ones it starts with.
+        val startSubtitles = if (playerPreferences.fastVideoStart().get()) {
+            listOfNotNull(subtitleTracks?.let(viewModel::externalSubtitleToStartWith))
+        } else {
+            subtitleTracks.orEmpty()
+        }
         viewModel.suspendStallWatchdog()
         try {
             audioTracks?.forEach { audio ->
                 executeMPVCommand(arrayOf("audio-add", proxiedTrackUrl(audio.url), "auto", audio.lang))
             }
-            subtitleTracks?.forEach { sub ->
-                executeMPVCommand(arrayOf("sub-add", sub.url, "auto", sub.lang))
-            }
+            startSubtitles.forEach(::addSubtitleTrack)
+            onlineSubtitle?.let(viewModel::addStoredOnlineSubtitle)
         } finally {
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) viewModel.resumeStallWatchdog()
         }
 
         viewModel.isLoadingTracks.update { _ -> false }
+        // Nothing may have been added, so no change in mpv's track list would finish loading them
+        viewModel.loadTracks()
+
+        val remainingSubtitles = subtitleTracks.orEmpty().filter { track -> startSubtitles.none { it === track } }
+        if (remainingSubtitles.isNotEmpty()) loadRemainingSubtitles(remainingSubtitles, playbackId)
+    }
+
+    private fun addSubtitleTrack(subtitle: Track) {
+        executeMPVCommand(arrayOf("sub-add", subtitle.url, "auto", subtitle.lang))
+    }
+
+    private fun loadRemainingSubtitles(subtitles: List<Track>, playbackId: Int) {
+        viewModel.viewModelScope.launchIO {
+            viewModel.isLoadingEpisode.first { !it }
+            if (player.isExiting) return@launchIO
+            val selectedAtStart = mpv.getPropertyInt("sid")
+            for (subtitle in subtitles) {
+                if (player.isExiting || viewModel.playbackId != playbackId) return@launchIO
+                addSubtitleTrack(subtitle)
+            }
+            if (player.isExiting || viewModel.playbackId != playbackId) return@launchIO
+            viewModel.onRemainingSubtitlesLoaded(selectedAtStart)
+        }
     }
 
     // An HLS audio track needs the same playlist fixes as the video (disguised segment names), so it
@@ -1797,10 +1906,40 @@ class PlayerActivity : BaseActivity() {
     }
 
     // AM (DISCORD) -->
+    private var hidePausedActivityJob: Job? = null
+
+    /** The video is also paused in the player while it plays on a cast device, that doesn't count. */
+    private fun isPausedHere() = viewModel.paused.value && !viewModel.isCasting.value
+
+    private fun hideActivityIfStillPaused(): Job? {
+        val minutes = connectionsPreferences.discordHidePausedAfter().get()
+        if (minutes == 0 || !isPausedHere()) return null
+        return viewModel.viewModelScope.launchIO {
+            delay(minutes.minutes)
+            DiscordRPCService.hideWhilePaused(applicationContext)
+        }
+    }
+
+    private var seekActivityJob: Job? = null
+
+    /** Discord counts the time by itself, so it needs the new position. Seeks in a row are sent as one. */
+    private fun updateDiscordRPCAfterSeek() {
+        seekActivityJob?.cancel()
+        seekActivityJob = viewModel.viewModelScope.launchIO {
+            delay(1.seconds)
+            updateDiscordRPC(exitingPlayer = false)
+        }
+    }
+
     private fun updateDiscordRPC(exitingPlayer: Boolean) {
         if (!connectionsPreferences.enableDiscordRPC().get()) return
+        seekActivityJob?.cancel()
+        hidePausedActivityJob?.cancel()
+        if (!exitingPlayer) hidePausedActivityJob = hideActivityIfStillPaused()
 
-        viewModel.viewModelScope.launchIO {
+        // The view model's scope is cancelled while the player closes, before the activity could be hidden
+        val scope = if (exitingPlayer) appGraph.coroutineScope else viewModel.viewModelScope
+        scope.launchIO {
             try {
                 if (!exitingPlayer) {
                     val timePos = mpv.getPropertyInt("time-pos") ?: return@launchIO
@@ -1841,11 +1980,12 @@ class PlayerActivity : BaseActivity() {
                             ),
                             startTimestamp = startTimestamp.timeInMillis,
                             endTimestamp = endTimestamp.timeInMillis,
+                            pausedAt = Utils.prettyTime(timePos).takeIf { isPausedHere() },
                         ),
                     )
                 } else {
                     val lastUsedScreen = DiscordRPCService.lastUsedScreen
-                    DiscordRPCService.setAnimeScreen(this@PlayerActivity, lastUsedScreen)
+                    DiscordRPCService.setAnimeScreen(applicationContext, lastUsedScreen)
                 }
             } catch (e: Exception) {
                 logcat(LogPriority.ERROR) { "Error updating Discord RPC: ${e.message}" }

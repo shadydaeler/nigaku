@@ -22,18 +22,22 @@ import eu.kanade.tachiyomi.ui.player.MPV_KT
 import eu.kanade.tachiyomi.ui.player.MPV_KT_PREVIEW
 import eu.kanade.tachiyomi.ui.player.MPV_PLAYER
 import eu.kanade.tachiyomi.ui.player.MPV_REMOTE
+import eu.kanade.tachiyomi.ui.player.MPV_RX
+import eu.kanade.tachiyomi.ui.player.MPV_RX_PLAY_STORE
 import eu.kanade.tachiyomi.ui.player.MX_PLAYER
 import eu.kanade.tachiyomi.ui.player.MX_PLAYER_FREE
 import eu.kanade.tachiyomi.ui.player.MX_PLAYER_PRO
 import eu.kanade.tachiyomi.ui.player.NEXT_PLAYER
 import eu.kanade.tachiyomi.ui.player.PlayerOrientation
 import eu.kanade.tachiyomi.ui.player.VLC_PLAYER
+import eu.kanade.tachiyomi.ui.player.VideoDiskCache
 import eu.kanade.tachiyomi.ui.player.WEB_VIDEO_CASTER
 import eu.kanade.tachiyomi.ui.player.X_PLAYER
 import eu.kanade.tachiyomi.ui.player.cache.VideoCacheProxy
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastSendMode
+import eu.kanade.tachiyomi.ui.player.cast.disconnectCast
 import eu.kanade.tachiyomi.ui.player.loader.HosterCache
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.settings.HOSTER_CACHE_DURATIONS
@@ -44,6 +48,7 @@ import eu.kanade.tachiyomi.ui.player.utils.ChapterSkipMode
 import eu.kanade.tachiyomi.util.LocalHttpServerHolder
 import eu.kanade.tachiyomi.util.LocalHttpServerService
 import eu.kanade.tachiyomi.util.formatBinarySize
+import eu.kanade.tachiyomi.util.system.supportsSamsungDex
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -292,7 +297,9 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val maxMegabytes = playerPreferences.videoCacheMaxMegabytes()
-        val videoCacheEnabled = maxMegabytes.collectAsState().value > 0
+        val diskCache = playerPreferences.videoDiskCache()
+        val usesMpvDiskCache = diskCache.collectAsState().value == VideoDiskCache.Mpv
+        val videoCacheEnabled = maxMegabytes.collectAsState().value > 0 || usesMpvDiskCache
         var usedBytes by remember { mutableLongStateOf(0L) }
         LaunchedEffect(Unit) {
             usedBytes = withIOContext { VideoCacheProxy.sharedStore(context).sizeBytes() }
@@ -331,9 +338,27 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                     subtitle = stringResource(TLMR.strings.pref_fast_video_start_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.startAtKeyframe(),
+                    title = stringResource(TLMR.strings.pref_start_at_keyframe),
+                    subtitle = stringResource(TLMR.strings.pref_start_at_keyframe_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.retryFailedVideoParts(),
                     title = stringResource(TLMR.strings.pref_retry_failed_video_parts),
                     subtitle = stringResource(TLMR.strings.pref_retry_failed_video_parts_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.reloadLinksWhenNoneWork(),
+                    title = stringResource(TLMR.strings.pref_reload_links_when_none_work),
+                    subtitle = stringResource(TLMR.strings.pref_reload_links_when_none_work_summary),
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = diskCache,
+                    entries = VideoDiskCache.entries
+                        .associateWith { stringResource(it.stringRes) }
+                        .toImmutableMap(),
+                    title = stringResource(TLMR.strings.pref_video_disk_cache),
+                    subtitle = stringResource(TLMR.strings.pref_video_disk_cache_summary),
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = maxMegabytes,
@@ -348,6 +373,7 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                         .toImmutableMap(),
                     title = stringResource(TLMR.strings.pref_video_cache_size),
                     subtitle = stringResource(TLMR.strings.pref_video_cache_size_summary),
+                    enabled = !usesMpvDiskCache,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = playerPreferences.prefetchVideoSegments(),
@@ -401,6 +427,12 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                     preference = fullScreen,
                     title = stringResource(AYMR.strings.pref_player_fullscreen),
                     enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.dexFullscreen(),
+                    title = stringResource(TLMR.strings.pref_player_dex_fullscreen),
+                    subtitle = stringResource(TLMR.strings.pref_player_dex_fullscreen_summary),
+                    enabled = supportsSamsungDex,
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = hideControls,
@@ -543,6 +575,7 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
     // habilita o desabilita el uso de cast que habilitarlo o deshabilitarlo sea con switch
     @Composable
     private fun getCastGroup(playerPreferences: PlayerPreferences): Preference.PreferenceGroup {
+        val context = LocalContext.current
         val enableCast = playerPreferences.enableCast()
         val castEnabled by enableCast.collectAsState()
         return Preference.PreferenceGroup(
@@ -583,6 +616,12 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                     subtitle = stringResource(TLMR.strings.pref_cast_skip_av1_videos_summary),
                     enabled = castEnabled,
                 ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = playerPreferences.castContinueSameEpisode(),
+                    title = stringResource(TLMR.strings.pref_cast_continue_same_episode),
+                    subtitle = stringResource(TLMR.strings.pref_cast_continue_same_episode_summary),
+                    enabled = castEnabled,
+                ),
                 Preference.PreferenceItem.ListPreference(
                     preference = playerPreferences.castBackend(),
                     entries = persistentMapOf(
@@ -591,8 +630,13 @@ data object PlayerSettingsPlayerScreen : SearchableSettings {
                         CastBackend.DIRECT to stringResource(TLMR.strings.cast_backend_direct),
                     ),
                     title = stringResource(TLMR.strings.pref_cast_backend),
-                    subtitle = stringResource(TLMR.strings.pref_cast_backend_summary),
+                    subtitle = "%s\n" + stringResource(TLMR.strings.pref_cast_backend_summary),
                     enabled = castEnabled,
+                    dialogMessage = stringResource(TLMR.strings.pref_cast_backend_switch_notice),
+                    onValueChanged = {
+                        disconnectCast(context)
+                        true
+                    },
                 ),
             ),
         )
@@ -668,6 +712,8 @@ val externalPlayers = listOf(
     VLC_PLAYER,
     MPV_KT,
     MPV_KT_PREVIEW,
+    MPV_RX,
+    MPV_RX_PLAY_STORE,
     MPV_REMOTE,
     JUST_PLAYER,
     NEXT_PLAYER,

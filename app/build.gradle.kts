@@ -343,6 +343,7 @@ dependencies {
     implementation(libs.leakCanary.plumber)
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
     testRuntimeOnly(libs.junit.platform.launcher)
 
     // mpv-android
@@ -356,14 +357,14 @@ dependencies {
     implementation(aniyomilibs.seeker)
     // true type parser
     implementation(aniyomilibs.truetypeparser)
-    // torrserver
-    implementation(libs.torrentserver)
     // Cast
     implementation(libs.bundles.cast)
     // nanohttpd server
     implementation(libs.nanohttpd)
     // Discord Partner SDK
     implementation(files("libs/discord_partner_sdk.aar"))
+    // The SDK opens the login in a browser tab when the Discord app isn't installed
+    implementation(libs.androidx.browser)
 
     // GraphQL generation
     implementation(libs.apollo)

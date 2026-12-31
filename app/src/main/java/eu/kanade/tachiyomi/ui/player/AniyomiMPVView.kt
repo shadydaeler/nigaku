@@ -26,6 +26,7 @@ import android.view.KeyEvent
 import android.view.SurfaceHolder
 import animetail.feature.mpvfiles.MpvConfig
 import eu.kanade.tachiyomi.network.NetworkPreferences
+import eu.kanade.tachiyomi.ui.player.controls.VideoPlacement
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.toColorHexString
 import eu.kanade.tachiyomi.ui.player.settings.AdvancedPlayerPreferences
 import eu.kanade.tachiyomi.ui.player.settings.AudioPreferences
@@ -42,6 +43,8 @@ import `is`.xyz.mpv.MPV
 import logcat.LogPriority
 import logcat.logcat
 import mihon.app.di.appGraph
+
+private const val ZOOM_RESET_MS = 200L
 
 class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(context, attributes) {
 
@@ -102,6 +105,19 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         }
     }
 
+    /** Enlarges and moves the view as the pinch gesture asks; going back to the whole video is animated. */
+    internal fun show(placement: VideoPlacement) {
+        animate().cancel()
+        if (placement == VideoPlacement.Whole) {
+            animate().scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(ZOOM_RESET_MS)
+            return
+        }
+        scaleX = placement.scale
+        scaleY = placement.scale
+        translationX = placement.offset.x
+        translationY = placement.offset.y
+    }
+
     private val videoOutput: String
         get() = if (decoderPreferences.gpuNext().get()) "gpu-next" else "gpu"
 
@@ -132,6 +148,7 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
             ?: if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) 64 else 32
         setSafeOptionString("demuxer-max-bytes", "${cacheMegs * 1024 * 1024}")
         setSafeOptionString("demuxer-max-back-bytes", "${cacheMegs * 1024 * 1024}")
+        if (playerPreferences.videoDiskCache().get() == VideoDiskCache.Mpv) useMpvDiskCache()
 
         // A connection that drops or stalls in the middle of an HLS segment otherwise loses the rest of
         // that segment, so playback jumps ahead a few seconds (or freezes until mpv's 60s timeout).
@@ -174,6 +191,15 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
         setupSubtitlesOptions()
         setupAudioOptions()
         observeProperties()
+    }
+
+    // On disk, the sizes above only limit what mpv remembers about each packet, so the time is what
+    // keeps it from downloading the whole video at once.
+    private fun useMpvDiskCache() {
+        val cacheDir = context.cacheDir.resolve("mpv_cache").apply { mkdirs() }
+        setSafeOptionString("cache-on-disk", "yes")
+        setSafeOptionString("demuxer-cache-dir", cacheDir.path)
+        setSafeOptionString("cache-secs", "$DISK_CACHE_SECONDS")
     }
 
     /**
@@ -337,6 +363,8 @@ class AniyomiMPVView(context: Context, attributes: AttributeSet?) : BaseMPVView(
 // Enough to read the codec setup of a couple of seconds of 1080p video.
 private const val FAST_START_PROBE_BYTES = 2 * 1024 * 1024
 private const val FAST_START_ANALYZE_SECONDS = 2
+
+private const val DISK_CACHE_SECONDS = 10 * 60
 
 // Some hosts name their HLS segments after fonts or images. The proxy renames them, but without it
 // FFmpeg refuses any segment whose extension doesn't match its format.

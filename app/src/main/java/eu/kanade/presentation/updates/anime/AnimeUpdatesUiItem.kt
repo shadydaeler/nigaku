@@ -366,7 +366,7 @@ private fun AnimeUpdatesUiItem(
             downloadProgressProvider = downloadProgressProvider,
             onClick = { onDownloadEpisode?.invoke(it) },
             // AM (FILE_SIZE) -->
-            fileSize = fileSizeAsync,
+            fileSize = fileSizeAsync.takeIf { showEpisodeFileSize },
             // <-- AM (FILE_SIZE)
         )
     }

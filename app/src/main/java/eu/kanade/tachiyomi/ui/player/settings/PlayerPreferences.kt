@@ -5,6 +5,7 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.player.PlayerOrientation
 import eu.kanade.tachiyomi.ui.player.VideoAspect
+import eu.kanade.tachiyomi.ui.player.VideoDiskCache
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.CastSendMode
@@ -58,6 +59,7 @@ class PlayerPreferences(
     fun disabledVideoOptions() = preferenceStore.getString("pref_disabled_video_options", "")
     fun hosterCacheMinutes() = preferenceStore.getInt("pref_hoster_cache_minutes", 120)
     fun hosterListCacheMinutes() = preferenceStore.getInt("pref_hoster_list_cache_minutes", 1440)
+    fun videoDiskCache() = preferenceStore.getEnum("pref_video_disk_cache", VideoDiskCache.Animetail)
     fun videoCacheMaxMegabytes() = preferenceStore.getInt("pref_video_cache_max_megabytes", 512)
     fun prefetchVideoSegments() = preferenceStore.getBoolean("pref_prefetch_video_segments", true)
 
@@ -71,11 +73,15 @@ class PlayerPreferences(
     fun preloadNextEpisode() = preferenceStore.getBoolean("pref_preload_next_episode", true)
     fun clearVideoCacheWhenDone() = preferenceStore.getBoolean("pref_clear_video_cache_when_done", true)
     fun fastVideoStart() = preferenceStore.getBoolean("pref_fast_video_start", true)
+
+    fun startAtKeyframe() = preferenceStore.getBoolean("pref_start_at_keyframe", false)
     fun retryFailedVideoParts() = preferenceStore.getBoolean("pref_retry_failed_video_parts", true)
+    fun reloadLinksWhenNoneWork() = preferenceStore.getBoolean("pref_reload_links_when_none_work", true)
 
     // Display
 
     fun playerFullscreen() = preferenceStore.getBoolean("player_fullscreen", true)
+    fun dexFullscreen() = preferenceStore.getBoolean("pref_player_dex_fullscreen", true)
     fun hideControls() = preferenceStore.getBoolean("player_hide_controls", false)
     fun displayVolPer() = preferenceStore.getBoolean("pref_display_vol_as_per", true)
     fun showSystemStatusBar() = preferenceStore.getBoolean("pref_show_system_status_bar", false)
@@ -130,6 +136,9 @@ class PlayerPreferences(
     fun castBackend() = preferenceStore.getEnum("pref_cast_backend", CastBackend.AUTO)
 
     fun castPlaybackSpeed() = preferenceStore.getFloat("pref_cast_playback_speed", 1f)
+
+    /** Sending the episode the device already plays opens its controls instead of loading it again. */
+    fun castContinueSameEpisode() = preferenceStore.getBoolean("pref_cast_continue_same_episode", true)
 
     fun alwaysUseExternalPlayer() = preferenceStore.getBoolean(
         "pref_always_use_external_player",

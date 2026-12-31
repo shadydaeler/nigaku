@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -507,6 +506,10 @@ fun RepeatingIconButton(
             .pointerInteropFilter {
                 pressed = when (it.action) {
                     MotionEvent.ACTION_DOWN -> true
+
+                    // A finger never stays completely still
+                    MotionEvent.ACTION_MOVE -> pressed
+
                     else -> false
                 }
 
@@ -538,35 +541,36 @@ fun OutlinedNumericChooser(
     suffix: String,
     value: Int,
     step: Int,
-    min: Int? = null,
+    min: Int = 0,
     onValueChanged: (Int) -> Unit,
 ) {
-    var currentValue = value
+    // Kept apart from the value so that the field can be emptied to type another number
+    var text by remember { mutableStateOf(value.toString()) }
     val haptics = currentAppleHaptics()
 
-    val updateValue: (Boolean) -> Unit = {
-        currentValue += if (it) step else -step
-
-        if (min != null) currentValue = if (currentValue < min) min else currentValue
-
+    val changeBy: (Int) -> Unit = { change ->
+        val newValue = (value + change).coerceAtLeast(min)
+        text = newValue.toString()
         haptics.segmentTick()
-        onValueChanged(currentValue)
+        onValueChanged(newValue)
     }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         RepeatingIconButton(
-            onClick = { updateValue(false) },
+            onClick = { changeBy(-step) },
         ) { Icon(imageVector = Phosphor.Regular.MinusCircle, contentDescription = null) }
 
         OutlinedTextField(
-            value = "%d".format(currentValue),
-            modifier = Modifier.widthIn(min = 140.dp),
+            value = text,
+            modifier = Modifier.weight(1f),
 
-            onValueChange = {
-                // Don't allow multiple decimal points, non-numeric characters, or leading zeros
-                currentValue = it.trim().replace(Regex("[^-\\d.]"), "").toIntOrNull()
-                    ?: currentValue
-                onValueChanged(currentValue)
+            onValueChange = { typed ->
+                val digits = typed.filter(Char::isDigit)
+                val number = if (digits.isEmpty()) min else digits.toIntOrNull()
+                if (number != null) {
+                    text = if (digits.isEmpty()) "" else number.toString()
+                    onValueChanged(number)
+                }
             },
 
             label = { Text(text = label) },
@@ -580,7 +584,7 @@ fun OutlinedNumericChooser(
         )
 
         RepeatingIconButton(
-            onClick = { updateValue(true) },
+            onClick = { changeBy(step) },
         ) { Icon(imageVector = Phosphor.Regular.PlusCircle, contentDescription = null) }
     }
 }

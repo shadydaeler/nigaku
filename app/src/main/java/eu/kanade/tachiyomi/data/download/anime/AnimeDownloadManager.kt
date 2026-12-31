@@ -110,10 +110,35 @@ class AnimeDownloadManager(
     }
 
     /**
+     * Retries the queued downloads of [episodeIds] that failed, and starts the downloader for those
+     * left in the error state by a pause. Queueing an episode again skips it while it's in the
+     * queue, so this is how the episode lists restart a failed download.
+     */
+    fun retryEpisodeDownloads(episodeIds: Collection<Long>) {
+        val ids = episodeIds.toSet()
+        downloader.retry(queueState.value.filter { it.episode.id in ids && it.failure != null })
+        startDownloads()
+    }
+
+    /**
      * Retries every failed download in the queue and starts the downloader.
      */
     fun retryFailedAndStartDownloads() {
         downloader.retry(queueState.value.filter { it.failure != null })
+        resumeDownloads()
+    }
+
+    /** Starts the queue again. The downloads paused alone stay paused, unless there is nothing else to start. */
+    fun resumeDownloads() {
+        downloader.resumePausedIfNothingElseToStart()
+        startDownloads()
+    }
+
+    /** Pauses [download] alone. */
+    fun pauseDownload(download: AnimeDownload) = downloader.setPaused(listOf(download), paused = true)
+
+    fun resumeDownload(download: AnimeDownload) {
+        downloader.setPaused(listOf(download), paused = false)
         startDownloads()
     }
 
@@ -147,6 +172,7 @@ class AnimeDownloadManager(
         // If not in queue try to start a new download
         val toAdd = existingDownload ?: downloadFromEpisodeId(episodeId) ?: return
         if (existingDownload?.failure != null) downloader.retry(listOf(existingDownload))
+        if (existingDownload?.paused == true) downloader.setPaused(listOf(existingDownload), paused = false)
         queueState.value.toMutableList().apply {
             existingDownload?.let { remove(it) }
             add(0, toAdd)
@@ -188,9 +214,10 @@ class AnimeDownloadManager(
         alt: Boolean = false,
         video: Video? = null,
         automatic: Boolean = false,
+        videoLabel: String? = null,
     ) {
         val filteredEpisodes = getEpisodesToDownload(episodes)
-        downloader.queueEpisodes(anime, filteredEpisodes, autoStart, alt, video, automatic)
+        downloader.queueEpisodes(anime, filteredEpisodes, autoStart, alt, video, automatic, videoLabel)
     }
 
     /**
