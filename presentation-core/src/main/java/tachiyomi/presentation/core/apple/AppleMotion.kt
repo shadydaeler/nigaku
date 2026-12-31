@@ -4,6 +4,7 @@ import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.VisibilityThreshold
@@ -13,6 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -249,13 +251,18 @@ object AppleTransitions {
         )
     }
 
-    // Place the returning screen above the outgoing input blocker for the entire fade.
+    // Keep the grid above the outgoing input blocker as the detail screen drops away.
     fun detailPop(reduceMotion: Boolean, predictive: Boolean = false): ContentTransform {
-        val duration = if (reduceMotion) AppleMotion.ReducedMotionFadeDurationMs else 220
-        val fade = if (predictive) tween<Float>(duration, easing = LinearEasing) else tween<Float>(duration)
+        val duration = if (reduceMotion) AppleMotion.ReducedMotionFadeDurationMs else 160
+        val easing = if (predictive) LinearEasing else FastOutSlowInEasing
+        val fade = tween<Float>(duration, easing = easing)
         return ContentTransform(
             targetContentEnter = fadeIn(animationSpec = fade),
-            initialContentExit = fadeOut(animationSpec = fade),
+            initialContentExit = if (reduceMotion) {
+                fadeOut(animationSpec = fade)
+            } else {
+                slideOutVertically(animationSpec = tween(duration, easing = easing)) { height -> height / 6 }
+            },
             targetContentZIndex = 1f,
             sizeTransform = null,
         )
