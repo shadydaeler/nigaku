@@ -1,7 +1,6 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -49,8 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.entries.anime.components.AnimeCover
-import mihon.core.navigation.LocalAnimatedVisibilityScope
-import mihon.core.navigation.LocalSharedTransitionScope
+import eu.kanade.presentation.entries.components.appleSharedCover
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.fill.Play
 import mihon.icons.phosphor.regular.Check
@@ -114,7 +112,7 @@ fun AnimeCompactGridItem(
                 AnimeCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animeSharedCover(sharedElementKey)
+                        .appleSharedCover(sharedElementKey)
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
                     shape = GridCoverShape,
@@ -223,7 +221,7 @@ fun AnimeComfortableGridItem(
                     AnimeCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .animeSharedCover(sharedElementKey)
+                            .appleSharedCover(sharedElementKey)
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
                         shape = GridCoverShape,
@@ -501,7 +499,7 @@ fun AnimeListItem(
             AnimeCover.Square(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .animeSharedCover(sharedElementKey)
+                    .appleSharedCover(sharedElementKey)
                     .alpha(coverAlpha),
                 data = coverData,
                 shape = AppleShapes.Small,
@@ -600,24 +598,6 @@ private fun ContinueWatchingButton(
             contentDescription = stringResource(MR.strings.action_resume),
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(iconSize),
-        )
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun Modifier.animeSharedCover(sharedElementKey: String?): Modifier {
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    if (reduceMotion || sharedElementKey == null || sharedTransitionScope == null || animatedVisibilityScope == null) {
-        return this
-    }
-    return with(sharedTransitionScope) {
-        this@animeSharedCover.sharedElement(
-            rememberSharedContentState(key = sharedElementKey),
-            animatedVisibilityScope,
-            boundsTransform = { _, _ -> appleSpring(response = 0.38f, damping = 0.85f) },
         )
     }
 }

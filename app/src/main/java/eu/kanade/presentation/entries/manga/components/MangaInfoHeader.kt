@@ -1,6 +1,5 @@
 package eu.kanade.presentation.entries.manga.components
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -46,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -82,6 +80,7 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.entries.components.appleSharedCover
 import eu.kanade.presentation.theme.LocalCoverAmbientColor
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.manga.getNameForMangaInfo
@@ -90,8 +89,6 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import mihon.app.di.appGraph
-import mihon.core.navigation.LocalAnimatedVisibilityScope
-import mihon.core.navigation.LocalSharedTransitionScope
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.fill.Heart
 import mihon.icons.phosphor.regular.ArrowsClockwise
@@ -130,23 +127,6 @@ import tachiyomi.presentation.core.util.collectAsState
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-private fun Modifier.mangaSharedCover(sharedElementKey: String?): Modifier = composed {
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    if (reduceMotion || sharedElementKey == null || sharedTransitionScope == null || animatedVisibilityScope == null) {
-        this
-    } else {
-        with(sharedTransitionScope) {
-            this@mangaSharedCover.sharedElement(
-                rememberSharedContentState(key = sharedElementKey),
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        }
-    }
-}
 
 @Composable
 fun MangaInfoBox(
@@ -436,7 +416,7 @@ private fun MangaAndSourceTitlesLarge(
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val usePanoramaCover by uiPreferences.usePanoramaCoverMangaInfo.collectAsState()
-    val sharedModifier = Modifier.mangaSharedCover("manga_cover_${manga.id}")
+    val sharedModifier = Modifier.appleSharedCover("manga_cover_${manga.id}")
 
     Column(
         modifier = Modifier
@@ -503,7 +483,7 @@ private fun MangaAndSourceTitlesSmall(
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val usePanoramaCover by uiPreferences.usePanoramaCoverMangaInfo.collectAsState()
     val topAlignCover by uiPreferences.topAlignCover.collectAsState()
-    val sharedModifier = Modifier.mangaSharedCover("manga_cover_${manga.id}")
+    val sharedModifier = Modifier.appleSharedCover("manga_cover_${manga.id}")
 
     Column(
         modifier = Modifier

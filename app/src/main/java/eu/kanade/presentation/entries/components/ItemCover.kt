@@ -21,8 +21,8 @@ import mihon.core.navigation.LocalAnimatedVisibilityScope
 import mihon.core.navigation.LocalSharedTransitionScope
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
+import tachiyomi.presentation.core.apple.appleCoverBoundsTransform
 import tachiyomi.presentation.core.apple.applePressable
-import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 
 enum class ItemCover(val ratio: Float) {
@@ -88,7 +88,7 @@ fun Modifier.appleSharedCover(key: String?): Modifier = if (key == null) this el
             this@composed.sharedElement(
                 rememberSharedContentState(key = key),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> appleSpring(response = 0.38f, damping = 0.85f) },
+                boundsTransform = appleCoverBoundsTransform,
             )
         }
     }

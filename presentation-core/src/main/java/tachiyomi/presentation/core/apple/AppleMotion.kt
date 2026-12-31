@@ -1,6 +1,8 @@
 package tachiyomi.presentation.core.apple
 
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
@@ -49,6 +51,11 @@ fun <T> appleSpring(
         stiffness = stiffness,
         visibilityThreshold = visibilityThreshold,
     )
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+val appleCoverBoundsTransform: BoundsTransform = BoundsTransform { _, _ ->
+    appleSpring(response = 0.38f, damping = 0.85f)
 }
 
 object AppleMotion {
