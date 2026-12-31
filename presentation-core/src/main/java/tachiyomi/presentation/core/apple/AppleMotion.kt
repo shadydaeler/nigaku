@@ -4,6 +4,7 @@ import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
@@ -242,6 +243,8 @@ private class ApplePressableNode(
 }
 
 object AppleTransitions {
+    private val detailSlideEasing = CubicBezierEasing(0.22f, 0.65f, 0.32f, 1f)
+
     fun detailPush(reduceMotion: Boolean): ContentTransform {
         if (reduceMotion) return reducedMotionCrossFade()
         return ContentTransform(
@@ -254,14 +257,15 @@ object AppleTransitions {
     // Keep the grid above the outgoing input blocker as the detail screen drops away.
     fun detailPop(reduceMotion: Boolean, predictive: Boolean = false): ContentTransform {
         val duration = if (reduceMotion) AppleMotion.ReducedMotionFadeDurationMs else 160
-        val easing = if (predictive) LinearEasing else FastOutSlowInEasing
-        val fade = tween<Float>(duration, easing = easing)
+        val fade = tween<Float>(duration, easing = if (predictive) LinearEasing else FastOutSlowInEasing)
         return ContentTransform(
             targetContentEnter = fadeIn(animationSpec = fade),
             initialContentExit = if (reduceMotion) {
                 fadeOut(animationSpec = fade)
             } else {
-                slideOutVertically(animationSpec = tween(duration, easing = easing)) { height -> height / 6 }
+                // Let the slide lead the fade, then settle as the grid becomes opaque.
+                val slide = tween<IntOffset>(duration, easing = if (predictive) LinearEasing else detailSlideEasing)
+                slideOutVertically(animationSpec = slide) { height -> height / 6 }
             },
             targetContentZIndex = 1f,
             sizeTransform = null,
