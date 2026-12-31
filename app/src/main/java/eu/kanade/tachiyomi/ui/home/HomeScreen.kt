@@ -378,6 +378,7 @@ fun HomeScreen() {
                             modifier = bottomBarModifier.onSizeChanged {
                                 floatingBottomBarHeightPx = it.height
                             },
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             AnimatedVisibility(
                                 visible = isCastMiniPlayerVisible,
@@ -550,8 +551,8 @@ private fun FloatingGlassTabBar(
 
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .width(328.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
