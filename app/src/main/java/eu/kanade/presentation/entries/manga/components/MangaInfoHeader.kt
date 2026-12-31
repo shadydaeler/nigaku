@@ -433,7 +433,7 @@ private fun MangaAndSourceTitlesLarge(
                     .shadow(elevation = 10.dp, shape = AppleShapes.Medium, clip = false),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 shape = AppleShapes.Medium,
@@ -448,7 +448,7 @@ private fun MangaAndSourceTitlesLarge(
                     .shadow(elevation = 14.dp, shape = AppleShapes.Medium, clip = false),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 shape = AppleShapes.Medium,
@@ -499,7 +499,7 @@ private fun MangaAndSourceTitlesSmall(
                     .shadow(elevation = 10.dp, shape = AppleShapes.Medium, clip = false),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 shape = AppleShapes.Medium,
@@ -523,7 +523,7 @@ private fun MangaAndSourceTitlesSmall(
                         .shadow(elevation = 12.dp, shape = AppleShapes.Medium, clip = false),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(manga)
-                        .crossfade(true)
+                        .crossfade(false)
                         .build(),
                     contentDescription = stringResource(MR.strings.manga_cover),
                     shape = AppleShapes.Medium,

@@ -499,7 +499,7 @@ private fun AnimeAndSourceTitlesLarge(
                 modifier = Modifier.fillMaxWidth(),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(anime)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
@@ -511,7 +511,7 @@ private fun AnimeAndSourceTitlesLarge(
                 modifier = Modifier.fillMaxWidth(0.65f),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(anime)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
@@ -560,7 +560,7 @@ private fun AnimeAndSourceTitlesSmall(
                 modifier = Modifier.fillMaxWidth(),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(anime)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
@@ -584,7 +584,7 @@ private fun AnimeAndSourceTitlesSmall(
                         .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(anime)
-                        .crossfade(true)
+                        .crossfade(false)
                         .build(),
                     contentDescription = stringResource(MR.strings.manga_cover),
                     onClick = onCoverClick,
