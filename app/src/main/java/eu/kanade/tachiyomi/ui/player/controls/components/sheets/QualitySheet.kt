@@ -621,7 +621,7 @@ fun VideoTrack(
         if (failed && onCheck != null) {
             IconButton(onClick = onCheck) {
                 Icon(
-                    imageVector = Icons.Default.Refresh,
+                    imageVector = Phosphor.Regular.ArrowClockwise,
                     contentDescription = stringResource(AYMR.strings.player_hoster_reload),
                 )
             }
