@@ -39,6 +39,7 @@ object CastProgressSync {
 
     private const val EPISODE_ID = "episodeId"
     private const val SOURCE_ID = "sourceId"
+    private const val VIDEO_URL = "videoUrl"
     private const val GOOGLE_CAST_REPORT_MS = 1_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -59,8 +60,11 @@ object CastProgressSync {
     private var lastSavedAtMs = 0L
 
     /** Custom data that identifies [episodeId] of [sourceId] in the media sent to the device. */
-    fun episodeData(episodeId: Long?, sourceId: Long?): JSONObject? = episodeId?.let {
-        JSONObject().put(EPISODE_ID, it).apply { sourceId?.let { put(SOURCE_ID, it) } }
+    fun episodeData(episodeId: Long?, sourceId: Long?, videoUrl: String? = null): JSONObject? = episodeId?.let {
+        JSONObject().put(EPISODE_ID, it).apply {
+            sourceId?.let { put(SOURCE_ID, it) }
+            videoUrl?.takeIf { url -> url.isNotBlank() }?.let { url -> put(VIDEO_URL, url) }
+        }
     }
 
     fun episodeId(client: RemoteMediaClient): Long? =
@@ -72,7 +76,16 @@ object CastProgressSync {
     /** [episodeId] from the custom data a direct cast receiver reports. */
     fun episodeId(customData: JsonObject?): Long? = customData.long(EPISODE_ID)?.takeIf { it > 0 }
 
+    /** Original source video URL recorded in the media's custom data, if present. */
+    fun videoUrl(client: RemoteMediaClient): String? =
+        client.mediaInfo?.customData?.optString(VIDEO_URL, "")?.takeIf { it.isNotBlank() }
+
+    /** Original source video URL from the custom data a direct cast receiver reports. */
+    fun videoUrl(customData: JsonObject?): String? = customData.string(VIDEO_URL)?.takeIf { it.isNotBlank() }
+
     private fun JsonObject?.long(key: String): Long? = (this?.get(key) as? JsonPrimitive)?.longOrNull
+
+    private fun JsonObject?.string(key: String): String? = (this?.get(key) as? JsonPrimitive)?.content
 
     /**
      * Where the connected device is in [episodeId] right now, or null when it plays something else

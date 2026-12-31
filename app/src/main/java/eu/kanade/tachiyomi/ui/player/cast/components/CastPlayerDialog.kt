@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.BasicAlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -28,12 +32,17 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.google.android.gms.cast.framework.CastContext
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.ui.player.CastManager
+import eu.kanade.tachiyomi.ui.player.cast.CastBackend
+import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
+import mihon.app.di.appGraph
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.automirrored.SignOut
 import mihon.icons.phosphor.fill.Play
 import mihon.icons.phosphor.regular.FastForward
+import mihon.icons.phosphor.regular.HighDefinition
 import mihon.icons.phosphor.regular.Pause
 import mihon.icons.phosphor.regular.Rewind
 import mihon.icons.phosphor.regular.SkipBack
@@ -59,6 +68,8 @@ fun CastPlayerDialog(
     val position by castManager.positionSeconds.collectAsState()
     val duration by castManager.durationSeconds.collectAsState()
     var seekTarget by remember { mutableStateOf<Float?>(null) }
+    var showQualityDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val orientation = LocalConfiguration.current.orientation
     val haptics = currentAppleHaptics()
 
@@ -184,6 +195,24 @@ fun CastPlayerDialog(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
+
+                        FilledTonalButton(
+                            onClick = {
+                                haptics.lightImpact()
+                                showQualityDialog = true
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .applePressable(0.96f),
+                        ) {
+                            Icon(
+                                imageVector = Phosphor.Regular.HighDefinition,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = stringResource(TLMR.strings.title_cast_quality))
+                        }
                     }
                 },
                 buttons = {
@@ -219,12 +248,40 @@ fun CastPlayerDialog(
                             },
                             modifier = Modifier.applePressable(0.95f),
                         ) {
-                            Text(text = LocalContext.current.getString(R.string.ok))
+                            Text(text = context.getString(R.string.ok))
                         }
                     }
                 },
             )
         }
+    }
+
+    if (showQualityDialog) {
+        val isDirect = castManager.backend == CastBackend.DIRECT
+        val directMedia = if (isDirect) context.appGraph.directCastController.state.value?.media else null
+        val googleClient = if (!isDirect) {
+            runCatching {
+                CastContext.getSharedInstance(context.applicationContext).sessionManager.currentCastSession?.remoteMediaClient
+            }.getOrNull()
+        } else {
+            null
+        }
+        CastEpisodeQualityDialog(
+            episodeId = if (isDirect) {
+                CastProgressSync.episodeId(directMedia?.customData)
+            } else {
+                googleClient?.let(CastProgressSync::episodeId)
+            },
+            currentVideoUrl = if (isDirect) {
+                CastProgressSync.videoUrl(directMedia?.customData)
+            } else {
+                googleClient?.let(CastProgressSync::videoUrl)
+            },
+            currentContentId = if (isDirect) null else googleClient?.mediaInfo?.contentId,
+            client = googleClient,
+            directCast = isDirect,
+            onDismiss = { showQualityDialog = false },
+        )
     }
 }
 
