@@ -1,6 +1,9 @@
 package eu.kanade.presentation.entries.components
 
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.aspectRatio
@@ -85,9 +88,12 @@ fun Modifier.appleSharedCover(key: String?): Modifier = if (key == null) this el
         this
     } else {
         with(sharedTransitionScope) {
-            this@composed.sharedElement(
+            // Keep the outgoing poster under the incoming image while Coil resolves it.
+            this@composed.sharedBounds(
                 rememberSharedContentState(key = key),
                 animatedVisibilityScope = animatedVisibilityScope,
+                enter = EnterTransition.None,
+                exit = fadeOut(tween(durationMillis = 100, delayMillis = 240)),
                 boundsTransform = appleCoverBoundsTransform,
             )
         }
