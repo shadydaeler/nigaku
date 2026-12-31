@@ -457,7 +457,12 @@ private fun MangaScreenSmallImpl(
                 titleAlphaProvider = { titleAlpha },
                 backgroundAlphaProvider = { backgroundAlpha },
                 isManga = true,
-                onClickRelatedAnimes = null,
+                onClickRelatedAnimes = onRelatedMangasScreenClick.takeIf {
+                    state.source !is StubMangaSource &&
+                        relatedMangasEnabled &&
+                        !expandRelatedMangas &&
+                        showRelatedMangasInOverflow
+                },
             )
         },
         bottomBar = {
@@ -826,7 +831,12 @@ fun MangaScreenLargeImpl(
                 titleAlphaProvider = { 1f },
                 backgroundAlphaProvider = { 1f },
                 isManga = true,
-                onClickRelatedAnimes = null,
+                onClickRelatedAnimes = onRelatedMangasScreenClick.takeIf {
+                    state.source !is StubMangaSource &&
+                        relatedMangasEnabled &&
+                        !expandRelatedMangas &&
+                        showRelatedMangasInOverflow
+                },
             )
         },
         bottomBar = {
