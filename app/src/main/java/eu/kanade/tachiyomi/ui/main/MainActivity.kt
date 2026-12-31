@@ -410,15 +410,15 @@ class MainActivity : BaseActivity() {
                                             }
                                         },
                                         popTransitionSpec = {
-                                            if (initialState.isEntryDetailRoute() && !targetState.isEntryDetailRoute()) {
-                                                AppleTransitions.detailPop(reduceMotion)
+                                            if (initialState.isEntryDetailRoute()) {
+                                                AppleTransitions.detailPop()
                                             } else {
                                                 AppleTransitions.parallaxPop(reduceMotion)
                                             }
                                         },
                                         predictivePopTransitionSpec = {
-                                            if (initialState.isEntryDetailRoute() && !targetState.isEntryDetailRoute()) {
-                                                AppleTransitions.predictiveDetailPop(reduceMotion)
+                                            if (initialState.isEntryDetailRoute()) {
+                                                AppleTransitions.detailPop()
                                             } else {
                                                 AppleTransitions.predictiveParallaxPop(reduceMotion)
                                             }
