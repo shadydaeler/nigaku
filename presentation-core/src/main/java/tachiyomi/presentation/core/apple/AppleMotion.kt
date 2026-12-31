@@ -238,6 +238,39 @@ private class ApplePressableNode(
 }
 
 object AppleTransitions {
+    fun detailPush(reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) return reducedMotionCrossFade()
+        return ContentTransform(
+            targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 360, delayMillis = 30)),
+            initialContentExit = fadeOut(animationSpec = tween(durationMillis = 240)),
+            targetContentZIndex = 1f,
+        )
+    }
+
+    fun detailPop(reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) return reducedMotionCrossFade()
+        return ContentTransform(
+            targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 300)),
+            initialContentExit = fadeOut(animationSpec = tween(durationMillis = 240, delayMillis = 30)),
+            targetContentZIndex = -1f,
+        )
+    }
+
+    fun predictiveDetailPop(reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) return reducedMotionCrossFade()
+        val fadeSpec = tween<Float>(durationMillis = 300, easing = LinearEasing)
+        return ContentTransform(
+            targetContentEnter = fadeIn(animationSpec = fadeSpec),
+            initialContentExit = fadeOut(animationSpec = fadeSpec),
+            targetContentZIndex = -1f,
+        )
+    }
+
+    private fun reducedMotionCrossFade(): ContentTransform {
+        val fadeSpec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+        return fadeIn(animationSpec = fadeSpec) togetherWith fadeOut(animationSpec = fadeSpec)
+    }
+
     fun parallaxPush(reduceMotion: Boolean): ContentTransform {
         if (reduceMotion) {
             val fadeSpec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)

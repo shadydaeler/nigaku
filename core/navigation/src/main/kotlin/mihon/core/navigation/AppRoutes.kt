@@ -1,7 +1,17 @@
 package mihon.core.navigation
 
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.NavMetadataKey
+import androidx.navigation3.runtime.metadata
 import kotlinx.serialization.Serializable
+
+object EntryDetailMarker {
+    fun mark() = metadata {
+        put(Key, true)
+    }
+
+    object Key : NavMetadataKey<Boolean>
+}
 
 @Serializable
 data object HomeRoute : NavKey

@@ -128,7 +128,7 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<MangaNotesRoute> { route ->
         MangaNotesScreen(route.mangaId)
     }
-    entry<MangaRoute> { route ->
+    entry<MangaRoute>(metadata = EntryDetailMarker.mark()) { route ->
         LocalAssistContentManager.current.Provide(route) {
             MangaScreen(route.mangaId, route.fromSource)
         }
@@ -189,7 +189,7 @@ fun EntryProviderScope<NavKey>.appEntries() {
     entry<AnimeNotesRoute> { route ->
         AnimeNotesScreen(route.animeId)
     }
-    entry<AnimeRoute> { route ->
+    entry<AnimeRoute>(metadata = EntryDetailMarker.mark()) { route ->
         LocalAssistContentManager.current.Provide(route) {
             AnimeScreen(route.animeId, route.fromSource)
         }
