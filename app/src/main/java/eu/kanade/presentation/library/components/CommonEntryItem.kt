@@ -2,6 +2,7 @@ package eu.kanade.presentation.library.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -38,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -154,12 +154,9 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(GridCoverBottomShape)
             .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    1f to Color(0xBB000000),
-                ),
+                brush = GridCoverGradient,
+                shape = GridCoverBottomShape,
             )
             .fillMaxHeight(0.35f)
             .fillMaxWidth()
@@ -309,8 +306,7 @@ private fun EntryGridCover(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(GridCoverShape)
-                    .background(appleColors.accent.copy(alpha = 0.14f))
+                    .background(appleColors.accent.copy(alpha = 0.14f), GridCoverShape)
                     .border(
                         width = 2.5.dp,
                         color = appleColors.accent,
@@ -319,23 +315,27 @@ private fun EntryGridCover(
             )
         }
 
-        AnimatedVisibility(
-            visible = isSelected,
-            modifier = Modifier
-                .padding(6.dp)
-                .align(Alignment.TopEnd),
-            enter = if (reduceMotion) {
-                fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
-            } else {
-                scaleIn(appleSpring(response = 0.25f, damping = 0.85f)) + fadeIn()
-            },
-            exit = if (reduceMotion) {
-                fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
-            } else {
-                scaleOut(appleSpring(response = 0.22f, damping = 1.0f)) + fadeOut()
-            },
-        ) {
-            EntrySelectedCheckmarkRing()
+        val checkmark = remember { MutableTransitionState(isSelected) }
+        checkmark.targetState = isSelected
+        if (isSelected || !checkmark.isIdle) {
+            AnimatedVisibility(
+                visibleState = checkmark,
+                modifier = Modifier
+                    .padding(6.dp)
+                    .align(Alignment.TopEnd),
+                enter = if (reduceMotion) {
+                    fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    scaleIn(appleSpring(response = 0.25f, damping = 0.85f)) + fadeIn()
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    scaleOut(appleSpring(response = 0.22f, damping = 1.0f)) + fadeOut()
+                },
+            ) {
+                EntrySelectedCheckmarkRing()
+            }
         }
     }
 }
@@ -405,12 +405,13 @@ private fun GridItemSelectable(
             .graphicsLayer {
                 scaleX = selectedScale
                 scaleY = selectedScale
+                clip = true
+                shape = AppleShapes.Medium
             }
             .applePressable(
                 pressedScale = 0.97f,
                 interactionSource = interactionSource,
             )
-            .clip(AppleShapes.Medium)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,

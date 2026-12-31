@@ -3,6 +3,8 @@ package eu.kanade.presentation.library.components
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
@@ -20,4 +22,9 @@ internal val GridCoverBottomShape = RoundedCornerShape(
     topEnd = CornerSize(0.dp),
     bottomStart = GridCoverCornerSize,
     bottomEnd = GridCoverCornerSize,
+)
+
+internal val GridCoverGradient = Brush.verticalGradient(
+    0f to Color.Transparent,
+    1f to Color(0xBB000000),
 )
