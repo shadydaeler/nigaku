@@ -10,11 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +29,11 @@ import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.CaretUp
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -133,7 +133,7 @@ private fun QualityListItem(
         )
         if (isSelected) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = Phosphor.Regular.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -179,7 +179,7 @@ fun QueueItemRow(
                 },
                 modifier = Modifier.size(32.dp).applePressable(0.88f),
             ) {
-                Icon(Icons.Default.KeyboardArrowUp, stringResource(TLMR.strings.move_to_top), Modifier.size(20.dp))
+                Icon(Phosphor.Regular.CaretUp, stringResource(TLMR.strings.move_to_top), Modifier.size(20.dp))
             }
             IconButton(
                 onClick = {
@@ -188,7 +188,7 @@ fun QueueItemRow(
                 },
                 modifier = Modifier.size(32.dp).applePressable(0.88f),
             ) {
-                Icon(Icons.Default.KeyboardArrowDown, stringResource(TLMR.strings.move_to_bottom), Modifier.size(20.dp))
+                Icon(Phosphor.Regular.CaretDown, stringResource(TLMR.strings.move_to_bottom), Modifier.size(20.dp))
             }
             IconButton(
                 onClick = {
@@ -197,7 +197,7 @@ fun QueueItemRow(
                 },
                 modifier = Modifier.size(32.dp).applePressable(0.88f),
             ) {
-                Icon(Icons.Default.Close, stringResource(TLMR.strings.cast_remove_from_queue), Modifier.size(20.dp))
+                Icon(Phosphor.Regular.X, stringResource(TLMR.strings.cast_remove_from_queue), Modifier.size(20.dp))
             }
         }
     }

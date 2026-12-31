@@ -31,8 +31,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -82,15 +80,16 @@ import eu.kanade.tachiyomi.util.system.setUserAgent
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import logcat.LogPriority
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Refresh
-import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowLeft
+import mihon.icons.phosphor.automirrored.ArrowRight
+import mihon.icons.phosphor.automirrored.ArrowSquareOut
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.Globe
+import mihon.icons.phosphor.regular.Lock
+import mihon.icons.phosphor.regular.ShareNetwork
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
@@ -486,7 +485,7 @@ private fun SafariTopGlassHeader(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Close,
+                            imageVector = Phosphor.Regular.X,
                             contentDescription = stringResource(MR.strings.action_bar_up_description),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp),
@@ -515,7 +514,7 @@ private fun SafariTopGlassHeader(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
-                            imageVector = if (isHttps) Icons.Outlined.Lock else MaterialSymbols.Rounded.Public,
+                            imageVector = if (isHttps) Phosphor.Regular.Lock else Phosphor.Regular.Globe,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(11.dp),
@@ -633,29 +632,29 @@ private fun SafariBottomGlassBar(
         ) {
             SafariBarButton(
                 title = stringResource(MR.strings.action_webview_back),
-                icon = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                icon = Phosphor.AutoMirrored.ArrowLeft,
                 enabled = canGoBack,
                 onClick = onBack,
             )
             SafariBarButton(
                 title = stringResource(MR.strings.action_webview_forward),
-                icon = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                icon = Phosphor.AutoMirrored.ArrowRight,
                 enabled = canGoForward,
                 onClick = onForward,
             )
             SafariBarButton(
                 title = stringResource(MR.strings.action_webview_refresh),
-                icon = MaterialSymbols.Rounded.Refresh,
+                icon = Phosphor.Regular.ArrowClockwise,
                 onClick = onRefresh,
             )
             SafariBarButton(
                 title = stringResource(MR.strings.action_share),
-                icon = MaterialSymbols.Rounded.Share,
+                icon = Phosphor.Regular.ShareNetwork,
                 onClick = onShare,
             )
             SafariBarButton(
                 title = stringResource(MR.strings.action_open_in_browser),
-                icon = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                icon = Phosphor.AutoMirrored.ArrowSquareOut,
                 onClick = onOpenInBrowser,
             )
             Box(
@@ -691,7 +690,7 @@ private fun SafariBottomGlassBar(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.MoreVert,
+                            imageVector = Phosphor.Regular.DotsThreeVertical,
                             contentDescription = moreTitle,
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(21.dp),

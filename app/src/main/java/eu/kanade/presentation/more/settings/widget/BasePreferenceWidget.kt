@@ -38,8 +38,8 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import kotlinx.coroutines.delay
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.apple.currentAppleHaptics
@@ -127,7 +127,7 @@ internal fun BasePreferenceWidget(
             )
         } else if (showDisclosure) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                imageVector = Phosphor.AutoMirrored.CaretRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                 modifier = Modifier

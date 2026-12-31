@@ -12,8 +12,8 @@ import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreScreenState
 import mihon.domain.extension.model.ExtensionStore
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -47,7 +47,7 @@ fun ExtensionStoresScreen(
                 actions = {
                     IconButton(onClick = onClickRefresh) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Refresh,
+                            imageVector = Phosphor.Regular.ArrowClockwise,
                             contentDescription = stringResource(resource = MR.strings.action_webview_refresh),
                         )
                     }

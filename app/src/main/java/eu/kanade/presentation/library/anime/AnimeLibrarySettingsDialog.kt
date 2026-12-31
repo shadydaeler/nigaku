@@ -29,21 +29,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 import eu.kanade.presentation.components.AdaptiveSheet
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.library.anime.AnimeLibrarySettingsViewModel
 import eu.kanade.tachiyomi.util.system.isReleaseBuildType
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.ArrowsClockwise
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.ClockCountdown
+import mihon.icons.phosphor.regular.Compass
+import mihon.icons.phosphor.regular.SquaresFour
+import mihon.icons.phosphor.regular.Tag
+import mihon.icons.phosphor.regular.TagChevron
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.toggle
@@ -365,7 +370,7 @@ private fun ColumnScope.SortPage(
             if (mode == AnimeLibrarySort.Type.Random) {
                 BaseSortItem(
                     label = stringResource(titleRes),
-                    icon = MaterialSymbols.Rounded.Refresh
+                    icon = Phosphor.Regular.ArrowClockwise
                         .takeIf { sortingMode == AnimeLibrarySort.Type.Random },
                     onClick = {
                         screenModel.setSort(category, mode, AnimeLibrarySort.Direction.Ascending)
@@ -532,17 +537,17 @@ private fun ColumnScope.DisplayPage(
 data class GroupMode(
     val int: Int,
     val nameRes: Int,
-    val drawableRes: Int,
+    val icon: ImageVector,
 )
 
-private fun groupTypeDrawableRes(type: Int): Int {
+private fun groupTypeIcon(type: Int): ImageVector {
     return when (type) {
-        AnimeLibraryGroup.BY_STATUS -> R.drawable.ic_progress_clock_24dp
-        AnimeLibraryGroup.BY_TRACK_STATUS -> R.drawable.ic_sync_24dp
-        AnimeLibraryGroup.BY_SOURCE -> R.drawable.ic_browse_filled_24dp
-        AnimeLibraryGroup.BY_TAG -> R.drawable.ic_tag_24dp
-        AnimeLibraryGroup.UNGROUPED -> R.drawable.ic_ungroup_24dp
-        else -> R.drawable.ic_label_24dp
+        AnimeLibraryGroup.BY_STATUS -> Phosphor.Regular.ClockCountdown
+        AnimeLibraryGroup.BY_TRACK_STATUS -> Phosphor.Regular.ArrowsClockwise
+        AnimeLibraryGroup.BY_SOURCE -> Phosphor.Regular.Compass
+        AnimeLibraryGroup.BY_TAG -> Phosphor.Regular.Tag
+        AnimeLibraryGroup.UNGROUPED -> Phosphor.Regular.SquaresFour
+        else -> Phosphor.Regular.TagChevron
     }
 }
 
@@ -571,7 +576,7 @@ private fun ColumnScope.GroupPage(
             GroupMode(
                 it,
                 AnimeLibraryGroup.groupTypeStringRes(it, hasCategories),
-                groupTypeDrawableRes(it),
+                groupTypeIcon(it),
             )
         }
     }
@@ -596,7 +601,7 @@ private fun ColumnScope.GroupPage(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(
-                    painter = painterResource(groupMode.drawableRes),
+                    imageVector = groupMode.icon,
                     contentDescription = label,
                     tint = if (selected) appleColors.accent else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -607,7 +612,7 @@ private fun ColumnScope.GroupPage(
                 )
                 if (selected) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Check,
+                        imageVector = Phosphor.Regular.Check,
                         contentDescription = null,
                         tint = appleColors.accent,
                     )

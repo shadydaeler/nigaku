@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,9 +38,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.CaretUp
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -215,7 +214,7 @@ fun ExhUtils(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Refresh,
+                            imageVector = Phosphor.Regular.ArrowClockwise,
                             contentDescription = null,
                             tint = appleColors.accent,
                             modifier = Modifier.size(18.dp),
@@ -261,9 +260,9 @@ fun ExhUtils(
         ) {
             Icon(
                 imageVector = if (isVisible) {
-                    Icons.Outlined.KeyboardArrowUp
+                    Phosphor.Regular.CaretUp
                 } else {
-                    Icons.Outlined.KeyboardArrowDown
+                    Phosphor.Regular.CaretDown
                 },
                 contentDescription = null,
                 tint = appleColors.accent,
@@ -293,7 +292,7 @@ private fun ExhHelpIconButton(
             ),
     ) {
         Icon(
-            imageVector = MaterialSymbols.AutoMirroredRounded.Help,
+            imageVector = Phosphor.AutoMirrored.Question,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),

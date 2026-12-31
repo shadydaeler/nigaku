@@ -32,12 +32,12 @@ import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadItemState
 import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadQueueSummary
 import eu.kanade.tachiyomi.ui.download.anime.DownloadFormat
 import eu.kanade.tachiyomi.ui.download.anime.DownloadProgress
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Error
-import mihon.icons.materialsymbols.rounded.Pause
-import mihon.icons.materialsymbols.rounded.Schedule
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Clock
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.Pause
+import mihon.icons.phosphor.regular.WarningCircle
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -165,7 +165,7 @@ private fun AnimeDownloadProgressRing(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Error,
+                    imageVector = Phosphor.Regular.WarningCircle,
                     contentDescription = null,
                     tint = appleColors.destructive,
                     modifier = Modifier.size(22.dp),
@@ -179,7 +179,7 @@ private fun AnimeDownloadProgressRing(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Pause,
+                    imageVector = Phosphor.Regular.Pause,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -193,7 +193,7 @@ private fun AnimeDownloadProgressRing(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Schedule,
+                    imageVector = Phosphor.Regular.Clock,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -245,7 +245,7 @@ internal fun CircularDownloadRing(
         }
         if (isFinished) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Check,
+                imageVector = Phosphor.Regular.Check,
                 contentDescription = null,
                 tint = color,
                 modifier = Modifier.size(14.dp),
@@ -348,19 +348,19 @@ fun AnimeDownloadQueueSummaryCard(
     val appleColors = LocalAppleColors.current
     val (icon, badgeColor, headline) = when {
         summary.active > 0 -> Triple(
-            MaterialSymbols.Rounded.Download,
+            Phosphor.Regular.DownloadSimple,
             appleColors.accent,
             stringResource(TLMR.strings.download_summary_active, summary.active, summary.total),
         )
 
         summary.paused -> Triple(
-            MaterialSymbols.Rounded.Pause,
+            Phosphor.Regular.Pause,
             AppleOrange,
             stringResource(TLMR.strings.download_summary_paused, summary.total),
         )
 
         else -> Triple(
-            MaterialSymbols.Rounded.Schedule,
+            Phosphor.Regular.Clock,
             Color(0xFF8E8E93),
             stringResource(TLMR.strings.download_summary_queued, summary.total),
         )

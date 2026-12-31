@@ -19,9 +19,9 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.InstalledExtensionIcon
 import eu.kanade.tachiyomi.data.coil.InstalledSourceIcon
 import eu.kanade.tachiyomi.extension.manga.model.MangaExtension
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Dangerous
-import mihon.icons.materialsymbols.rounded.Warning
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Warning
+import mihon.icons.phosphor.regular.WarningOctagon
 import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.source.local.entries.manga.LocalMangaSource
@@ -39,7 +39,7 @@ fun MangaSourceIcon(
     when {
         source.isStub -> {
             Image(
-                imageVector = MaterialSymbols.Rounded.Warning,
+                imageVector = Phosphor.Regular.Warning,
                 contentDescription = null,
                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.error),
                 modifier = modifier.then(defaultModifier),
@@ -98,7 +98,7 @@ fun MangaExtensionIcon(
         }
 
         is MangaExtension.NotLoaded -> Image(
-            imageVector = MaterialSymbols.Rounded.Dangerous,
+            imageVector = Phosphor.Regular.WarningOctagon,
             contentDescription = null,
             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.error),
             modifier = modifier.then(defaultModifier),

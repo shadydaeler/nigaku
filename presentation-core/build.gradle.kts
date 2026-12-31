@@ -30,8 +30,7 @@ dependencies {
     // TAIL -->
     api(projects.i18nTail)
     // TAIL <--
-    implementation(projects.icons.materialSymbols)
-    implementation(libs.androidx.compose.materialIcons)
+    implementation(projects.icons.phosphor)
 
     // Compose
     implementation(libs.androidx.activity.compose)

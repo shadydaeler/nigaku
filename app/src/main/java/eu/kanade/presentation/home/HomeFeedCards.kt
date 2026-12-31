@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Book
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,8 +39,10 @@ import coil3.compose.AsyncImage
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.fill.Star
+import mihon.icons.phosphor.regular.Book
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -117,7 +116,7 @@ fun RatingBadge(
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Icon(
-            imageVector = Icons.Rounded.Star,
+            imageVector = Phosphor.Fill.Star,
             contentDescription = null,
             tint = Color(0xFFFFC107),
             modifier = Modifier.size(11.dp),
@@ -319,9 +318,9 @@ fun ContinueWatchingReadingCard(
         ) {
             Icon(
                 imageVector = if (isManga) {
-                    Icons.Rounded.Book
+                    Phosphor.Regular.Book
                 } else {
-                    MaterialSymbols.RoundedFilled.PlayArrow
+                    Phosphor.Fill.Play
                 },
                 contentDescription = stringResource(MR.strings.action_resume),
                 tint = Color.White,

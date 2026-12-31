@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CollectionsBookmark
-import androidx.compose.material.icons.outlined.LocalLibrary
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +28,9 @@ import eu.kanade.presentation.more.stats.components.StatsOverviewItem
 import eu.kanade.presentation.more.stats.components.StatsSectionCard
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.presentation.util.toDurationString
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Books
+import mihon.icons.phosphor.regular.Clock
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleIconBadge
@@ -101,7 +100,7 @@ private fun LazyItemScope.OverviewSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AppleIconBadge(
-                icon = Icons.Outlined.Schedule,
+                icon = Phosphor.Regular.Clock,
                 containerColor = StatsBlue,
                 size = 36.dp,
             )
@@ -132,13 +131,13 @@ private fun LazyItemScope.OverviewSection(
             StatsOverviewItem(
                 title = data.libraryAnimeCount.toString(),
                 subtitle = stringResource(MR.strings.in_library),
-                icon = Icons.Outlined.CollectionsBookmark,
+                icon = Phosphor.Regular.Books,
                 badgeColor = StatsIndigo,
             )
             StatsOverviewItem(
                 title = data.completedAnimeCount.toString(),
                 subtitle = stringResource(MR.strings.label_completed_titles),
-                icon = Icons.Outlined.LocalLibrary,
+                icon = Phosphor.Regular.Books,
                 badgeColor = StatsGreen,
             )
         }

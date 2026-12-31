@@ -2,8 +2,6 @@ package eu.kanade.tachiyomi.ui.browse.feed
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,10 +27,11 @@ import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.HomeRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.SortByAlpha
-import mihon.icons.materialsymbols.rounded.TravelExplore
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowsDownUp
+import mihon.icons.phosphor.regular.GlobeHemisphereWest
+import mihon.icons.phosphor.regular.Plus
+import mihon.icons.phosphor.regular.SortAscending
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.anime.interactor.GetRemoteAnime
 import tachiyomi.i18n.MR
@@ -81,13 +80,13 @@ fun feedTab(
             persistentListOf(
                 AppBar.Action(
                     title = stringResource(TLMR.strings.action_sort_feed),
-                    icon = Icons.Outlined.SwapVert,
+                    icon = Phosphor.Regular.ArrowsDownUp,
                     iconTint = LocalAppleColors.current.accent,
                     onClick = { showingFeedOrderScreen.value = false },
                 ),
                 AppBar.Action(
                     title = stringResource(MR.strings.action_sort),
-                    icon = MaterialSymbols.Rounded.SortByAlpha,
+                    icon = Phosphor.Regular.SortAscending,
                     onClick = { screenModel.showDialog(FeedScreenModel.Dialog.SortAlphabetically) },
                 ),
             )
@@ -96,12 +95,12 @@ fun feedTab(
             persistentListOf(
                 AppBar.Action(
                     title = stringResource(MR.strings.action_global_search),
-                    icon = MaterialSymbols.Rounded.TravelExplore,
+                    icon = Phosphor.Regular.GlobeHemisphereWest,
                     onClick = { navigator.push(GlobalAnimeSearchRoute()) },
                 ),
                 AppBar.Action(
                     title = stringResource(MR.strings.action_add),
-                    icon = MaterialSymbols.Rounded.Add,
+                    icon = Phosphor.Regular.Plus,
                     onClick = {
                         screenModel.openAddDialog()
                     },
@@ -109,7 +108,7 @@ fun feedTab(
                 // KMK -->
                 AppBar.Action(
                     title = stringResource(TLMR.strings.action_sort_feed),
-                    icon = Icons.Outlined.SwapVert,
+                    icon = Phosphor.Regular.ArrowsDownUp,
                     onClick = { showingFeedOrderScreen.value = true },
                 ),
                 // KMK <--

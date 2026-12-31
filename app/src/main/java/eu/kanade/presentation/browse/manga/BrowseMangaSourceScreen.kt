@@ -19,10 +19,10 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.formattedMessage
 import eu.kanade.tachiyomi.source.MangaSource
 import kotlinx.coroutines.flow.StateFlow
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.Globe
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.library.model.LibraryDisplayMode
@@ -83,7 +83,7 @@ fun BrowseSourceContent(
                 listOf(
                     EmptyScreenAction(
                         stringRes = MR.strings.local_source_help_guide,
-                        icon = MaterialSymbols.AutoMirroredRounded.Help,
+                        icon = Phosphor.AutoMirrored.Question,
                         onClick = onLocalSourceHelpClick,
                     ),
                 )
@@ -91,17 +91,17 @@ fun BrowseSourceContent(
                 listOf(
                     EmptyScreenAction(
                         stringRes = MR.strings.action_retry,
-                        icon = MaterialSymbols.Rounded.Refresh,
+                        icon = Phosphor.Regular.ArrowClockwise,
                         onClick = mangaList::refresh,
                     ),
                     EmptyScreenAction(
                         stringRes = MR.strings.action_open_in_web_view,
-                        icon = MaterialSymbols.Rounded.Public,
+                        icon = Phosphor.Regular.Globe,
                         onClick = onWebViewClick,
                     ),
                     EmptyScreenAction(
                         stringRes = MR.strings.label_help,
-                        icon = MaterialSymbols.AutoMirroredRounded.Help,
+                        icon = Phosphor.AutoMirrored.Question,
                         onClick = onHelpClick,
                     ),
                 )

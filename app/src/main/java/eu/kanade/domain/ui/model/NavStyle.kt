@@ -1,17 +1,16 @@
 package eu.kanade.domain.ui.model
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CollectionsBookmark
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.vectorResource
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.home.TopLevelRoute
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Books
+import mihon.icons.phosphor.regular.ClockCounterClockwise
+import mihon.icons.phosphor.regular.Compass
+import mihon.icons.phosphor.regular.Seal
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -31,10 +30,10 @@ enum class NavStyle(
     val moreIcon: ImageVector
         @Composable
         get() = when (this) {
-            MOVE_MANGA_TO_MORE -> Icons.Outlined.CollectionsBookmark
-            MOVE_UPDATES_TO_MORE -> ImageVector.vectorResource(id = R.drawable.ic_updates_outline_24dp)
-            MOVE_HISTORY_TO_MORE -> Icons.Outlined.History
-            MOVE_BROWSE_TO_MORE -> Icons.Outlined.Explore
+            MOVE_MANGA_TO_MORE -> Phosphor.Regular.Books
+            MOVE_UPDATES_TO_MORE -> Phosphor.Regular.Seal
+            MOVE_HISTORY_TO_MORE -> Phosphor.Regular.ClockCounterClockwise
+            MOVE_BROWSE_TO_MORE -> Phosphor.Regular.Compass
         }
 
     val tabs: List<TopLevelRoute>

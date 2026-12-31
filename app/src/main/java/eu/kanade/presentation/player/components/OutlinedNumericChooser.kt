@@ -20,9 +20,6 @@ package eu.kanade.presentation.player.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.RemoveCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -36,6 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.MinusCircle
+import mihon.icons.phosphor.regular.PlusCircle
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -61,7 +61,7 @@ fun OutlinedNumericChooser(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         RepeatingIconButton(onClick = { onChange(value - step) }) {
-            Icon(Icons.Filled.RemoveCircle, null)
+            Icon(Phosphor.Regular.MinusCircle, null)
         }
         var valueString by remember { mutableStateOf("$value") }
         LaunchedEffect(value) {
@@ -94,7 +94,7 @@ fun OutlinedNumericChooser(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         RepeatingIconButton(onClick = { onChange(value + step) }) {
-            Icon(Icons.Filled.AddCircle, null)
+            Icon(Phosphor.Regular.PlusCircle, null)
         }
     }
 }
@@ -117,7 +117,7 @@ fun OutlinedNumericChooser(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
     ) {
         RepeatingIconButton(onClick = { onChange(value - step) }) {
-            Icon(Icons.Filled.RemoveCircle, null)
+            Icon(Phosphor.Regular.MinusCircle, null)
         }
         var valueString by remember { mutableStateOf("$value") }
         LaunchedEffect(value) {
@@ -152,7 +152,7 @@ fun OutlinedNumericChooser(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
         RepeatingIconButton(onClick = { onChange(value + step) }) {
-            Icon(Icons.Filled.AddCircle, null)
+            Icon(Phosphor.Regular.PlusCircle, null)
         }
     }
 }

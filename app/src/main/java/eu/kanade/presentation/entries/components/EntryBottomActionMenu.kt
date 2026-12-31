@@ -26,12 +26,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Cast
-import androidx.compose.material.icons.outlined.EditCalendar
-import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -69,14 +64,20 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Label
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.RemoveDone
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowSquareOut
+import mihon.icons.phosphor.automirrored.SignIn
+import mihon.icons.phosphor.automirrored.Tag
+import mihon.icons.phosphor.regular.CalendarDots
+import mihon.icons.phosphor.regular.Checks
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.MinusCircle
+import mihon.icons.phosphor.regular.Screencast
+import mihon.icons.phosphor.regular.TagSimple
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -198,7 +199,7 @@ fun EntryBottomActionMenu(
                 if (onFillermarkClicked != null) {
                     Button(
                         title = stringResource(AYMR.strings.action_fillermark_episode),
-                        icon = Icons.Outlined.NewLabel,
+                        icon = Phosphor.Regular.TagSimple,
                         toConfirm = confirm[2],
                         onLongClick = { onLongClickItem(2) },
                         onClick = onFillermarkClicked,
@@ -217,7 +218,7 @@ fun EntryBottomActionMenu(
                     val viewed = if (isManga) MR.strings.action_mark_as_read else AYMR.strings.action_mark_as_seen
                     Button(
                         title = stringResource(viewed),
-                        icon = MaterialSymbols.Rounded.DoneAll,
+                        icon = Phosphor.Regular.Checks,
                         toConfirm = confirm[4],
                         onLongClick = { onLongClickItem(4) },
                         onClick = onMarkAsViewedClicked,
@@ -227,7 +228,7 @@ fun EntryBottomActionMenu(
                     val unviewed = if (isManga) MR.strings.action_mark_as_unread else AYMR.strings.action_mark_as_unseen
                     Button(
                         title = stringResource(unviewed),
-                        icon = MaterialSymbols.Rounded.RemoveDone,
+                        icon = Phosphor.Regular.MinusCircle,
                         toConfirm = confirm[5],
                         onLongClick = { onLongClickItem(5) },
                         onClick = onMarkAsUnviewedClicked,
@@ -250,7 +251,7 @@ fun EntryBottomActionMenu(
                 if (onDownloadClicked != null) {
                     Button(
                         title = stringResource(MR.strings.action_download),
-                        icon = MaterialSymbols.Rounded.Download,
+                        icon = Phosphor.Regular.DownloadSimple,
                         toConfirm = confirm[7],
                         onLongClick = { onLongClickItem(7) },
                         onClick = onDownloadClicked,
@@ -259,7 +260,7 @@ fun EntryBottomActionMenu(
                 if (onDeleteClicked != null) {
                     Button(
                         title = stringResource(MR.strings.action_delete),
-                        icon = MaterialSymbols.Rounded.Delete,
+                        icon = Phosphor.Regular.Trash,
                         toConfirm = confirm[8],
                         isDestructive = true,
                         onLongClick = { onLongClickItem(8) },
@@ -269,7 +270,7 @@ fun EntryBottomActionMenu(
                 if (onSetDateClicked != null) {
                     Button(
                         title = stringResource(TLMR.strings.action_set_date),
-                        icon = Icons.Outlined.EditCalendar,
+                        icon = Phosphor.Regular.CalendarDots,
                         toConfirm = confirm[9],
                         onLongClick = { onLongClickItem(9) },
                         onClick = onSetDateClicked,
@@ -278,7 +279,7 @@ fun EntryBottomActionMenu(
                 if (!isManga && onExternalClicked != null && !playerPreferences.alwaysUseExternalPlayer().get()) {
                     Button(
                         title = stringResource(AYMR.strings.action_play_externally),
-                        icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                        icon = Phosphor.AutoMirrored.ArrowSquareOut,
                         toConfirm = confirm[10],
                         onLongClick = { onLongClickItem(10) },
                         onClick = onExternalClicked,
@@ -287,7 +288,7 @@ fun EntryBottomActionMenu(
                 if (!isManga && onInternalClicked != null && playerPreferences.alwaysUseExternalPlayer().get()) {
                     Button(
                         title = stringResource(AYMR.strings.action_play_internally),
-                        icon = Icons.AutoMirrored.Outlined.Input,
+                        icon = Phosphor.AutoMirrored.SignIn,
                         toConfirm = confirm[11],
                         onLongClick = { onLongClickItem(11) },
                         onClick = onInternalClicked,
@@ -296,7 +297,7 @@ fun EntryBottomActionMenu(
                 if (!isManga && onCastClicked != null) {
                     Button(
                         title = stringResource(TLMR.strings.action_cast),
-                        icon = Icons.Outlined.Cast,
+                        icon = Phosphor.Regular.Screencast,
                         toConfirm = confirm[12],
                         onLongClick = { onLongClickItem(12) },
                         onClick = onCastClicked,
@@ -464,7 +465,7 @@ fun LibraryBottomActionMenu(
             ) {
                 Button(
                     title = stringResource(MR.strings.action_move_category),
-                    icon = MaterialSymbols.AutoMirroredRounded.Label,
+                    icon = Phosphor.AutoMirrored.Tag,
                     toConfirm = confirm[0],
                     onLongClick = { onLongClickItem(0) },
                     onClick = onChangeCategoryClicked,
@@ -472,7 +473,7 @@ fun LibraryBottomActionMenu(
                 val viewed = if (isManga) MR.strings.action_mark_as_read else AYMR.strings.action_mark_as_seen
                 Button(
                     title = stringResource(viewed),
-                    icon = MaterialSymbols.Rounded.DoneAll,
+                    icon = Phosphor.Regular.Checks,
                     toConfirm = confirm[1],
                     onLongClick = { onLongClickItem(1) },
                     onClick = onMarkAsViewedClicked,
@@ -480,7 +481,7 @@ fun LibraryBottomActionMenu(
                 val unviewed = if (isManga) MR.strings.action_mark_as_unread else AYMR.strings.action_mark_as_unseen
                 Button(
                     title = stringResource(unviewed),
-                    icon = MaterialSymbols.Rounded.RemoveDone,
+                    icon = Phosphor.Regular.MinusCircle,
                     toConfirm = confirm[2],
                     onLongClick = { onLongClickItem(2) },
                     onClick = onMarkAsUnviewedClicked,
@@ -489,7 +490,7 @@ fun LibraryBottomActionMenu(
                     var downloadExpanded by remember { mutableStateOf(false) }
                     Button(
                         title = stringResource(MR.strings.action_download),
-                        icon = MaterialSymbols.Rounded.Download,
+                        icon = Phosphor.Regular.DownloadSimple,
                         toConfirm = confirm[3],
                         onLongClick = { onLongClickItem(3) },
                         onClick = { downloadExpanded = !downloadExpanded },
@@ -505,7 +506,7 @@ fun LibraryBottomActionMenu(
                 if (showOverflow) {
                     Button(
                         title = stringResource(MR.strings.label_more),
-                        icon = MaterialSymbols.Rounded.MoreVert,
+                        icon = Phosphor.Regular.DotsThreeVertical,
                         toConfirm = false,
                         onLongClick = {},
                         onClick = { overflowExpanded = !overflowExpanded },

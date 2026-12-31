@@ -56,12 +56,12 @@ import coil3.size.Size
 import eu.kanade.presentation.entries.EditCoverAction
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.Edit
-import mihon.icons.materialsymbols.rounded.Save
-import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.FloppyDisk
+import mihon.icons.phosphor.regular.PencilSimple
+import mihon.icons.phosphor.regular.ShareNetwork
+import mihon.icons.phosphor.regular.Trash
+import mihon.icons.phosphor.regular.X
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
@@ -194,7 +194,7 @@ fun MangaCoverDialog(
                                 size = 44.dp,
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Close,
+                                    imageVector = Phosphor.Regular.X,
                                     contentDescription = stringResource(MR.strings.action_close),
                                     modifier = Modifier.size(22.dp),
                                 )
@@ -215,7 +215,7 @@ fun MangaCoverDialog(
                                     size = 40.dp,
                                 ) {
                                     Icon(
-                                        imageVector = MaterialSymbols.Rounded.Share,
+                                        imageVector = Phosphor.Regular.ShareNetwork,
                                         contentDescription = stringResource(MR.strings.action_share),
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -226,7 +226,7 @@ fun MangaCoverDialog(
                                     size = 40.dp,
                                 ) {
                                     Icon(
-                                        imageVector = MaterialSymbols.Rounded.Save,
+                                        imageVector = Phosphor.Regular.FloppyDisk,
                                         contentDescription = stringResource(MR.strings.action_save),
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -238,7 +238,7 @@ fun MangaCoverDialog(
                                         size = 40.dp,
                                     ) {
                                         Icon(
-                                            imageVector = MaterialSymbols.Rounded.Edit,
+                                            imageVector = Phosphor.Regular.PencilSimple,
                                             contentDescription = stringResource(MR.strings.action_edit_cover),
                                             modifier = Modifier.size(20.dp),
                                         )
@@ -250,7 +250,7 @@ fun MangaCoverDialog(
                                             size = 40.dp,
                                         ) {
                                             Icon(
-                                                imageVector = MaterialSymbols.Rounded.Delete,
+                                                imageVector = Phosphor.Regular.Trash,
                                                 contentDescription = stringResource(MR.strings.action_delete),
                                                 tint = appleColors.destructive,
                                                 modifier = Modifier.size(20.dp),

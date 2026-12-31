@@ -15,9 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +47,9 @@ import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.X
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.LocalAppleColors
@@ -220,7 +220,7 @@ fun HomeFeedScreen(
                             add(
                                 EmptyScreenAction(
                                     stringRes = MR.strings.label_all_media,
-                                    icon = Icons.Outlined.Close,
+                                    icon = Phosphor.Regular.X,
                                     onClick = { selectedMediaType = MediaType.ALL },
                                 ),
                             )
@@ -228,7 +228,7 @@ fun HomeFeedScreen(
                         add(
                             EmptyScreenAction(
                                 stringRes = MR.strings.action_retry,
-                                icon = Icons.Outlined.Refresh,
+                                icon = Phosphor.Regular.ArrowClockwise,
                                 onClick = { screenModel.refresh() },
                             ),
                         )

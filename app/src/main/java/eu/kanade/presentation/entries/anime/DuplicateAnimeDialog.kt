@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,9 +18,10 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.SwapCalls
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowsLeftRight
+import mihon.icons.phosphor.regular.Book
+import mihon.icons.phosphor.regular.Plus
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -79,7 +78,7 @@ fun DuplicateAnimeDialog(
             ) {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.action_show_manga),
-                    icon = Icons.Outlined.Book,
+                    icon = Phosphor.Regular.Book,
                     onPreferenceClick = {
                         haptics.lightImpact()
                         onDismissRequest()
@@ -91,7 +90,7 @@ fun DuplicateAnimeDialog(
 
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.action_migrate_duplicate),
-                    icon = MaterialSymbols.Rounded.SwapCalls,
+                    icon = Phosphor.Regular.ArrowsLeftRight,
                     onPreferenceClick = {
                         haptics.lightImpact()
                         onDismissRequest()
@@ -103,7 +102,7 @@ fun DuplicateAnimeDialog(
 
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.action_add_anyway),
-                    icon = MaterialSymbols.Rounded.Add,
+                    icon = Phosphor.Regular.Plus,
                     onPreferenceClick = {
                         haptics.confirm()
                         onDismissRequest()

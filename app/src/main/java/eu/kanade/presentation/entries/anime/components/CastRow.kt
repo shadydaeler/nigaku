@@ -40,8 +40,8 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import eu.kanade.tachiyomi.animesource.model.Credit
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Person
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.User
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -175,7 +175,7 @@ private fun CastPlaceholderAvatar() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Person,
+            imageVector = Phosphor.Regular.User,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(32.dp),

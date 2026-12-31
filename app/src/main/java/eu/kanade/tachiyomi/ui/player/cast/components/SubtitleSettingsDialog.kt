@@ -15,13 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.LineStyle
-import androidx.compose.material.icons.filled.Opacity
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.TextFormat
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -47,6 +40,13 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DropHalf
+import mihon.icons.phosphor.regular.LineSegments
+import mihon.icons.phosphor.regular.PaintBucket
+import mihon.icons.phosphor.regular.Palette
+import mihon.icons.phosphor.regular.TextAa
+import mihon.icons.phosphor.regular.TextT
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -88,7 +88,7 @@ fun SubtitleSettingsDialog(
                 ) {
                     SettingSection(
                         title = stringResource(TLMR.strings.cast_subtitle_font_size),
-                        icon = Icons.Default.FormatSize,
+                        icon = Phosphor.Regular.TextAa,
                     ) {
                         Column {
                             Text(
@@ -114,7 +114,7 @@ fun SubtitleSettingsDialog(
                     }
                     SettingSection(
                         title = stringResource(TLMR.strings.cast_subtitle_text_color),
-                        icon = Icons.Default.Palette,
+                        icon = Phosphor.Regular.Palette,
                     ) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -137,7 +137,7 @@ fun SubtitleSettingsDialog(
                     // Background Color Section
                     SettingSection(
                         title = stringResource(TLMR.strings.cast_subtitle_background),
-                        icon = Icons.Default.FormatColorFill,
+                        icon = Phosphor.Regular.PaintBucket,
                     ) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -160,7 +160,7 @@ fun SubtitleSettingsDialog(
                     // Shadow Section
                     SettingSection(
                         title = stringResource(TLMR.strings.cast_subtitle_shadow),
-                        icon = Icons.Default.Opacity,
+                        icon = Phosphor.Regular.DropHalf,
                     ) {
                         Column {
                             Row(
@@ -202,7 +202,7 @@ fun SubtitleSettingsDialog(
                     // Font Family Section
                     SettingSection(
                         title = stringResource(TLMR.strings.cast_subtitle_font_family),
-                        icon = Icons.Default.TextFormat,
+                        icon = Phosphor.Regular.TextT,
                     ) {
                         FontFamilySelector(
                             selectedFamily = fontFamily,
@@ -216,7 +216,7 @@ fun SubtitleSettingsDialog(
                     // Border Style Section
                     SettingSection(
                         title = stringResource(TLMR.strings.cast_subtitle_border_style),
-                        icon = Icons.Default.LineStyle,
+                        icon = Phosphor.Regular.LineSegments,
                     ) {
                         BorderStyleSelector(
                             selectedStyle = borderStyle,

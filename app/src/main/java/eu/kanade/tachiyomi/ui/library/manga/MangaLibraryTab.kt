@@ -50,8 +50,8 @@ import mihon.core.navigation.GlobalMangaSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaMigrationConfigRoute
 import mihon.core.navigation.MangaRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.category.model.Category
@@ -216,7 +216,7 @@ fun MangaLibraryTab() {
                     actions = listOf(
                         EmptyScreenAction(
                             stringRes = MR.strings.getting_started_guide,
-                            icon = MaterialSymbols.AutoMirroredRounded.Help,
+                            icon = Phosphor.AutoMirrored.Question,
                             onClick = { handler.openUri(GETTING_STARTED_URL) },
                         ),
                     ),

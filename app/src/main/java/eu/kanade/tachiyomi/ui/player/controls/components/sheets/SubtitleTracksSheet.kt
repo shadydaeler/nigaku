@@ -25,10 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreTime
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +37,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import kotlinx.collections.immutable.ImmutableList
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Info
+import mihon.icons.phosphor.regular.Palette
+import mihon.icons.phosphor.regular.Timer
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
@@ -79,7 +79,7 @@ fun SubtitlesSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                         ) {
-                            Icon(imageVector = Icons.Default.Palette, contentDescription = null)
+                            Icon(imageVector = Phosphor.Regular.Palette, contentDescription = null)
                             Text(text = stringResource(AYMR.strings.player_sheets_track_palette))
                         }
                     }
@@ -94,7 +94,7 @@ fun SubtitlesSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                         ) {
-                            Icon(imageVector = Icons.Default.MoreTime, contentDescription = null)
+                            Icon(imageVector = Phosphor.Regular.Timer, contentDescription = null)
                             Text(text = stringResource(AYMR.strings.player_sheets_track_delay))
                         }
                     }
@@ -120,7 +120,7 @@ fun SubtitlesSheet(
                 verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                 horizontalAlignment = Alignment.Start,
             ) {
-                Icon(Icons.Outlined.Info, null)
+                Icon(Phosphor.Regular.Info, null)
                 Text(
                     text = stringResource(AYMR.strings.player_sheets_subtitles_footer_secondary_sid_no_styles),
                     style = AppleTypography.footnote,

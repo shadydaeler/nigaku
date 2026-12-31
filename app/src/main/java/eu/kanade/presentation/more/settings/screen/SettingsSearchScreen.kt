@@ -49,8 +49,8 @@ import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsPlayerSc
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsSubtitleScreen
 import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsTorrentScreen
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -253,7 +253,7 @@ private fun SearchResult(
                                         )
                                     }
                                     Icon(
-                                        imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                                        imageVector = Phosphor.AutoMirrored.CaretRight,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                         modifier = Modifier.size(20.dp),

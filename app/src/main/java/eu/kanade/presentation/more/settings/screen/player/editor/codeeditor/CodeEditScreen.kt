@@ -24,9 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Undo
-import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,9 +60,10 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.more.settings.screen.player.editor.components.UnsavedChangesDialog
 import kotlinx.collections.immutable.persistentListOf
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Code
-import mihon.icons.materialsymbols.rounded.Save
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowUUpLeft
+import mihon.icons.phosphor.regular.Code
+import mihon.icons.phosphor.regular.FloppyDisk
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -133,7 +131,7 @@ fun CodeEditScreen(filePath: String) {
                         actions = persistentListOf(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_save),
-                                icon = Icons.Outlined.Save,
+                                icon = Phosphor.Regular.FloppyDisk,
                                 onClick = {
                                     haptics.confirm()
                                     screenModel.save()
@@ -328,7 +326,7 @@ private fun FloatingCodeActionPill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CodePillAction(
-            icon = Icons.AutoMirrored.Rounded.Undo,
+            icon = Phosphor.AutoMirrored.ArrowUUpLeft,
             label = "Undo",
             enabled = canUndo,
             tint = MaterialTheme.colorScheme.onSurface,
@@ -341,7 +339,7 @@ private fun FloatingCodeActionPill(
                 .background(appleColors.separator),
         )
         CodePillAction(
-            icon = MaterialSymbols.Rounded.Code,
+            icon = Phosphor.Regular.Code,
             label = "Format",
             enabled = true,
             tint = MaterialTheme.colorScheme.onSurface,
@@ -354,7 +352,7 @@ private fun FloatingCodeActionPill(
                 .background(appleColors.separator),
         )
         CodePillAction(
-            icon = MaterialSymbols.Rounded.Save,
+            icon = Phosphor.Regular.FloppyDisk,
             label = stringResource(MR.strings.action_save),
             enabled = canSave,
             tint = if (canSave) appleColors.accent else MaterialTheme.colorScheme.onSurfaceVariant,

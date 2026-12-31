@@ -6,9 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,12 +18,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DragHandle
-import mihon.icons.materialsymbols.rounded.Edit
-import mihon.icons.materialsymbols.rounded.Visibility
-import mihon.icons.materialsymbols.rounded.VisibilityOff
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DotsSixVertical
+import mihon.icons.phosphor.regular.Eye
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.Lock
+import mihon.icons.phosphor.regular.LockOpen
+import mihon.icons.phosphor.regular.PencilSimple
+import mihon.icons.phosphor.regular.Trash
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.category.model.Category
 import tachiyomi.i18n.MR
@@ -98,7 +97,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.DragHandle,
+                imageVector = Phosphor.Regular.DotsSixVertical,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -121,7 +120,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 },
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Edit,
+                    imageVector = Phosphor.Regular.PencilSimple,
                     contentDescription = stringResource(MR.strings.action_rename_category),
                 )
             }
@@ -133,9 +132,9 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 content = {
                     Icon(
                         imageVector = if (category.hidden) {
-                            MaterialSymbols.Rounded.Visibility
+                            Phosphor.Regular.Eye
                         } else {
-                            MaterialSymbols.Rounded.VisibilityOff
+                            Phosphor.Regular.EyeSlash
                         },
                         contentDescription = stringResource(AYMR.strings.action_hide),
                     )
@@ -148,7 +147,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 },
             ) {
                 Icon(
-                    imageVector = if (category.secret) Icons.Outlined.Lock else Icons.Outlined.LockOpen,
+                    imageVector = if (category.secret) Phosphor.Regular.Lock else Phosphor.Regular.LockOpen,
                     contentDescription = stringResource(
                         if (category.secret) {
                             TLMR.strings.action_make_category_not_secret
@@ -166,7 +165,7 @@ fun ReorderableCollectionItemScope.CategoryListItem(
                 },
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Delete,
+                    imageVector = Phosphor.Regular.Trash,
                     contentDescription = stringResource(MR.strings.action_delete),
                     tint = appleColors.destructive,
                 )

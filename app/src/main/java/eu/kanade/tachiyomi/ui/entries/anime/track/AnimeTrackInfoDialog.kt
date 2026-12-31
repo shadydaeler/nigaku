@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -96,6 +94,8 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.rememberNavigator
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
@@ -735,7 +735,7 @@ private fun AnimeTrackDateRemoverScreen(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
         icon = {
             Icon(
-                imageVector = Icons.Default.Delete,
+                imageVector = Phosphor.Regular.Trash,
                 contentDescription = null,
             )
         },
@@ -1045,7 +1045,7 @@ private fun TrackerAnimeRemoveScreen(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
         icon = {
             Icon(
-                imageVector = Icons.Default.Delete,
+                imageVector = Phosphor.Regular.Trash,
                 contentDescription = null,
             )
         },

@@ -21,8 +21,8 @@ import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Globe
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.domain.source.anime.model.SavedSearch
@@ -285,7 +285,7 @@ fun SourceFeedToolbar(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_web_view),
                                     onClick = { onWebViewClick() },
-                                    icon = MaterialSymbols.Rounded.Public,
+                                    icon = Phosphor.Regular.Globe,
                                 ),
                             )
                         }

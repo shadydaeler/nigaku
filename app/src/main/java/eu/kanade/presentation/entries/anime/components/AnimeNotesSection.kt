@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.EditNote
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.NotePencil
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -87,7 +87,7 @@ fun AnimeNotesSection(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.EditNote,
+                            imageVector = Phosphor.Regular.NotePencil,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )

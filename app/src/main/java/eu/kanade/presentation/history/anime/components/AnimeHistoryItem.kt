@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,8 +26,9 @@ import eu.kanade.presentation.history.HistoryResumeOrbButton
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.util.lang.toTimestampString
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Heart
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.domain.history.anime.model.AnimeHistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -139,7 +138,7 @@ fun AnimeHistoryItem(
 
         if (!history.coverData.isAnimeFavorite) {
             HistoryActionIconButton(
-                icon = Icons.Outlined.FavoriteBorder,
+                icon = Phosphor.Regular.Heart,
                 contentDescription = stringResource(MR.strings.add_to_library),
                 onClick = onClickFavorite,
             )
@@ -151,7 +150,7 @@ fun AnimeHistoryItem(
         )
 
         HistoryActionIconButton(
-            icon = MaterialSymbols.Rounded.Delete,
+            icon = Phosphor.Regular.Trash,
             contentDescription = stringResource(MR.strings.action_delete),
             onClick = onClickDelete,
         )

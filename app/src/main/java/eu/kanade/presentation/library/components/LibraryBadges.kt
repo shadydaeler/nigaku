@@ -16,9 +16,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Folder
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.Folder
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
@@ -35,7 +35,7 @@ internal fun DownloadsBadge(count: Int) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Download,
+                imageVector = Phosphor.Regular.DownloadSimple,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = 0.92f),
                 modifier = Modifier.size(11.dp),
@@ -82,7 +82,7 @@ internal fun LanguageBadge(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Folder,
+                imageVector = Phosphor.Regular.Folder,
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(12.dp),

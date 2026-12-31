@@ -207,6 +207,7 @@ dependencies {
     implementation(projects.i18nTail)
     // TAIL
     implementation(projects.icons.materialSymbols)
+    implementation(projects.icons.phosphor)
     implementation(projects.icons.simpleIcons)
     implementation(libs.androidx.compose.materialIcons)
     implementation(projects.core.archive)

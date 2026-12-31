@@ -55,9 +55,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.SkipNext
-import mihon.icons.materialsymbols.rounded.SkipPrevious
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.SkipBack
+import mihon.icons.phosphor.regular.SkipForward
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
@@ -249,7 +249,7 @@ fun HorizontalChapterNavigator(
                     onClick = if (isRtl) onNextChapter else onPreviousChapter,
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.SkipPrevious,
+                        imageVector = Phosphor.Regular.SkipBack,
                         contentDescription = stringResource(
                             if (isRtl) MR.strings.action_next_chapter else MR.strings.action_previous_chapter,
                         ),
@@ -311,7 +311,7 @@ fun HorizontalChapterNavigator(
                     onClick = if (isRtl) onPreviousChapter else onNextChapter,
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.SkipNext,
+                        imageVector = Phosphor.Regular.SkipForward,
                         contentDescription = stringResource(
                             if (isRtl) MR.strings.action_previous_chapter else MR.strings.action_next_chapter,
                         ),
@@ -361,7 +361,7 @@ fun VerticalChapterNavigator(
                 onClick = onPreviousChapter,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.SkipPrevious,
+                    imageVector = Phosphor.Regular.SkipBack,
                     contentDescription = stringResource(MR.strings.action_previous_chapter),
                     modifier = Modifier.rotate(90f),
                 )
@@ -410,7 +410,7 @@ fun VerticalChapterNavigator(
                 onClick = onNextChapter,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.SkipNext,
+                    imageVector = Phosphor.Regular.SkipForward,
                     contentDescription = stringResource(MR.strings.action_next_chapter),
                     modifier = Modifier.rotate(90f),
                 )

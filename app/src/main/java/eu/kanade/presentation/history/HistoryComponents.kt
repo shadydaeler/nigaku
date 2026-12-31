@@ -26,8 +26,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.datetime.LocalDate
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
@@ -113,7 +113,7 @@ internal fun HistoryResumeOrbButton(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                imageVector = Phosphor.Fill.Play,
                 contentDescription = contentDescription,
                 tint = appleColors.accent,
                 modifier = Modifier.size(20.dp),

@@ -37,8 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.MagnifyingGlass
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -138,7 +138,7 @@ internal fun BrowseSpotlightSearchPill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Search,
+            imageVector = Phosphor.Regular.MagnifyingGlass,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),

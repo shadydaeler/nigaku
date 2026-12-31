@@ -20,9 +20,6 @@ package eu.kanade.tachiyomi.ui.player.controls
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,8 +33,12 @@ import eu.kanade.tachiyomi.ui.player.execute
 import eu.kanade.tachiyomi.ui.player.executeLongPress
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.CornersOut
+import mihon.icons.phosphor.regular.PictureInPicture
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.appleSmokedGlass
 import tachiyomi.presentation.core.i18n.stringResource
@@ -91,14 +92,16 @@ fun BottomRightPlayerControls(
         ) {
             if (isPipAvailable) {
                 ControlsButton(
-                    icon = Icons.Default.PictureInPictureAlt,
+                    icon = Phosphor.Regular.PictureInPicture,
+                    title = stringResource(AYMR.strings.pref_category_pip),
                     onClick = onPipClick,
                     horizontalSpacing = 10.dp,
                 )
             }
 
             ControlsButton(
-                icon = Icons.Default.AspectRatio,
+                icon = Phosphor.Regular.CornersOut,
+                title = stringResource(TLMR.strings.cycle_aspect_ratio),
                 onClick = onAspectClick,
                 horizontalSpacing = 10.dp,
             )

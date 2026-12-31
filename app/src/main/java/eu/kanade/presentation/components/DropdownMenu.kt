@@ -21,10 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowRight
-import mihon.icons.materialsymbols.rounded.RadioButtonChecked
-import mihon.icons.materialsymbols.rounded.RadioButtonUnchecked
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.Circle
+import mihon.icons.phosphor.regular.RadioButton
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -115,13 +115,13 @@ fun RadioMenuItem(
         trailingIcon = {
             if (isChecked) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.RadioButtonChecked,
+                    imageVector = Phosphor.Regular.RadioButton,
                     contentDescription = stringResource(MR.strings.selected),
                     tint = checkedTint,
                 )
             } else {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.RadioButtonUnchecked,
+                    imageVector = Phosphor.Regular.Circle,
                     contentDescription = stringResource(MR.strings.not_selected),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 )
@@ -159,7 +159,7 @@ fun NestedMenuItem(
             },
             trailingIcon = {
                 Icon(
-                    imageVector = MaterialSymbols.AutoMirroredRounded.ArrowRight,
+                    imageVector = Phosphor.AutoMirrored.CaretRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

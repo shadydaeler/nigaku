@@ -72,14 +72,13 @@ import eu.kanade.tachiyomi.util.system.launchRequestPackageInstallsPermission
 import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.domain.extension.model.ExtensionStore
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.Refresh
-import mihon.icons.materialsymbols.rounded.Settings
-import mihon.icons.materialsymbols.rounded.VerifiedUser
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.Gear
+import mihon.icons.phosphor.regular.Info
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -147,7 +146,7 @@ fun MangaExtensionScreen(
                         actions = listOf(
                             EmptyScreenAction(
                                 stringRes = MR.strings.extensionStores,
-                                icon = MaterialSymbols.Rounded.Settings,
+                                icon = Phosphor.Regular.Gear,
                                 onClick = { navigator.push(ExtensionStoresRoute(isManga = true)) },
                             ),
                         ),
@@ -676,7 +675,7 @@ private fun ExtensionItemActions(
                         },
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Close,
+                            imageVector = Phosphor.Regular.X,
                             contentDescription = stringResource(MR.strings.action_cancel),
                         )
                     }
@@ -685,7 +684,7 @@ private fun ExtensionItemActions(
 
             installStep is InstallStep.Error -> {
                 ExtensionSplitButton(
-                    icon = MaterialSymbols.Rounded.Refresh,
+                    icon = Phosphor.Regular.ArrowClockwise,
                     contentDescription = stringResource(MR.strings.action_retry),
                     onClick = { onClickItemAction(extension) },
                     menuItems = listOfNotNull(
@@ -698,7 +697,7 @@ private fun ExtensionItemActions(
 
             extension is MangaExtension.Available -> {
                 ExtensionSplitButton(
-                    icon = MaterialSymbols.Rounded.Download,
+                    icon = Phosphor.Regular.DownloadSimple,
                     contentDescription = stringResource(MR.strings.ext_install),
                     onClick = { onClickItemAction(extension) },
                     menuItems = listOfNotNull(secondaryAction),
@@ -708,7 +707,7 @@ private fun ExtensionItemActions(
 
             extension is MangaExtension.Installed && extension.hasUpdate -> {
                 ExtensionSplitButton(
-                    icon = MaterialSymbols.Rounded.Download,
+                    icon = Phosphor.Regular.DownloadSimple,
                     contentDescription = stringResource(MR.strings.ext_update),
                     onClick = { onClickItemAction(extension) },
                     menuItems = listOfNotNull(secondaryAction),
@@ -735,7 +734,7 @@ private fun ExtensionItemActions(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Settings,
+                        imageVector = Phosphor.Regular.Gear,
                         contentDescription = stringResource(MR.strings.action_settings),
                         tint = appleColors.accent,
                         modifier = Modifier.size(18.dp),
@@ -758,7 +757,7 @@ private fun ExtensionItemActions(
                         },
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Info,
+                            imageVector = Phosphor.Regular.Info,
                             contentDescription = secondaryAction?.first,
                             tint = appleColors.destructive,
                         )
@@ -807,7 +806,7 @@ fun ExtensionSplitButton(
                         .applePressable(pressedScale = 0.90f, interactionSource = overflowInteraction),
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.MoreVert,
+                        imageVector = Phosphor.Regular.DotsThreeVertical,
                         contentDescription = stringResource(MR.strings.action_menu),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),

@@ -26,9 +26,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +41,11 @@ import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import eu.kanade.tachiyomi.ui.player.controls.components.CurrentChapter
 import eu.kanade.tachiyomi.ui.player.controls.components.PlaybackSpeedDropdown
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DeviceRotate
+import mihon.icons.phosphor.regular.LockOpen
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
@@ -80,12 +81,14 @@ fun BottomLeftPlayerControls(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ControlsButton(
-                icon = Icons.Default.LockOpen,
+                icon = Phosphor.Regular.LockOpen,
+                title = stringResource(TLMR.strings.lock_player_controls),
                 onClick = onLockControls,
                 horizontalSpacing = 10.dp,
             )
             ControlsButton(
-                icon = Icons.Default.ScreenRotation,
+                icon = Phosphor.Regular.DeviceRotate,
+                title = stringResource(TLMR.strings.cycle_player_rotation),
                 onClick = onCycleRotation,
                 horizontalSpacing = 10.dp,
             )

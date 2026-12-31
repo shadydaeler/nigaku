@@ -21,10 +21,10 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.ArrowUpward
-import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.ArrowUp
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -175,7 +175,7 @@ fun FeedActionsDialog(
                 if (canMoveUp) {
                     TextPreferenceWidget(
                         title = stringResource(TLMR.strings.action_move_up),
-                        icon = MaterialSymbols.Rounded.ArrowUpward,
+                        icon = Phosphor.Regular.ArrowUp,
                         onPreferenceClick = {
                             haptics.contextClick()
                             onDismissRequest()
@@ -188,7 +188,7 @@ fun FeedActionsDialog(
                 if (canMoveDown) {
                     TextPreferenceWidget(
                         title = stringResource(TLMR.strings.action_move_down),
-                        icon = MaterialSymbols.Rounded.ArrowDownward,
+                        icon = Phosphor.Regular.ArrowDown,
                         onPreferenceClick = {
                             haptics.contextClick()
                             onDismissRequest()
@@ -200,7 +200,7 @@ fun FeedActionsDialog(
 
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.action_delete),
-                    icon = MaterialSymbols.Rounded.Delete,
+                    icon = Phosphor.Regular.Trash,
                     iconTint = appleColors.destructive,
                     onPreferenceClick = {
                         haptics.lightImpact()

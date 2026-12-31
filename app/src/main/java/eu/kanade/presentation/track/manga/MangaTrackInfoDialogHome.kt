@@ -57,9 +57,9 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.ui.entries.manga.track.MangaTrackItem
 import eu.kanade.tachiyomi.util.lang.toJavaLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.VisibilityOff
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.EyeSlash
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -203,7 +203,7 @@ private fun TrackInfoItem(
                                 modifier = Modifier.absoluteOffset(x = (-5).dp),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.VisibilityOff,
+                                    imageVector = Phosphor.Regular.EyeSlash,
                                     contentDescription = stringResource(MR.strings.tracked_privately),
                                     modifier = Modifier.size(14.dp),
                                 )
@@ -442,7 +442,7 @@ fun TrackInfoItemMenu(
                 ),
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.MoreVert,
+                imageVector = Phosphor.Regular.DotsThreeVertical,
                 contentDescription = stringResource(MR.strings.label_more),
             )
         }

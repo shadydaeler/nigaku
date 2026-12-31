@@ -6,9 +6,10 @@ import dev.icerock.moko.resources.StringResource
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.ScreenLockLandscape
 import mihon.icons.materialsymbols.rounded.ScreenLockPortrait
-import mihon.icons.materialsymbols.rounded.ScreenRotation
 import mihon.icons.materialsymbols.rounded.StayCurrentLandscape
 import mihon.icons.materialsymbols.rounded.StayCurrentPortrait
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DeviceRotate
 import tachiyomi.i18n.MR
 
 enum class ReaderOrientation(
@@ -20,13 +21,13 @@ enum class ReaderOrientation(
     DEFAULT(
         ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
         MR.strings.label_default,
-        MaterialSymbols.Rounded.ScreenRotation,
+        Phosphor.Regular.DeviceRotate,
         0x00000000,
     ),
     FREE(
         ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,
         MR.strings.rotation_free,
-        MaterialSymbols.Rounded.ScreenRotation,
+        Phosphor.Regular.DeviceRotate,
         0x00000008,
     ),
     PORTRAIT(

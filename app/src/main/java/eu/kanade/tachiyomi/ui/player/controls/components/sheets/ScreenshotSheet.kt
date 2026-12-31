@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Photo
-import androidx.compose.material.icons.outlined.Save
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +18,10 @@ import eu.kanade.presentation.player.components.PlayerSheet
 import eu.kanade.presentation.player.components.SwitchPreference
 import eu.kanade.tachiyomi.ui.player.ArtType
 import eu.kanade.tachiyomi.ui.player.controls.components.dialogs.PlayerDialog
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.FloppyDisk
+import mihon.icons.phosphor.regular.Image
+import mihon.icons.phosphor.regular.ShareNetwork
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -64,27 +64,27 @@ fun ScreenshotSheet(
                 ActionButton(
                     modifier = Modifier.weight(1f),
                     title = stringResource(MR.strings.set_as_cover),
-                    icon = Icons.Outlined.Photo,
+                    icon = Phosphor.Regular.Image,
                     onClick = { setArtTypeAs = ArtType.Cover },
                 )
                 ActionButton(
                     modifier = Modifier.weight(1f),
                     title = stringResource(AYMR.strings.set_as_background),
-                    icon = Icons.Outlined.Photo,
+                    icon = Phosphor.Regular.Image,
                     onClick = { setArtTypeAs = ArtType.Background },
                 )
                 if (isLocalSource) {
                     ActionButton(
                         modifier = Modifier.weight(1f),
                         title = stringResource(AYMR.strings.set_as_thumbnail),
-                        icon = Icons.Outlined.Photo,
+                        icon = Phosphor.Regular.Image,
                         onClick = { setArtTypeAs = ArtType.Thumbnail },
                     )
                 }
                 ActionButton(
                     modifier = Modifier.weight(1f),
                     title = stringResource(MR.strings.action_share),
-                    icon = Icons.Outlined.Share,
+                    icon = Phosphor.Regular.ShareNetwork,
                     onClick = {
                         onShare { takeScreenshot(cachePath, showSubtitles)!! }
                     },
@@ -92,7 +92,7 @@ fun ScreenshotSheet(
                 ActionButton(
                     modifier = Modifier.weight(1f),
                     title = stringResource(MR.strings.action_save),
-                    icon = Icons.Outlined.Save,
+                    icon = Phosphor.Regular.FloppyDisk,
                     onClick = {
                         onSave { takeScreenshot(cachePath, showSubtitles)!! }
                     },

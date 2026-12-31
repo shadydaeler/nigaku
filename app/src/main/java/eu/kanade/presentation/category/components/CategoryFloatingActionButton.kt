@@ -7,8 +7,8 @@ import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Plus
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -28,7 +28,7 @@ fun CategoryFloatingActionButton(
 
     SmallExtendedFloatingActionButton(
         text = { Text(text = stringResource(MR.strings.action_add), style = AppleTypography.headline) },
-        icon = { Icon(imageVector = MaterialSymbols.Rounded.Add, contentDescription = null) },
+        icon = { Icon(imageVector = Phosphor.Regular.Plus, contentDescription = null) },
         onClick = {
             haptics.lightImpact()
             onCreate()

@@ -39,8 +39,8 @@ import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.ui.updates.manga.MangaUpdatesItem
 import kotlinx.datetime.LocalDate
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.Bookmark
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.BookmarkSimple
 import tachiyomi.domain.updates.manga.model.MangaUpdatesWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -265,7 +265,7 @@ private fun MangaUpdatesUiItem(
                 }
                 if (update.bookmark) {
                     Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                        imageVector = Phosphor.Fill.BookmarkSimple,
                         contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                         modifier = Modifier.size(14.dp),
                         tint = appleColors.accent,

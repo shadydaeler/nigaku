@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Info
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Info
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.i18n.stringResource
@@ -35,7 +35,7 @@ internal fun InfoWidget(text: String) {
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Info,
+            imageVector = Phosphor.Regular.Info,
             contentDescription = null,
             tint = contentColor,
             modifier = Modifier

@@ -23,9 +23,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Error
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.WarningCircle
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -114,7 +114,7 @@ fun GlobalSearchResultItem(
                     )
                 }
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                    imageVector = Phosphor.AutoMirrored.CaretRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -157,7 +157,7 @@ fun GlobalSearchErrorResultItem(message: String?) {
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Error,
+                imageVector = Phosphor.Regular.WarningCircle,
                 contentDescription = null,
                 tint = appleColors.destructive,
                 modifier = Modifier.size(20.dp),

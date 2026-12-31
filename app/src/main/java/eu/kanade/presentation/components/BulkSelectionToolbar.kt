@@ -11,8 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.persistentListOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.Favorite
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Heart
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionBackground
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -57,7 +59,7 @@ fun BulkSelectionToolbar(
                             add(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_select_all),
-                                    icon = Icons.Filled.SelectAll,
+                                    icon = Phosphor.Regular.SelectionAll,
                                     onClick = onSelectAll,
                                 ),
                             )
@@ -66,7 +68,7 @@ fun BulkSelectionToolbar(
                             add(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_select_inverse),
-                                    icon = Icons.Outlined.FlipToBack,
+                                    icon = Phosphor.Regular.SelectionBackground,
                                     onClick = onReverseSelection,
                                 ),
                             )
@@ -89,7 +91,7 @@ fun BulkSelectionToolbar(
                             add(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.add_to_library),
-                                    icon = MaterialSymbols.RoundedFilled.Favorite,
+                                    icon = Phosphor.Fill.Heart,
                                     onClick = {
                                         if (selectedCount > 0) {
                                             onChangeCategoryClick()

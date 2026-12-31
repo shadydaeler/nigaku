@@ -1,12 +1,9 @@
 package eu.kanade.tachiyomi.ui.player.controls
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,9 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,9 +23,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
 import `is`.xyz.mpv.Utils
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.regular.Pause
+import mihon.icons.phosphor.regular.SkipBack
+import mihon.icons.phosphor.regular.SkipForward
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -56,6 +56,7 @@ fun MiddlePlayerControls(
     areControlsLocked: Boolean,
     showLoadingCircle: Boolean,
     paused: Boolean,
+    reduceMotion: Boolean,
     gestureSeekAmount: Pair<Int, Int>?,
     onPlayPauseClick: () -> Unit,
 
@@ -81,7 +82,8 @@ fun MiddlePlayerControls(
             exit = exit,
         ) {
             ControlsButton(
-                icon = Icons.Filled.SkipPrevious,
+                icon = Phosphor.Regular.SkipBack,
+                title = stringResource(AYMR.strings.action_previous_episode),
                 onClick = onSkipPrevious,
                 iconSize = 28.dp,
                 enabled = hasPrevious,
@@ -90,7 +92,6 @@ fun MiddlePlayerControls(
             )
         }
 
-        val icon = AnimatedImageVector.animatedVectorResource(R.drawable.anim_play_to_pause)
         val interaction = remember { MutableInteractionSource() }
         when {
             gestureSeekAmount != null -> {
@@ -155,11 +156,20 @@ fun MiddlePlayerControls(
                             .padding(18.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Image(
-                            painter = rememberAnimatedVectorPainter(icon, !paused),
-                            modifier = Modifier.size(40.dp),
-                            contentDescription = null,
-                        )
+                        Crossfade(
+                            targetState = paused,
+                            animationSpec = playerControlsEnterAnimationSpec(reduceMotion),
+                            label = "playPause",
+                        ) { showPlay ->
+                            Icon(
+                                imageVector = if (showPlay) Phosphor.Fill.Play else Phosphor.Regular.Pause,
+                                contentDescription = stringResource(
+                                    if (showPlay) AYMR.strings.action_play else MR.strings.action_pause,
+                                ),
+                                tint = Color.White,
+                                modifier = Modifier.size(40.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -171,7 +181,8 @@ fun MiddlePlayerControls(
             exit = exit,
         ) {
             ControlsButton(
-                icon = Icons.Filled.SkipNext,
+                icon = Phosphor.Regular.SkipForward,
+                title = stringResource(AYMR.strings.action_next_episode),
                 onClick = onSkipNext,
                 iconSize = 28.dp,
                 enabled = hasNext,

@@ -19,11 +19,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.ArrowUpward
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DragHandle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.ArrowUp
+import mihon.icons.phosphor.regular.DotsSixVertical
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
@@ -65,7 +65,7 @@ fun FeedOrderListItem(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.DragHandle,
+            imageVector = Phosphor.Regular.DotsSixVertical,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = dragHandleModifier
@@ -89,7 +89,7 @@ fun FeedOrderListItem(
             enabled = canMoveUp,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.ArrowUpward,
+                imageVector = Phosphor.Regular.ArrowUp,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
@@ -102,7 +102,7 @@ fun FeedOrderListItem(
             enabled = canMoveDown,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                imageVector = Phosphor.Regular.ArrowDown,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
             )
@@ -114,7 +114,7 @@ fun FeedOrderListItem(
             },
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Delete,
+                imageVector = Phosphor.Regular.Trash,
                 contentDescription = stringResource(MR.strings.action_delete),
                 tint = appleColors.destructive,
                 modifier = Modifier.size(20.dp),

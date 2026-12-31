@@ -62,11 +62,11 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.ExpandMore
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Plus
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.manga.model.Manga
@@ -357,7 +357,7 @@ fun EditMangaDialog(
                                     color = appleColors.accent,
                                 )
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.ExpandMore,
+                                    imageVector = Phosphor.Regular.CaretDown,
                                     contentDescription = null,
                                     tint = appleColors.accent,
                                     modifier = Modifier.size(18.dp),
@@ -379,7 +379,7 @@ fun EditMangaDialog(
                                     trailingIcon = if (index == selectedStatusIndex) {
                                         {
                                             Icon(
-                                                imageVector = MaterialSymbols.Rounded.Check,
+                                                imageVector = Phosphor.Regular.Check,
                                                 contentDescription = null,
                                                 tint = appleColors.accent,
                                                 modifier = Modifier.size(18.dp),
@@ -489,7 +489,7 @@ fun EditMangaDialog(
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Icon(
-                                        imageVector = MaterialSymbols.Rounded.Close,
+                                        imageVector = Phosphor.Regular.X,
                                         contentDescription = stringResource(MR.strings.action_delete),
                                         tint = appleColors.accent,
                                         modifier = Modifier.size(14.dp),
@@ -524,7 +524,7 @@ fun EditMangaDialog(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Add,
+                                    imageVector = Phosphor.Regular.Plus,
                                     contentDescription = null,
                                     tint = appleColors.accent,
                                     modifier = Modifier.size(15.dp),

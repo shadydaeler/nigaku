@@ -84,12 +84,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
-import mihon.icons.materialsymbols.rounded.Cancel
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowLeft
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.MagnifyingGlass
+import mihon.icons.phosphor.regular.X
+import mihon.icons.phosphor.regular.XCircle
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleMotion
@@ -209,7 +209,7 @@ fun AppBar(
                             .applePressable(pressedScale = 0.90f, interactionSource = interactionSource),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Close,
+                            imageVector = Phosphor.Regular.X,
                             contentDescription = stringResource(MR.strings.action_cancel),
                         )
                     }
@@ -324,7 +324,7 @@ internal fun TopLevelTitleRow(
                     listOf(
                         AppBar.Action(
                             title = stringResource(MR.strings.action_search),
-                            icon = MaterialSymbols.Rounded.Search,
+                            icon = Phosphor.Regular.MagnifyingGlass,
                             onClick = onSearch,
                         ),
                     ),
@@ -465,7 +465,7 @@ fun AppBarActions(
                     ),
             ) {
                 Icon(
-                    MaterialSymbols.Rounded.MoreVert,
+                    Phosphor.Regular.DotsThreeVertical,
                     contentDescription = stringResource(
                         MR.strings.action_menu_overflow_description,
                     ),
@@ -596,7 +596,7 @@ fun SearchToolbar(
                                 ),
                         ) {
                             Icon(
-                                MaterialSymbols.Rounded.Search,
+                                Phosphor.Regular.MagnifyingGlass,
                                 contentDescription = stringResource(MR.strings.action_search),
                             )
                         }
@@ -814,7 +814,7 @@ fun AppleLargeTopBar(
                                     .applePressable(pressedScale = 0.90f, interactionSource = searchBtnInteraction),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Search,
+                                    imageVector = Phosphor.Regular.MagnifyingGlass,
                                     contentDescription = stringResource(MR.strings.action_search),
                                 )
                             }
@@ -995,7 +995,7 @@ private fun ApplePillSearchField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Search,
+            imageVector = Phosphor.Regular.MagnifyingGlass,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
@@ -1060,7 +1060,7 @@ private fun ApplePillSearchField(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Cancel,
+                    imageVector = Phosphor.Regular.XCircle,
                     contentDescription = stringResource(MR.strings.action_reset),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -1098,7 +1098,7 @@ fun UpIcon(
     navigationIcon: ImageVector? = null,
 ) {
     val icon = navigationIcon
-        ?: MaterialSymbols.AutoMirroredRounded.ArrowBack
+        ?: Phosphor.AutoMirrored.ArrowLeft
     Icon(
         imageVector = icon,
         contentDescription = stringResource(MR.strings.action_bar_up_description),

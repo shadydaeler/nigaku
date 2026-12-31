@@ -26,12 +26,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BorderColor
-import androidx.compose.material.icons.filled.FormatColorFill
-import androidx.compose.material.icons.filled.FormatColorReset
-import androidx.compose.material.icons.filled.FormatColorText
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Icon
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.IconToggleButton
@@ -61,6 +55,12 @@ import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.SubtitlePreferences
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Eraser
+import mihon.icons.phosphor.regular.PaintBucket
+import mihon.icons.phosphor.regular.Palette
+import mihon.icons.phosphor.regular.PencilLine
+import mihon.icons.phosphor.regular.TextAUnderline
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
@@ -90,7 +90,7 @@ fun SubtitleSettingsColorsCard(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.Palette, null)
+                Icon(Phosphor.Regular.Palette, null)
                 Text(stringResource(AYMR.strings.player_sheets_sub_colors_title))
             }
         },
@@ -126,9 +126,9 @@ fun SubtitleSettingsColorsCard(
                     ) {
                         Icon(
                             when (type) {
-                                SubColorType.Text -> Icons.Default.FormatColorText
-                                SubColorType.Border -> Icons.Default.BorderColor
-                                SubColorType.Background -> Icons.Default.FormatColorFill
+                                SubColorType.Text -> Phosphor.Regular.TextAUnderline
+                                SubColorType.Border -> Phosphor.Regular.PencilLine
+                                SubColorType.Background -> Phosphor.Regular.PaintBucket
                             },
                             null,
                         )
@@ -151,7 +151,7 @@ fun SubtitleSettingsColorsCard(
                         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Default.FormatColorReset, null)
+                        Icon(Phosphor.Regular.Eraser, null)
                         Text(stringResource(MR.strings.action_reset))
                     }
                 }

@@ -9,14 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +30,14 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.ui.player.CastManager
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.SignOut
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.regular.FastForward
+import mihon.icons.phosphor.regular.Pause
+import mihon.icons.phosphor.regular.Rewind
+import mihon.icons.phosphor.regular.SkipBack
+import mihon.icons.phosphor.regular.SkipForward
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -128,7 +128,7 @@ fun CastPlayerDialog(
                                 },
                                 modifier = Modifier.applePressable(0.88f),
                             ) {
-                                Icon(Icons.Default.SkipPrevious, stringResource(TLMR.strings.cast_previous_video))
+                                Icon(Phosphor.Regular.SkipBack, stringResource(TLMR.strings.cast_previous_video))
                             }
                             IconButton(
                                 onClick = {
@@ -137,7 +137,7 @@ fun CastPlayerDialog(
                                 },
                                 modifier = Modifier.applePressable(0.88f),
                             ) {
-                                Icon(Icons.Default.FastRewind, stringResource(TLMR.strings.cast_rewind_30s))
+                                Icon(Phosphor.Regular.Rewind, stringResource(TLMR.strings.cast_rewind_30s))
                             }
                             IconButton(
                                 onClick = {
@@ -147,7 +147,7 @@ fun CastPlayerDialog(
                                 modifier = Modifier.applePressable(0.88f),
                             ) {
                                 Icon(
-                                    if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    if (isPlaying) Phosphor.Regular.Pause else Phosphor.Fill.Play,
                                     stringResource(if (isPlaying) TLMR.strings.cast_pause else TLMR.strings.cast_play),
                                 )
                             }
@@ -158,7 +158,7 @@ fun CastPlayerDialog(
                                 },
                                 modifier = Modifier.applePressable(0.88f),
                             ) {
-                                Icon(Icons.Default.FastForward, stringResource(TLMR.strings.cast_forward_30s))
+                                Icon(Phosphor.Regular.FastForward, stringResource(TLMR.strings.cast_forward_30s))
                             }
                             IconButton(
                                 onClick = {
@@ -167,7 +167,7 @@ fun CastPlayerDialog(
                                 },
                                 modifier = Modifier.applePressable(0.88f),
                             ) {
-                                Icon(Icons.Default.SkipNext, stringResource(TLMR.strings.cast_next_video))
+                                Icon(Phosphor.Regular.SkipForward, stringResource(TLMR.strings.cast_next_video))
                             }
                         }
 
@@ -205,7 +205,7 @@ fun CastPlayerDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ExitToApp,
+                                    Phosphor.AutoMirrored.SignOut,
                                     contentDescription = stringResource(TLMR.strings.cast_end_session),
                                     modifier = Modifier.padding(end = 6.dp),
                                 )

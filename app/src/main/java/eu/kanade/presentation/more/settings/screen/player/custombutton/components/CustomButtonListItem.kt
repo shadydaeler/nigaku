@@ -7,9 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Star
-import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,10 +20,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DragHandle
-import mihon.icons.materialsymbols.rounded.Edit
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Star
+import mihon.icons.phosphor.regular.DotsSixVertical
+import mihon.icons.phosphor.regular.PencilSimple
+import mihon.icons.phosphor.regular.Star
+import mihon.icons.phosphor.regular.Trash
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
@@ -78,7 +77,7 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.DragHandle,
+                imageVector = Phosphor.Regular.DotsSixVertical,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -100,7 +99,7 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
             )
 
             val starColor = Color(0xFFFDD835)
-            val starImage = if (isFavorite) Icons.Outlined.Star else Icons.Outlined.StarOutline
+            val starImage = if (isFavorite) Phosphor.Fill.Star else Phosphor.Regular.Star
             IconButton(
                 onClick = {
                     haptics.contextClick()
@@ -121,7 +120,7 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
                 },
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Edit,
+                    imageVector = Phosphor.Regular.PencilSimple,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     contentDescription = stringResource(MR.strings.action_edit),
                     modifier = Modifier.size(20.dp),
@@ -134,7 +133,7 @@ fun ReorderableCollectionItemScope.CustomButtonListItem(
                 },
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Delete,
+                    imageVector = Phosphor.Regular.Trash,
                     tint = appleColors.destructive,
                     contentDescription = stringResource(MR.strings.action_delete),
                     modifier = Modifier.size(20.dp),

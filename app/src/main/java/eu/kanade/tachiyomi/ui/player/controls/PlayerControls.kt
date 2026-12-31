@@ -34,8 +34,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -97,6 +95,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Lock
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import tachiyomi.presentation.core.apple.appleSpring
@@ -400,7 +401,8 @@ fun PlayerControls(
                     },
                 ) {
                     ControlsButton(
-                        icon = Icons.Filled.Lock,
+                        icon = Phosphor.Regular.Lock,
+                        title = stringResource(TLMR.strings.unlock_player_controls),
                         onClick = { viewModel.unlockControls() },
                         smoked = true,
                     )
@@ -421,6 +423,7 @@ fun PlayerControls(
                 ) {
                     val showLoadingCircle by playerPreferences.showLoadingCircle().collectAsState()
                     MiddlePlayerControls(
+                        reduceMotion = reduceMotion,
                         hasPrevious = hasPreviousEpisode,
                         onSkipPrevious = { viewModel.changeEpisode(true) },
                         hasNext = hasNextEpisode,

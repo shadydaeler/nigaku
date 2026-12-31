@@ -15,9 +15,9 @@ import eu.kanade.presentation.components.RadioMenuItem
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.MangaSource
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ViewList
-import mihon.icons.materialsymbols.rounded.ViewModule
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.List
+import mihon.icons.phosphor.regular.SquaresFour
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -58,9 +58,9 @@ fun BrowseMangaSourceToolbar(
                         AppBar.Action(
                             title = stringResource(MR.strings.action_display_mode),
                             icon = if (displayMode == LibraryDisplayMode.List) {
-                                MaterialSymbols.AutoMirroredRounded.ViewList
+                                Phosphor.AutoMirrored.List
                             } else {
-                                MaterialSymbols.Rounded.ViewModule
+                                Phosphor.Regular.SquaresFour
                             },
                             onClick = { selectingDisplayMode = true },
                         ),
