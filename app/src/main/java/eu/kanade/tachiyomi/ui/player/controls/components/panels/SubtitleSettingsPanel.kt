@@ -33,9 +33,6 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +49,10 @@ import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import eu.kanade.tachiyomi.ui.player.controls.CARDS_MAX_WIDTH
 import `is`.xyz.mpv.MPV
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowLeft
+import mihon.icons.phosphor.regular.X
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -108,7 +109,10 @@ fun SubtitleSettingsPanel(
                                 .applePressable(0.88f)
                                 .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f),
                         ) {
-                            Icon(imageVector = Icons.AutoMirrored.Default.ArrowBack, contentDescription = null)
+                            Icon(
+                                imageVector = Phosphor.AutoMirrored.ArrowLeft,
+                                contentDescription = stringResource(MR.strings.action_bar_up_description),
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors().copy(containerColor = Color.Transparent),
@@ -157,7 +161,10 @@ fun SubtitleSettingsPanel(
                             .applePressable(0.88f)
                             .appleSmokedGlass(shape = AppleShapes.Capsule, alpha = 0.68f),
                     ) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = null)
+                        Icon(
+                            imageVector = Phosphor.Regular.X,
+                            contentDescription = stringResource(MR.strings.action_close),
+                        )
                     }
                 }
                 repeat(3) { cards(it, Modifier) }

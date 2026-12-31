@@ -32,13 +32,12 @@ import kotlinx.collections.immutable.persistentSetOf
 import mihon.domain.extension.model.ExtensionStore
 import mihon.domain.extension.model.ExtensionStore.Companion.ANIMETAIL_SIGNATURE
 import mihon.domain.extension.model.ExtensionStore.Companion.KEIYOUSHI_SIGNATURE
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Label
-import mihon.icons.materialsymbols.rounded.ContentCopy
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Visibility
-import mihon.icons.materialsymbols.rounded.VisibilityOff
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Copy
+import mihon.icons.phosphor.regular.Eye
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.Globe
+import mihon.icons.phosphor.regular.Trash
 import mihon.icons.simpleicons.Discord
 import mihon.icons.simpleicons.SimpleIcons
 import tachiyomi.i18n.MR
@@ -143,7 +142,7 @@ private fun ExtensionStoresListItem(
                 ) {
                     IconButton(onClick = onOpenWebsite) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Public,
+                            imageVector = Phosphor.Regular.Globe,
                             contentDescription = stringResource(MR.strings.action_open_in_browser),
                         )
                     }
@@ -159,7 +158,7 @@ private fun ExtensionStoresListItem(
 
                     IconButton(onClick = onCopy) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.ContentCopy,
+                            imageVector = Phosphor.Regular.Copy,
                             contentDescription = stringResource(MR.strings.action_copy_to_clipboard),
                         )
                     }
@@ -168,9 +167,9 @@ private fun ExtensionStoresListItem(
                     IconButton(onClick = if (isDisabled) onEnable else onDisable) {
                         Icon(
                             imageVector = if (isDisabled) {
-                                MaterialSymbols.Rounded.VisibilityOff
+                                Phosphor.Regular.EyeSlash
                             } else {
-                                MaterialSymbols.Rounded.Visibility
+                                Phosphor.Regular.Eye
                             },
                             contentDescription = stringResource(MR.strings.action_disable),
                         )
@@ -179,7 +178,7 @@ private fun ExtensionStoresListItem(
 
                     IconButton(onClick = onDelete) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Delete,
+                            imageVector = Phosphor.Regular.Trash,
                             contentDescription = stringResource(MR.strings.action_delete),
                         )
                     }

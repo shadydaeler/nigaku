@@ -36,19 +36,6 @@ valkyrie {
             sourceFolder = "rounded"
             autoMirror = false
         }
-
-        nested {
-            name = "RoundedFilled"
-            sourceFolder = "roundedFilled"
-            autoMirror = false
-        }
-
-        // https://github.com/ComposeGears/Valkyrie/pull/1019
-        nested {
-            name = "AutoMirroredRounded"
-            sourceFolder = "autoMirroredRounded"
-            autoMirror = true
-        }
     }
 }
 

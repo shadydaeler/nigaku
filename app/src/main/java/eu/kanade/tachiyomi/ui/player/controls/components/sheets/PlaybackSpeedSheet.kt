@@ -27,10 +27,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -48,6 +44,11 @@ import eu.kanade.presentation.player.components.SliderItem
 import eu.kanade.presentation.player.components.SwitchPreference
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowCounterClockwise
+import mihon.icons.phosphor.regular.Plus
+import mihon.icons.phosphor.regular.X
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.ApplePillButton
@@ -104,7 +105,7 @@ fun PlaybackSpeedSheet(
                     },
                     modifier = Modifier.applePressable(0.90f),
                 ) {
-                    Icon(Icons.Default.RestartAlt, null)
+                    Icon(Phosphor.Regular.ArrowCounterClockwise, null)
                 }
                 LazyRow(
                     modifier = Modifier
@@ -132,8 +133,8 @@ fun PlaybackSpeedSheet(
                                 .applePressable(0.94f),
                             trailingIcon = {
                                 Icon(
-                                    Icons.Default.Close,
-                                    null,
+                                    Phosphor.Regular.X,
+                                    contentDescription = stringResource(MR.strings.action_remove),
                                     modifier = Modifier
                                         .clickable {
                                             haptics.lightImpact()
@@ -153,7 +154,7 @@ fun PlaybackSpeedSheet(
                     },
                     modifier = Modifier.applePressable(0.90f),
                 ) {
-                    Icon(Icons.Default.Add, null)
+                    Icon(Phosphor.Regular.Plus, null)
                 }
             }
             AppleInsetDivider(
@@ -206,7 +207,7 @@ fun PlaybackSpeedSheet(
                     },
                     modifier = Modifier.applePressable(0.90f),
                 ) {
-                    Icon(imageVector = Icons.Default.RestartAlt, contentDescription = null)
+                    Icon(imageVector = Phosphor.Regular.ArrowCounterClockwise, contentDescription = null)
                 }
             }
         }

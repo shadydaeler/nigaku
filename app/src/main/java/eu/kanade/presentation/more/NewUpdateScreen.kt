@@ -19,9 +19,9 @@ import com.halilibo.richtext.ui.material3.RichText
 import com.halilibo.richtext.ui.string.RichTextStringStyle
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreenModel
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
-import mihon.icons.materialsymbols.rounded.NewReleases
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowSquareOut
+import mihon.icons.phosphor.regular.Seal
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.ApplePillButton
@@ -44,7 +44,7 @@ fun NewUpdateScreen(
     val appleColors = LocalAppleColors.current
 
     InfoScreen(
-        icon = MaterialSymbols.Rounded.NewReleases,
+        icon = Phosphor.Regular.Seal,
         headingText = stringResource(MR.strings.update_check_notification_update_available),
         subtitleText = versionName,
         acceptText = when (stage) {
@@ -98,7 +98,7 @@ fun NewUpdateScreen(
                     style = AppleTypography.subheadline,
                 )
                 Icon(
-                    imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                    imageVector = Phosphor.AutoMirrored.ArrowSquareOut,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

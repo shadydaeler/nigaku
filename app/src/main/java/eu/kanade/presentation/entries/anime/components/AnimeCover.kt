@@ -17,9 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.ColorPainter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -27,6 +25,8 @@ import coil3.compose.AsyncImagePainter
 import eu.kanade.presentation.entries.components.appleSharedCover
 import eu.kanade.presentation.util.rememberResourceBitmapPainter
 import eu.kanade.tachiyomi.R
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.BookOpen
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.asAnimeCover
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -176,7 +176,7 @@ enum class AnimeCoverHide(private val ratio: Float) {
             modifier = modifierColored,
         ) {
             Image(
-                imageVector = ImageVector.vectorResource(R.drawable.ic_baseline_menu_book_24),
+                imageVector = Phosphor.Regular.BookOpen,
                 contentDescription = contentDescription,
                 modifier = Modifier
                     .size(32.dp)

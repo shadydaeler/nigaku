@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -37,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import kotlinx.collections.immutable.ImmutableList
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Timer
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.applePressable
@@ -73,7 +73,7 @@ fun AudioTracksSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                         ) {
-                            Icon(imageVector = Icons.Default.MoreTime, contentDescription = null)
+                            Icon(imageVector = Phosphor.Regular.Timer, contentDescription = null)
                             Text(text = stringResource(AYMR.strings.player_sheets_track_delay))
                         }
                     }

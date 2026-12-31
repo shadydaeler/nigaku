@@ -9,15 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Audiotrack
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Gesture
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.PlayCircleOutline
-import androidx.compose.material.icons.outlined.Subtitles
-import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -43,8 +34,16 @@ import mihon.core.navigation.Navigator
 import mihon.core.navigation.PlayerSettingsCustomButtonRoute
 import mihon.core.navigation.PlayerSettingsEditorRoute
 import mihon.core.navigation.SettingsSearchRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Code
+import mihon.icons.phosphor.regular.Cpu
+import mihon.icons.phosphor.regular.HandSwipeRight
+import mihon.icons.phosphor.regular.MagnifyingGlass
+import mihon.icons.phosphor.regular.MusicNote
+import mihon.icons.phosphor.regular.NotePencil
+import mihon.icons.phosphor.regular.PlayCircle
+import mihon.icons.phosphor.regular.Subtitles
+import mihon.icons.phosphor.regular.Terminal
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -105,7 +104,7 @@ data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
                             persistentListOf(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_search),
-                                    icon = MaterialSymbols.Rounded.Search,
+                                    icon = Phosphor.Regular.MagnifyingGlass,
                                     onClick = { navigator.navigate(SettingsSearchRoute(isPlayer = true), twoPane) },
                                 ),
                             ),
@@ -203,35 +202,35 @@ data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
                 Item(
                     titleRes = AYMR.strings.pref_player_internal,
                     subtitleRes = AYMR.strings.pref_player_internal_summary,
-                    icon = Icons.Outlined.PlayCircleOutline,
+                    icon = Phosphor.Regular.PlayCircle,
                     badgeColor = Color(0xFF007AFF),
                     screen = PlayerSettingsPlayerScreen,
                 ),
                 Item(
                     titleRes = AYMR.strings.pref_player_gestures,
                     subtitleRes = AYMR.strings.pref_player_gestures_summary,
-                    icon = Icons.Outlined.Gesture,
+                    icon = Phosphor.Regular.HandSwipeRight,
                     badgeColor = Color(0xFFFF9500),
                     screen = PlayerSettingsGesturesScreen,
                 ),
                 Item(
                     titleRes = AYMR.strings.pref_player_decoder,
                     subtitleRes = AYMR.strings.pref_player_decoder_summary,
-                    icon = Icons.Outlined.Memory,
+                    icon = Phosphor.Regular.Cpu,
                     badgeColor = Color(0xFF5856D6),
                     screen = PlayerSettingsDecoderScreen,
                 ),
                 Item(
                     titleRes = AYMR.strings.pref_player_subtitle,
                     subtitleRes = AYMR.strings.pref_player_subtitle_summary,
-                    icon = Icons.Outlined.Subtitles,
+                    icon = Phosphor.Regular.Subtitles,
                     badgeColor = Color(0xFF34C759),
                     screen = PlayerSettingsSubtitleScreen,
                 ),
                 Item(
                     titleRes = AYMR.strings.pref_player_audio,
                     subtitleRes = AYMR.strings.pref_player_audio_summary,
-                    icon = Icons.Outlined.Audiotrack,
+                    icon = Phosphor.Regular.MusicNote,
                     badgeColor = Color(0xFFFF2D55),
                     screen = PlayerSettingsAudioScreen,
                 ),
@@ -240,14 +239,14 @@ data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
                 Item(
                     titleRes = AYMR.strings.pref_player_custom_button,
                     subtitleRes = AYMR.strings.pref_player_custom_button_summary,
-                    icon = Icons.Outlined.Terminal,
+                    icon = Phosphor.Regular.Terminal,
                     badgeColor = Color(0xFFAF52DE),
                     screen = PlayerSettingsCustomButtonRoute,
                 ),
                 Item(
                     titleRes = AYMR.strings.pref_player_editor,
                     subtitleRes = AYMR.strings.pref_player_editor_summary,
-                    icon = Icons.Outlined.EditNote,
+                    icon = Phosphor.Regular.NotePencil,
                     badgeColor = Color(0xFF32ADE6),
                     screen = PlayerSettingsEditorRoute,
                 ),
@@ -263,7 +262,7 @@ data class PlayerSettingsMainScreen(val mainSettings: Boolean) : NavKey {
                 Item(
                     titleRes = AYMR.strings.pref_player_advanced,
                     subtitleRes = AYMR.strings.pref_player_advanced_summary,
-                    icon = Icons.Outlined.Code,
+                    icon = Phosphor.Regular.Code,
                     badgeColor = Color(0xFF8E8E93),
                     screen = PlayerSettingsAdvancedScreen,
                 ),

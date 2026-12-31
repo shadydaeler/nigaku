@@ -29,8 +29,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ExpandMore
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.CaretDown
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
@@ -81,7 +81,7 @@ fun CollapsibleBox(
             Spacer(modifier = Modifier.weight(1f))
 
             Icon(
-                imageVector = MaterialSymbols.Rounded.ExpandMore,
+                imageVector = Phosphor.Regular.CaretDown,
                 contentDescription = null,
                 modifier = Modifier.rotate(iconRotation),
             )

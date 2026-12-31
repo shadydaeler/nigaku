@@ -77,12 +77,12 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.track.model.AnimeTrackSearch
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Search
-import mihon.icons.materialsymbols.rounded.VisibilityOff
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowLeft
+import mihon.icons.phosphor.fill.CheckCircle
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.MagnifyingGlass
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -158,7 +158,7 @@ fun AnimeTrackerSearch(
                                 .applePressable(pressedScale = 0.90f, interactionSource = backInteraction),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                                imageVector = Phosphor.AutoMirrored.ArrowLeft,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
@@ -176,7 +176,7 @@ fun AnimeTrackerSearch(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.Search,
+                                imageVector = Phosphor.Regular.MagnifyingGlass,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
@@ -221,7 +221,7 @@ fun AnimeTrackerSearch(
                                     .applePressable(pressedScale = 0.90f, interactionSource = clearInteraction),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Close,
+                                    imageVector = Phosphor.Regular.X,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -280,7 +280,7 @@ fun AnimeTrackerSearch(
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.VisibilityOff,
+                                    imageVector = Phosphor.Regular.EyeSlash,
                                     contentDescription = stringResource(MR.strings.action_toggle_private_on),
                                 )
                             }
@@ -381,7 +381,7 @@ private fun SearchResultItem(
         ) {
             if (selected) {
                 Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                    imageVector = Phosphor.Fill.CheckCircle,
                     contentDescription = null,
                     modifier = Modifier.align(Alignment.TopEnd),
                     tint = appleColors.accent,

@@ -72,12 +72,12 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.track.model.MangaTrackSearch
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Search
-import mihon.icons.materialsymbols.rounded.VisibilityOff
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowLeft
+import mihon.icons.phosphor.fill.CheckCircle
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.MagnifyingGlass
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -150,7 +150,7 @@ fun MangaTrackerSearch(
                             .applePressable(pressedScale = 0.90f, interactionSource = backInteraction),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                            imageVector = Phosphor.AutoMirrored.ArrowLeft,
                             contentDescription = stringResource(MR.strings.action_close),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
@@ -167,7 +167,7 @@ fun MangaTrackerSearch(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Search,
+                            imageVector = Phosphor.Regular.MagnifyingGlass,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -204,7 +204,7 @@ fun MangaTrackerSearch(
                                 modifier = Modifier.size(24.dp),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Close,
+                                    imageVector = Phosphor.Regular.X,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp),
@@ -262,7 +262,7 @@ fun MangaTrackerSearch(
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.VisibilityOff,
+                                imageVector = Phosphor.Regular.EyeSlash,
                                 contentDescription = stringResource(MR.strings.action_toggle_private_on),
                                 modifier = Modifier.size(20.dp),
                             )
@@ -368,7 +368,7 @@ private fun SearchResultItem(
         Box(modifier = Modifier.padding(12.dp)) {
             if (selected) {
                 Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                    imageVector = Phosphor.Fill.CheckCircle,
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.TopEnd)

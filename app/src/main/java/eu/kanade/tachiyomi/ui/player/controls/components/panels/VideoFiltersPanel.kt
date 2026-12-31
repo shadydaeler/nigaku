@@ -26,9 +26,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +46,9 @@ import eu.kanade.tachiyomi.ui.player.controls.panelCardsColors
 import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Info
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -128,7 +128,7 @@ fun FiltersCard(
                 ) {
                     Text(text = stringResource(MR.strings.action_reset))
                 }
-                ControlsButton(Icons.Default.Close, onClose)
+                ControlsButton(Phosphor.Regular.X, onClose, title = stringResource(MR.strings.action_close))
             }
         }
         AppleInsetDivider(startIndent = 0.dp)
@@ -156,7 +156,7 @@ fun FiltersCard(
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                     horizontalAlignment = Alignment.Start,
                 ) {
-                    Icon(Icons.Outlined.Info, null)
+                    Icon(Phosphor.Regular.Info, null)
                     Text(
                         text = stringResource(AYMR.strings.player_sheets_filters_warning),
                         style = AppleTypography.footnote,

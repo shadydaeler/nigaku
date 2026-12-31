@@ -20,12 +20,6 @@ package eu.kanade.tachiyomi.ui.player.controls
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,8 +32,17 @@ import eu.kanade.tachiyomi.ui.player.cast.CustomCastThemeFactory
 import eu.kanade.tachiyomi.ui.player.cast.components.CastButton
 import eu.kanade.tachiyomi.ui.player.controls.components.AutoPlaySwitch
 import eu.kanade.tachiyomi.ui.player.controls.components.ControlsButton
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.PaperPlaneRight
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.HighDefinition
+import mihon.icons.phosphor.regular.MusicNote
+import mihon.icons.phosphor.regular.Subtitles
+import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.appleSmokedGlass
+import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun TopRightPlayerControls(
@@ -104,7 +107,8 @@ fun TopRightPlayerControls(
             // The SDK's dialog has no way to resend, and the cast sheet only opens for the direct backend.
             if (castState == CastManager.CastState.CONNECTED) {
                 ControlsButton(
-                    icon = Icons.AutoMirrored.Filled.Send,
+                    icon = Phosphor.AutoMirrored.PaperPlaneRight,
+                    title = stringResource(TLMR.strings.action_cast),
                     onClick = onSendToCastClick,
                     horizontalSpacing = 8.dp,
                     enabled = !isSendingToCast,
@@ -112,27 +116,31 @@ fun TopRightPlayerControls(
             }
         }
         ControlsButton(
-            icon = Icons.Default.Subtitles,
+            icon = Phosphor.Regular.Subtitles,
+            title = stringResource(AYMR.strings.pref_player_subtitle),
             onClick = onSubtitlesClick,
             onLongClick = onSubtitlesLongClick,
             horizontalSpacing = 8.dp,
         )
         ControlsButton(
-            icon = Icons.Default.Audiotrack,
+            icon = Phosphor.Regular.MusicNote,
+            title = stringResource(AYMR.strings.pref_player_audio),
             onClick = onAudioClick,
             onLongClick = onAudioLongClick,
             horizontalSpacing = 8.dp,
         )
         if (isEpisodeOnline == true) {
             ControlsButton(
-                icon = Icons.Default.HighQuality,
+                icon = Phosphor.Regular.HighDefinition,
+                title = stringResource(TLMR.strings.pref_converted_quality),
                 onClick = onQualityClick,
                 onLongClick = onQualityClick,
                 horizontalSpacing = 8.dp,
             )
         }
         ControlsButton(
-            icon = Icons.Default.MoreVert,
+            icon = Phosphor.Regular.DotsThreeVertical,
+            title = stringResource(AYMR.strings.player_sheets_more_title),
             onClick = onMoreClick,
             onLongClick = onMoreLongClick,
             horizontalSpacing = 8.dp,

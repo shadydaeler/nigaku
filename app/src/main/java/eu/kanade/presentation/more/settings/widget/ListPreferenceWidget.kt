@@ -30,9 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.Check
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -76,7 +76,7 @@ fun <T> ListPreferenceWidget(
                         modifier = Modifier.widthIn(max = 148.dp),
                     )
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                        imageVector = Phosphor.AutoMirrored.CaretRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                         modifier = Modifier.size(20.dp),
@@ -225,7 +225,7 @@ private fun DialogRow(
         )
         if (isSelected) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Check,
+                imageVector = Phosphor.Regular.Check,
                 contentDescription = stringResource(MR.strings.selected),
                 tint = appleColors.accent,
                 modifier = Modifier.size(20.dp),

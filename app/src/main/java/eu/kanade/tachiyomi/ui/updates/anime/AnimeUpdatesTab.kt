@@ -24,11 +24,11 @@ import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.EpisodeOptionsDialogRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.UpcomingAnimeRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.CalendarMonth
-import mihon.icons.materialsymbols.rounded.FlipToBack
-import mihon.icons.materialsymbols.rounded.Refresh
-import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.Calendar
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionBackground
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
@@ -147,14 +147,14 @@ fun animeUpdatesTab(
                 AppBar.ActionCompose(title = selectAllTitle) {
                     UpdatesGlassActionOrb(
                         title = selectAllTitle,
-                        icon = MaterialSymbols.Rounded.SelectAll,
+                        icon = Phosphor.Regular.SelectionAll,
                         onClick = { viewModel.toggleAllSelection(true) },
                     )
                 },
                 AppBar.ActionCompose(title = invertSelectionTitle) {
                     UpdatesGlassActionOrb(
                         title = invertSelectionTitle,
-                        icon = MaterialSymbols.Rounded.FlipToBack,
+                        icon = Phosphor.Regular.SelectionBackground,
                         onClick = { viewModel.invertSelection() },
                     )
                 },
@@ -164,14 +164,14 @@ fun animeUpdatesTab(
                 AppBar.ActionCompose(title = viewUpcomingTitle) {
                     UpdatesGlassActionOrb(
                         title = viewUpcomingTitle,
-                        icon = MaterialSymbols.Rounded.CalendarMonth,
+                        icon = Phosphor.Regular.Calendar,
                         onClick = { navigator.push(UpcomingAnimeRoute) },
                     )
                 },
                 AppBar.ActionCompose(title = updateLibraryTitle) {
                     UpdatesGlassActionOrb(
                         title = updateLibraryTitle,
-                        icon = MaterialSymbols.Rounded.Refresh,
+                        icon = Phosphor.Regular.ArrowClockwise,
                         onClick = { viewModel.updateLibrary() },
                     )
                 },

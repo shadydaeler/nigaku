@@ -20,9 +20,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AddCircle
-import androidx.compose.material.icons.outlined.RemoveCircle
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
@@ -59,12 +56,14 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import kotlinx.coroutines.delay
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.ArrowUpward
-import mihon.icons.materialsymbols.rounded.CheckBoxOutlineBlank
-import mihon.icons.materialsymbols.roundedfilled.CheckBox
-import mihon.icons.materialsymbols.roundedfilled.DisabledByDefault
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.CheckSquare
+import mihon.icons.phosphor.fill.XSquare
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.ArrowUp
+import mihon.icons.phosphor.regular.MinusCircle
+import mihon.icons.phosphor.regular.PlusCircle
+import mihon.icons.phosphor.regular.Square
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.core.common.preference.toggle
@@ -136,8 +135,8 @@ fun SortItem(
     onClick: () -> Unit,
 ) {
     val arrowIcon = when (sortDescending) {
-        true -> MaterialSymbols.Rounded.ArrowDownward
-        false -> MaterialSymbols.Rounded.ArrowUpward
+        true -> Phosphor.Regular.ArrowDown
+        false -> Phosphor.Regular.ArrowUp
         null -> null
     }
 
@@ -403,9 +402,9 @@ fun TriStateItem(
 
         Icon(
             imageVector = when (state) {
-                TriState.DISABLED -> MaterialSymbols.Rounded.CheckBoxOutlineBlank
-                TriState.ENABLED_IS -> MaterialSymbols.RoundedFilled.CheckBox
-                TriState.ENABLED_NOT -> MaterialSymbols.RoundedFilled.DisabledByDefault
+                TriState.DISABLED -> Phosphor.Regular.Square
+                TriState.ENABLED_IS -> Phosphor.Fill.CheckSquare
+                TriState.ENABLED_NOT -> Phosphor.Fill.XSquare
             },
             contentDescription = null,
             tint = if (!enabled || state == TriState.DISABLED) {
@@ -557,7 +556,7 @@ fun OutlinedNumericChooser(
     Row(verticalAlignment = Alignment.CenterVertically) {
         RepeatingIconButton(
             onClick = { updateValue(false) },
-        ) { Icon(imageVector = Icons.Outlined.RemoveCircle, contentDescription = null) }
+        ) { Icon(imageVector = Phosphor.Regular.MinusCircle, contentDescription = null) }
 
         OutlinedTextField(
             value = "%d".format(currentValue),
@@ -582,7 +581,7 @@ fun OutlinedNumericChooser(
 
         RepeatingIconButton(
             onClick = { updateValue(true) },
-        ) { Icon(imageVector = Icons.Outlined.AddCircle, contentDescription = null) }
+        ) { Icon(imageVector = Phosphor.Regular.PlusCircle, contentDescription = null) }
     }
 }
 

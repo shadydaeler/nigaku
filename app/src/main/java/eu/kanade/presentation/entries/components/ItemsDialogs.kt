@@ -30,8 +30,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.domain.entries.anime.interactor.AnimeFetchInterval
 import tachiyomi.domain.entries.manga.interactor.MangaFetchInterval
 import tachiyomi.i18n.MR
@@ -67,7 +67,7 @@ fun DeleteItemsDialog(
         AlertDialogContent(
             icon = {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Delete,
+                    imageVector = Phosphor.Regular.Trash,
                     contentDescription = null,
                     tint = appleColors.destructive,
                 )

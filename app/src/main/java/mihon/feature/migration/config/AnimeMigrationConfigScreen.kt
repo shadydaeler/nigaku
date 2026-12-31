@@ -49,11 +49,11 @@ import kotlinx.coroutines.flow.update
 import mihon.core.navigation.AnimeMigrationListRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateAnimeSearchRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.rounded.Deselect
-import mihon.icons.materialsymbols.rounded.DragHandle
-import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowRight
+import mihon.icons.phosphor.regular.DotsSixVertical
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionSlash
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -117,7 +117,7 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
                         persistentListOf(
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationConfigScreen_selectEnabledLabel),
-                                icon = MaterialSymbols.Rounded.SelectAll,
+                                icon = Phosphor.Regular.SelectionAll,
                                 onClick = {
                                     haptics.lightImpact()
                                     screenModel.selectAllEnabled()
@@ -125,7 +125,7 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
                             ),
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationConfigScreen_selectPinnedLabel),
-                                icon = MaterialSymbols.Rounded.SelectAll,
+                                icon = Phosphor.Regular.SelectionAll,
                                 onClick = {
                                     haptics.lightImpact()
                                     screenModel.selectAllPinned()
@@ -133,7 +133,7 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
                             ),
                             AppBar.Action(
                                 title = stringResource(MR.strings.migrationConfigScreen_selectNoneLabel),
-                                icon = MaterialSymbols.Rounded.Deselect,
+                                icon = Phosphor.Regular.SelectionSlash,
                                 onClick = {
                                     haptics.lightImpact()
                                     screenModel.unselectAll()
@@ -150,7 +150,7 @@ fun AnimeMigrationConfigScreen(animeIds: Collection<Long>) {
                 text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
                 icon = {
                     Icon(
-                        imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                        imageVector = Phosphor.AutoMirrored.ArrowRight,
                         contentDescription = null,
                     )
                 },
@@ -375,7 +375,7 @@ private fun ReorderableCollectionItemScope.MigrationSourceItem(
         },
         trailingContent = {
             Icon(
-                imageVector = MaterialSymbols.Rounded.DragHandle,
+                imageVector = Phosphor.Regular.DotsSixVertical,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier

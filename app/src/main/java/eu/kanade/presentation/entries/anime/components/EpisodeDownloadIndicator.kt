@@ -41,11 +41,11 @@ import eu.kanade.presentation.components.TRACK_ALPHA
 import eu.kanade.presentation.components.commonClickable
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Error
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.CheckCircle
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.WarningCircle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -179,7 +179,7 @@ private fun NotDownloadedIndicator(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Download,
+            imageVector = Phosphor.Regular.DownloadSimple,
             contentDescription = stringResource(MR.strings.manga_download),
             modifier = Modifier.size(IndicatorSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -255,7 +255,7 @@ private fun DownloadingIndicator(
                     )
                 }
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                    imageVector = Phosphor.Regular.ArrowDown,
                     contentDescription = null,
                     modifier = ArrowModifier,
                     tint = resolvedAccent,
@@ -322,7 +322,7 @@ private fun DownloadedIndicator(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+            imageVector = Phosphor.Fill.CheckCircle,
             contentDescription = null,
             modifier = Modifier.size(IndicatorSize),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -379,7 +379,7 @@ private fun ErrorIndicator(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Error,
+            imageVector = Phosphor.Regular.WarningCircle,
             contentDescription = stringResource(AYMR.strings.download_error),
             modifier = Modifier.size(IndicatorSize),
             tint = LocalAppleColors.current.destructive,

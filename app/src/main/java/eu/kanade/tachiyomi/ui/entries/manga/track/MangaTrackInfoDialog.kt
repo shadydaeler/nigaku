@@ -86,8 +86,8 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.rememberNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
@@ -697,7 +697,7 @@ private fun TrackDateRemoverScreen(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
         icon = {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Delete,
+                imageVector = Phosphor.Regular.Trash,
                 contentDescription = null,
             )
         },
@@ -915,7 +915,7 @@ private fun TrackerRemoveScreen(
         modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
         icon = {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Delete,
+                imageVector = Phosphor.Regular.Trash,
                 contentDescription = null,
             )
         },

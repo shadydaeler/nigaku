@@ -56,8 +56,8 @@ import kotlinx.coroutines.flow.update
 import logcat.LogPriority
 import mihon.app.di.appGraph
 import mihon.domain.source.interactor.UpdateAnimeFromRemote
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Error
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.WarningCircle
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.launchIO
@@ -163,7 +163,7 @@ internal fun MigrateAnimeDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Error,
+                                    imageVector = Phosphor.Regular.WarningCircle,
                                     contentDescription = null,
                                     modifier = Modifier.size(IndicatorSize),
                                     tint = appleColors.destructive,

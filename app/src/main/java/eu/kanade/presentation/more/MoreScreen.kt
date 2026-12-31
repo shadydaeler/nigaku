@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,26 +25,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.model.NavStyle
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.common.Constants
 import eu.kanade.tachiyomi.ui.home.LocalFloatingBottomBarHeight
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.automirroredrounded.Label
-import mihon.icons.materialsymbols.rounded.CloudOff
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
-import mihon.icons.materialsymbols.rounded.QueryStats
-import mihon.icons.materialsymbols.rounded.Settings
-import mihon.icons.materialsymbols.rounded.Storage
-import mihon.icons.materialsymbols.rounded.VolunteerActivism
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.automirrored.Question
+import mihon.icons.phosphor.automirrored.Tag
+import mihon.icons.phosphor.regular.ChartLineUp
+import mihon.icons.phosphor.regular.CloudSlash
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.Eyeglasses
+import mihon.icons.phosphor.regular.Gear
+import mihon.icons.phosphor.regular.HandHeart
+import mihon.icons.phosphor.regular.HardDrives
+import mihon.icons.phosphor.regular.Info
+import mihon.icons.phosphor.regular.Link
+import mihon.icons.phosphor.regular.VideoCamera
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -130,7 +128,7 @@ fun MoreScreen(
                     MoreSwitchRow(
                         title = stringResource(MR.strings.label_downloaded_only),
                         subtitle = stringResource(MR.strings.downloaded_only_summary),
-                        icon = MaterialSymbols.Rounded.CloudOff,
+                        icon = Phosphor.Regular.CloudSlash,
                         badgeColor = AppleTeal,
                         checked = downloadedOnly,
                         onCheckedChange = onDownloadedOnlyChange,
@@ -139,7 +137,7 @@ fun MoreScreen(
                     MoreSwitchRow(
                         title = stringResource(MR.strings.pref_incognito_mode),
                         subtitle = stringResource(AYMR.strings.pref_incognito_mode_summary),
-                        icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
+                        icon = Phosphor.Regular.Eyeglasses,
                         badgeColor = ApplePurple,
                         checked = incognitoMode,
                         onCheckedChange = onIncognitoModeChange,
@@ -163,7 +161,7 @@ fun MoreScreen(
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(MR.strings.label_download_queue),
-                        icon = MaterialSymbols.Rounded.Download,
+                        icon = Phosphor.Regular.DownloadSimple,
                         badgeColor = AppleGreen,
                         trailingContent = {
                             DownloadQueueStatusPill(state = downloadQueueState)
@@ -173,14 +171,14 @@ fun MoreScreen(
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(AYMR.strings.general_categories),
-                        icon = MaterialSymbols.AutoMirroredRounded.Label,
+                        icon = Phosphor.AutoMirrored.Tag,
                         badgeColor = AppleOrange,
                         onClick = onClickCategories,
                     )
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(MR.strings.label_stats),
-                        icon = MaterialSymbols.Rounded.QueryStats,
+                        icon = Phosphor.Regular.ChartLineUp,
                         badgeColor = AppleIndigo,
                         onClick = onClickStats,
                     )
@@ -188,14 +186,14 @@ fun MoreScreen(
                     MoreNavigationRow(
                         title = stringResource(TLMR.strings.network_stream),
                         subtitle = stringResource(TLMR.strings.network_stream_summary),
-                        icon = Icons.Outlined.Link,
+                        icon = Phosphor.Regular.Link,
                         badgeColor = AppleTeal,
                         onClick = onClickNetworkStream,
                     )
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(MR.strings.label_data_storage),
-                        icon = MaterialSymbols.Rounded.Storage,
+                        icon = Phosphor.Regular.HardDrives,
                         badgeColor = AppleBlue,
                         onClick = onClickDataAndStorage,
                     )
@@ -210,35 +208,35 @@ fun MoreScreen(
                 ) {
                     MoreNavigationRow(
                         title = stringResource(MR.strings.label_settings),
-                        icon = MaterialSymbols.Rounded.Settings,
+                        icon = Phosphor.Regular.Gear,
                         badgeColor = AppleGray,
                         onClick = onClickSettings,
                     )
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(AYMR.strings.label_player_settings),
-                        icon = Icons.Outlined.VideoSettings,
+                        icon = Phosphor.Regular.VideoCamera,
                         badgeColor = AppleIndigo,
                         onClick = onClickPlayerSettings,
                     )
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(MR.strings.label_support_us),
-                        icon = MaterialSymbols.Rounded.VolunteerActivism,
+                        icon = Phosphor.Regular.HandHeart,
                         badgeColor = ApplePink,
                         onClick = onClickSupport,
                     )
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(MR.strings.pref_category_about),
-                        icon = MaterialSymbols.Rounded.Info,
+                        icon = Phosphor.Regular.Info,
                         badgeColor = AppleGray,
                         onClick = onClickAbout,
                     )
                     AppleInsetDivider(startIndent = 56.dp)
                     MoreNavigationRow(
                         title = stringResource(MR.strings.label_help),
-                        icon = MaterialSymbols.AutoMirroredRounded.Help,
+                        icon = Phosphor.AutoMirrored.Question,
                         badgeColor = AppleBlue,
                         onClick = { uriHandler.openUri(Constants.URL_HELP) },
                     )
@@ -364,7 +362,7 @@ private fun MoreNavigationRow(
             trailingContent()
         }
         Icon(
-            imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+            imageVector = Phosphor.AutoMirrored.CaretRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(20.dp),

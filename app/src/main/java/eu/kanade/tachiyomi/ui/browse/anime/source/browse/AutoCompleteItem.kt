@@ -36,8 +36,8 @@ import androidx.compose.ui.util.fastForEach
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.X
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.components.SettingsItemsPaddings
 import tachiyomi.presentation.core.util.runOnEnterKeyPressed
@@ -103,7 +103,7 @@ fun AutoCompleteItem(
                         )
                     },
                     trailingIcon = {
-                        Icon(MaterialSymbols.Rounded.Close, contentDescription = it)
+                        Icon(Phosphor.Regular.X, contentDescription = it)
                     },
                     colors = InputChipDefaults.inputChipColors(
                         containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),

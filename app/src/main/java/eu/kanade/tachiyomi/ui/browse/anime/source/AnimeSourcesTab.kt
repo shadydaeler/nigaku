@@ -18,9 +18,9 @@ import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.SourceFeedRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.TravelExplore
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Funnel
+import mihon.icons.phosphor.regular.GlobeHemisphereWest
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -36,12 +36,12 @@ fun animeSourcesTab(): TabContent {
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.action_global_search),
-                icon = MaterialSymbols.Rounded.TravelExplore,
+                icon = Phosphor.Regular.GlobeHemisphereWest,
                 onClick = { navigator.push(GlobalAnimeSearchRoute()) },
             ),
             AppBar.Action(
                 title = stringResource(MR.strings.action_filter),
-                icon = MaterialSymbols.Rounded.FilterList,
+                icon = Phosphor.Regular.Funnel,
                 onClick = { navigator.push(AnimeSourcesFilterRoute) },
             ),
         ),

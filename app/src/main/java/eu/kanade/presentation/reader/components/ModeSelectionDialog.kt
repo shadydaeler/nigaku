@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Check
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.ApplePillButton
@@ -76,7 +76,7 @@ fun ModeSelectionDialog(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Check,
+                    imageVector = Phosphor.Regular.Check,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

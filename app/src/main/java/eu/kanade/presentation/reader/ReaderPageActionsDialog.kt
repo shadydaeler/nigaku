@@ -48,12 +48,12 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.ContentCopy
-import mihon.icons.materialsymbols.rounded.Photo
-import mihon.icons.materialsymbols.rounded.Save
-import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Copy
+import mihon.icons.phosphor.regular.FloppyDisk
+import mihon.icons.phosphor.regular.Image
+import mihon.icons.phosphor.regular.ShareNetwork
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
@@ -124,7 +124,7 @@ fun ReaderPageActionsDialog(
                                 MR.strings.set_as_cover
                             },
                         ),
-                        icon = MaterialSymbols.Rounded.Photo,
+                        icon = Phosphor.Regular.Image,
                         onClick = {
                             useExtraPage = false
                             showSetCoverDialog = true
@@ -133,7 +133,7 @@ fun ReaderPageActionsDialog(
                     ShareActionTile(
                         modifier = Modifier.weight(1f),
                         title = stringResource(MR.strings.action_copy_to_clipboard),
-                        icon = MaterialSymbols.Rounded.ContentCopy,
+                        icon = Phosphor.Regular.Copy,
                         onClick = {
                             onShare(true, false)
                             onDismissRequest()
@@ -154,7 +154,7 @@ fun ReaderPageActionsDialog(
                                 MR.strings.action_share
                             },
                         ),
-                        icon = MaterialSymbols.Rounded.Share,
+                        icon = Phosphor.Regular.ShareNetwork,
                         onClick = {
                             onShare(false, false)
                             onDismissRequest()
@@ -169,7 +169,7 @@ fun ReaderPageActionsDialog(
                                 MR.strings.action_save
                             },
                         ),
-                        icon = MaterialSymbols.Rounded.Save,
+                        icon = Phosphor.Regular.FloppyDisk,
                         onClick = {
                             onSave(false)
                             onDismissRequest()
@@ -185,7 +185,7 @@ fun ReaderPageActionsDialog(
                         ShareActionTile(
                             modifier = Modifier.weight(1f),
                             title = stringResource(TLMR.strings.action_set_second_page_cover),
-                            icon = MaterialSymbols.Rounded.Photo,
+                            icon = Phosphor.Regular.Image,
                             onClick = {
                                 useExtraPage = true
                                 showSetCoverDialog = true
@@ -194,7 +194,7 @@ fun ReaderPageActionsDialog(
                         ShareActionTile(
                             modifier = Modifier.weight(1f),
                             title = stringResource(TLMR.strings.action_share_second_page),
-                            icon = MaterialSymbols.Rounded.Share,
+                            icon = Phosphor.Regular.ShareNetwork,
                             onClick = {
                                 onShare(false, true)
                                 onDismissRequest()
@@ -203,7 +203,7 @@ fun ReaderPageActionsDialog(
                         ShareActionTile(
                             modifier = Modifier.weight(1f),
                             title = stringResource(TLMR.strings.action_save_second_page),
-                            icon = MaterialSymbols.Rounded.Save,
+                            icon = Phosphor.Regular.FloppyDisk,
                             onClick = {
                                 onSave(true)
                                 onDismissRequest()
@@ -218,7 +218,7 @@ fun ReaderPageActionsDialog(
                         ShareActionTile(
                             modifier = Modifier.weight(1f),
                             title = stringResource(TLMR.strings.action_share_combined_page),
-                            icon = MaterialSymbols.Rounded.Share,
+                            icon = Phosphor.Regular.ShareNetwork,
                             onClick = {
                                 onShareCombined(false)
                                 onDismissRequest()
@@ -227,7 +227,7 @@ fun ReaderPageActionsDialog(
                         ShareActionTile(
                             modifier = Modifier.weight(1f),
                             title = stringResource(TLMR.strings.action_save_combined_page),
-                            icon = MaterialSymbols.Rounded.Save,
+                            icon = Phosphor.Regular.FloppyDisk,
                             onClick = {
                                 onSaveCombined()
                                 onDismissRequest()
@@ -330,7 +330,7 @@ private fun ShareSheetPreviewHeader(
             size = 34.dp,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Close,
+                imageVector = Phosphor.Regular.X,
                 contentDescription = stringResource(MR.strings.action_close),
                 modifier = Modifier.size(18.dp),
             )
@@ -360,7 +360,7 @@ private fun PagePreviewThumbnail(
             )
         } else {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Photo,
+                imageVector = Phosphor.Regular.Image,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),

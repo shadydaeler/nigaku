@@ -30,8 +30,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.util.toSize
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -128,7 +128,7 @@ fun StorageItem(
             },
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Delete,
+                imageVector = Phosphor.Regular.Trash,
                 contentDescription = stringResource(MR.strings.action_delete),
                 tint = appleColors.destructive,
             )

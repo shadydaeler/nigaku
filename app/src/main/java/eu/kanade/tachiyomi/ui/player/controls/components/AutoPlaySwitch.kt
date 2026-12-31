@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +33,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.regular.Pause
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import tachiyomi.presentation.core.apple.LocalAppleColors
@@ -143,7 +143,7 @@ fun AutoPlaySwitch(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Icon(
-                    imageVector = if (isChecked) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                    imageVector = if (isChecked) Phosphor.Fill.Play else Phosphor.Regular.Pause,
                     contentDescription = null,
                     tint = if (isChecked) accent else Color(0xFF1C1C1E),
                     modifier = Modifier

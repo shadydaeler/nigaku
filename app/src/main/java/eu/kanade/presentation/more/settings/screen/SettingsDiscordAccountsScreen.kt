@@ -58,11 +58,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import logcat.logcat
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.Person
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Plus
+import mihon.icons.phosphor.regular.Trash
+import mihon.icons.phosphor.regular.User
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -125,7 +125,7 @@ private fun DiscordAccountsScreenContent() {
                         },
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Add,
+                            imageVector = Phosphor.Regular.Plus,
                             contentDescription = stringResource(MR.strings.action_add),
                         )
                     }
@@ -172,7 +172,7 @@ private fun DiscordAccountsScreenContent() {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Person,
+                                    imageVector = Phosphor.Regular.User,
                                     contentDescription = null,
                                     tint = appleColors.accent,
                                     modifier = Modifier.size(28.dp),
@@ -193,7 +193,7 @@ private fun DiscordAccountsScreenContent() {
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Add,
+                                    imageVector = Phosphor.Regular.Plus,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -227,7 +227,7 @@ private fun DiscordAccountsScreenContent() {
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Add,
+                                    imageVector = Phosphor.Regular.Plus,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
@@ -367,7 +367,7 @@ private fun DiscordAccountItem(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Person,
+                    imageVector = Phosphor.Regular.User,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.size(24.dp),
@@ -430,7 +430,7 @@ private fun DiscordAccountItem(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Check,
+                        imageVector = Phosphor.Regular.Check,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )
@@ -452,7 +452,7 @@ private fun DiscordAccountItem(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Delete,
+                    imageVector = Phosphor.Regular.Trash,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )

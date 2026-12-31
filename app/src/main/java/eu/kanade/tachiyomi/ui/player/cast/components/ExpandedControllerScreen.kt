@@ -22,24 +22,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.CastConnected
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Forward30
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay30
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -98,6 +82,23 @@ import kotlinx.coroutines.isActive
 import logcat.LogPriority
 import logcat.logcat
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Queue
+import mihon.icons.phosphor.automirrored.SpeakerHigh
+import mihon.icons.phosphor.automirrored.SpeakerLow
+import mihon.icons.phosphor.automirrored.SpeakerSlash
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.fill.Screencast
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.ArrowUp
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Gear
+import mihon.icons.phosphor.regular.Pause
+import mihon.icons.phosphor.regular.Screencast
+import mihon.icons.phosphor.regular.SkipBack
+import mihon.icons.phosphor.regular.SkipForward
+import mihon.icons.phosphor.regular.Subtitles
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -276,7 +277,7 @@ fun ExpandedControllerScreen(
                             modifier = Modifier.applePressable(0.88f),
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Settings,
+                                imageVector = Phosphor.Regular.Gear,
                                 contentDescription = stringResource(TLMR.strings.cast_subtitle_settings),
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
@@ -293,9 +294,9 @@ fun ExpandedControllerScreen(
                             val isConnected = castContext.sessionManager.currentCastSession?.isConnected == true
                             Icon(
                                 imageVector = if (isConnected) {
-                                    Icons.Default.CastConnected
+                                    Phosphor.Fill.Screencast
                                 } else {
-                                    Icons.Default.Cast
+                                    Phosphor.Regular.Screencast
                                 },
                                 contentDescription = "Cast",
                                 tint = if (isConnected) {
@@ -438,7 +439,7 @@ fun ExpandedControllerScreen(
                                 ),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.SkipPrevious,
+                                    imageVector = Phosphor.Regular.SkipBack,
                                     contentDescription = stringResource(TLMR.strings.cast_previous_video),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -477,7 +478,7 @@ fun ExpandedControllerScreen(
                                     .applePressable(0.88f),
                             ) {
                                 Icon(
-                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    imageVector = if (isPlaying) Phosphor.Regular.Pause else Phosphor.Fill.Play,
                                     contentDescription = if (isPlaying) {
                                         stringResource(TLMR.strings.cast_pause)
                                     } else {
@@ -533,7 +534,7 @@ fun ExpandedControllerScreen(
                                 ),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.SkipNext,
+                                    imageVector = Phosphor.Regular.SkipForward,
                                     contentDescription = stringResource(TLMR.strings.cast_next_video),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -575,7 +576,7 @@ fun ExpandedControllerScreen(
                                 ),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Subtitles,
+                                    imageVector = Phosphor.Regular.Subtitles,
                                     contentDescription = stringResource(TLMR.strings.cast_tracks),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -592,7 +593,7 @@ fun ExpandedControllerScreen(
                                 ),
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                                    imageVector = Phosphor.AutoMirrored.Queue,
                                     contentDescription = stringResource(TLMR.strings.queue),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -710,7 +711,7 @@ fun ExpandedControllerScreen(
                                     )
                                     if (isSelected) {
                                         Icon(
-                                            imageVector = Icons.Default.Check,
+                                            imageVector = Phosphor.Regular.Check,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                         )
@@ -777,9 +778,9 @@ private fun VolumeControl(
             ) {
                 Icon(
                     imageVector = when {
-                        volume == 0f -> Icons.AutoMirrored.Filled.VolumeOff
-                        volume < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
-                        else -> Icons.AutoMirrored.Filled.VolumeUp
+                        volume == 0f -> Phosphor.AutoMirrored.SpeakerSlash
+                        volume < 0.5f -> Phosphor.AutoMirrored.SpeakerLow
+                        else -> Phosphor.AutoMirrored.SpeakerHigh
                     },
                     contentDescription = stringResource(TLMR.strings.cast_volume),
                     tint = MaterialTheme.colorScheme.onSurface,
@@ -817,7 +818,7 @@ private fun VolumeControl(
                                 modifier = Modifier.size(32.dp).applePressable(0.88f),
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.VolumeDown,
+                                    imageVector = Phosphor.AutoMirrored.SpeakerLow,
                                     contentDescription = stringResource(TLMR.strings.cast_volume_down),
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -853,7 +854,7 @@ private fun VolumeControl(
                                 modifier = Modifier.size(32.dp).applePressable(0.88f),
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                    imageVector = Phosphor.AutoMirrored.SpeakerHigh,
                                     contentDescription = stringResource(TLMR.strings.cast_volume_up),
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -999,7 +1000,7 @@ private fun ExpandedControllerQueueItem(
                     modifier = Modifier.size(24.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ArrowUpward,
+                        imageVector = Phosphor.Regular.ArrowUp,
                         contentDescription = "",
                         tint = if (currentIndex > 0) {
                             MaterialTheme.colorScheme.primary
@@ -1014,7 +1015,7 @@ private fun ExpandedControllerQueueItem(
                     modifier = Modifier.size(24.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ArrowDownward,
+                        imageVector = Phosphor.Regular.ArrowDown,
                         contentDescription = "",
                         tint = if (currentIndex < totalItems - 1) {
                             MaterialTheme.colorScheme.primary
@@ -1063,7 +1064,7 @@ private fun ExpandedControllerQueueItem(
                 modifier = Modifier.size(32.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Clear,
+                    imageVector = Phosphor.Regular.X,
                     contentDescription = stringResource(TLMR.strings.cast_remove_from_queue),
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -1249,7 +1250,7 @@ private fun TrackItem(
         )
         if (isSelected) {
             Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = Phosphor.Regular.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )

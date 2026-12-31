@@ -32,8 +32,8 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.serialization.protobuf.schema.ProtoBufSchemaGenerator
 import mihon.core.navigation.BackupSchemaRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ContentCopy
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Copy
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -74,7 +74,7 @@ fun BackupSchemaScreen() {
                         listOf(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_copy_to_clipboard),
-                                icon = MaterialSymbols.Rounded.ContentCopy,
+                                icon = Phosphor.Regular.Copy,
                                 onClick = {
                                     haptics.contextClick()
                                     context.copyToClipboard(BackupSchemaRoute.TITLE, schema)

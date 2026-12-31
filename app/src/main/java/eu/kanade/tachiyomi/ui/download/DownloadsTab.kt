@@ -21,10 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Sort
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FabPosition
@@ -71,8 +67,11 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import mihon.core.navigation.AnimeDownloadIssuesRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.DeleteSweep
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.SortAscending
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.regular.Broom
+import mihon.icons.phosphor.regular.Pause
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -221,7 +220,7 @@ fun DownloadsTab() {
                     }
 
                     GlassPillAction(
-                        icon = if (isRunning) Icons.Outlined.Pause else Icons.Filled.PlayArrow,
+                        icon = if (isRunning) Phosphor.Regular.Pause else Phosphor.Fill.Play,
                         label = if (fabExpanded) pauseLabel else null,
                         contentDescription = pauseLabel,
                         tint = appleColors.accent,
@@ -230,7 +229,7 @@ fun DownloadsTab() {
 
                     Box {
                         GlassPillAction(
-                            icon = Icons.AutoMirrored.Outlined.Sort,
+                            icon = Phosphor.AutoMirrored.SortAscending,
                             label = null,
                             contentDescription = stringResource(MR.strings.action_sort),
                             tint = MaterialTheme.colorScheme.onSurface,
@@ -252,7 +251,7 @@ fun DownloadsTab() {
                     }
 
                     GlassPillAction(
-                        icon = MaterialSymbols.Rounded.DeleteSweep,
+                        icon = Phosphor.Regular.Broom,
                         label = null,
                         contentDescription = stringResource(MR.strings.action_cancel_all),
                         tint = appleColors.destructive,
@@ -421,7 +420,7 @@ private fun AnimeActions(
             persistentListOf(
                 AppBar.Action(
                     title = stringResource(MR.strings.action_sort),
-                    icon = Icons.AutoMirrored.Outlined.Sort,
+                    icon = Phosphor.AutoMirrored.SortAscending,
                     onClick = { sortExpanded = true },
                 ),
                 AppBar.OverflowAction(
@@ -528,7 +527,7 @@ private fun MangaActions(
             persistentListOf(
                 AppBar.Action(
                     title = stringResource(MR.strings.action_sort),
-                    icon = Icons.AutoMirrored.Outlined.Sort,
+                    icon = Phosphor.AutoMirrored.SortAscending,
                     onClick = { sortExpanded = true },
                 ),
                 AppBar.OverflowAction(

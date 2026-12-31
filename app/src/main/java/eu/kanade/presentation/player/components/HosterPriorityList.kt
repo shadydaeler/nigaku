@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.ArrowUp
 import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.applePressable
@@ -114,10 +114,10 @@ private fun HosterPriorityRow(
             modifier = Modifier.weight(1f),
         )
         IconButton(onClick = onMoveUp, enabled = canMoveUp) {
-            Icon(Icons.Outlined.ArrowUpward, contentDescription = null)
+            Icon(Phosphor.Regular.ArrowUp, contentDescription = null)
         }
         IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-            Icon(Icons.Outlined.ArrowDownward, contentDescription = null)
+            Icon(Phosphor.Regular.ArrowDown, contentDescription = null)
         }
     }
 }

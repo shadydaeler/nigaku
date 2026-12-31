@@ -26,10 +26,11 @@ import kotlinx.datetime.LocalDate
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.RemoveDone
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Checks
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.MinusCircle
+import mihon.icons.phosphor.regular.Trash
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.LocalAppleColors
@@ -170,7 +171,7 @@ private fun MangaUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = markReadLabel,
-                    icon = MaterialSymbols.Rounded.DoneAll,
+                    icon = Phosphor.Regular.Checks,
                     onClick = { onMultiMarkAsReadClicked(selected, true) },
                 ),
             )
@@ -179,7 +180,7 @@ private fun MangaUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = markUnreadLabel,
-                    icon = MaterialSymbols.Rounded.RemoveDone,
+                    icon = Phosphor.Regular.MinusCircle,
                     onClick = { onMultiMarkAsReadClicked(selected, false) },
                 ),
             )
@@ -188,7 +189,7 @@ private fun MangaUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = downloadLabel,
-                    icon = MaterialSymbols.Rounded.Download,
+                    icon = Phosphor.Regular.DownloadSimple,
                     onClick = { onDownloadChapter(selected, ChapterDownloadAction.START) },
                 ),
             )
@@ -197,7 +198,7 @@ private fun MangaUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = deleteLabel,
-                    icon = MaterialSymbols.Rounded.Delete,
+                    icon = Phosphor.Regular.Trash,
                     onClick = { onMultiDeleteClicked(selected) },
                 ),
             )

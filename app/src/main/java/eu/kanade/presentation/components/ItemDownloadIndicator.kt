@@ -36,11 +36,11 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Error
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.CheckCircle
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.WarningCircle
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
@@ -122,7 +122,7 @@ fun ItemDownloadIndicator(
             when (targetState) {
                 ItemDownloadState.NotDownloaded -> {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Download,
+                        imageVector = Phosphor.Regular.DownloadSimple,
                         contentDescription = null,
                         modifier = Modifier.size(IndicatorSize),
                         tint = tint,
@@ -161,7 +161,7 @@ fun ItemDownloadIndicator(
                             )
                         }
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                            imageVector = Phosphor.Regular.ArrowDown,
                             contentDescription = null,
                             modifier = ArrowModifier,
                             tint = resolvedAccent,
@@ -171,7 +171,7 @@ fun ItemDownloadIndicator(
 
                 ItemDownloadState.Downloaded -> {
                     Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                        imageVector = Phosphor.Fill.CheckCircle,
                         contentDescription = null,
                         modifier = Modifier.size(IndicatorSize),
                         tint = tint,
@@ -180,7 +180,7 @@ fun ItemDownloadIndicator(
 
                 ItemDownloadState.Error -> {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Error,
+                        imageVector = Phosphor.Regular.WarningCircle,
                         contentDescription = null,
                         modifier = Modifier.size(IndicatorSize),
                         tint = MaterialTheme.colorScheme.error,

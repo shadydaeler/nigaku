@@ -50,8 +50,8 @@ import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest
 import eu.kanade.tachiyomi.ui.player.network.NetworkStreamRequest.NetworkHeader
 import kotlinx.coroutines.launch
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -318,7 +318,7 @@ fun NetworkStreamScreen() {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                    imageVector = Phosphor.Fill.Play,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )

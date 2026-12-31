@@ -4,8 +4,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Funnel
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.currentAppleHaptics
@@ -30,7 +30,7 @@ fun BrowseSourceFloatingActionButton(
                 },
             )
         },
-        icon = { Icon(MaterialSymbols.Rounded.FilterList, contentDescription = null) },
+        icon = { Icon(Phosphor.Regular.Funnel, contentDescription = null) },
         onClick = {
             haptics.lightImpact()
             onFabClick()

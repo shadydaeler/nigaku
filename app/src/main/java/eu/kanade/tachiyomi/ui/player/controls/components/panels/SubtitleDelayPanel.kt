@@ -31,10 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -65,6 +61,11 @@ import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import `is`.xyz.mpv.MPV
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.X
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -331,7 +332,7 @@ fun DelayCard(
                     modifier = Modifier.applePressable(0.90f),
                     enabled = isDirectionPositive == null,
                 ) {
-                    Icon(Icons.Default.Refresh, null)
+                    Icon(Phosphor.Regular.ArrowClockwise, null)
                 }
             }
         }
@@ -370,7 +371,7 @@ fun SubtitleDelayTitle(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = AppleTypography.subheadline,
             )
-            Icon(Icons.Default.ArrowDropDown, null)
+            Icon(Phosphor.Regular.CaretDown, null)
             DropdownMenu(
                 expanded = showDropDownMenu,
                 onDismissRequest = { showDropDownMenu = false },
@@ -396,8 +397,8 @@ fun SubtitleDelayTitle(
             modifier = Modifier.applePressable(0.88f),
         ) {
             Icon(
-                Icons.Default.Close,
-                null,
+                Phosphor.Regular.X,
+                contentDescription = stringResource(MR.strings.action_close),
                 modifier = Modifier.size(24.dp),
             )
         }

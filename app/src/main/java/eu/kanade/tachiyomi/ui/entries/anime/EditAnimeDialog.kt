@@ -62,12 +62,12 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import logcat.LogPriority
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.ExpandMore
-import mihon.icons.materialsymbols.rounded.Refresh
-import mihon.icons.materialsymbols.rounded.Sync
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.ArrowsClockwise
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.Plus
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.entries.anime.model.Anime
@@ -351,7 +351,7 @@ fun EditAnimeDialog(
                                     color = appleColors.accent,
                                 )
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.ExpandMore,
+                                    imageVector = Phosphor.Regular.CaretDown,
                                     contentDescription = null,
                                     tint = appleColors.accent,
                                     modifier = Modifier.size(18.dp),
@@ -502,7 +502,7 @@ fun EditAnimeDialog(
                 ) {
                     EditActionRow(
                         label = stringResource(TLMR.strings.fill_from_tracker),
-                        icon = MaterialSymbols.Rounded.Sync,
+                        icon = Phosphor.Regular.ArrowsClockwise,
                         tint = appleColors.accent,
                         onClick = {
                             scope.launch {
@@ -528,14 +528,14 @@ fun EditAnimeDialog(
                     AppleInsetDivider(startIndent = 48.dp)
                     EditActionRow(
                         label = stringResource(TLMR.strings.reset_tags),
-                        icon = MaterialSymbols.Rounded.Refresh,
+                        icon = Phosphor.Regular.ArrowClockwise,
                         tint = MaterialTheme.colorScheme.onSurface,
                         onClick = resetTagsAction,
                     )
                     AppleInsetDivider(startIndent = 48.dp)
                     EditActionRow(
                         label = stringResource(TLMR.strings.reset_info),
-                        icon = MaterialSymbols.Rounded.Refresh,
+                        icon = Phosphor.Regular.ArrowClockwise,
                         tint = appleColors.destructive,
                         onClick = resetInfoAction,
                     )
@@ -611,7 +611,7 @@ private fun EditableTagPill(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Close,
+                imageVector = Phosphor.Regular.X,
                 contentDescription = stringResource(MR.strings.action_remove),
                 tint = appleColors.accent,
                 modifier = Modifier.size(14.dp),
@@ -643,7 +643,7 @@ private fun AddTagPill(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Add,
+            imageVector = Phosphor.Regular.Plus,
             contentDescription = null,
             tint = appleColors.accent,
             modifier = Modifier.size(15.dp),

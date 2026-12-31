@@ -30,9 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bookmark
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +53,10 @@ import eu.kanade.presentation.reader.components.ChapterNavigatorType
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.collections.immutable.persistentListOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowBack
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowLeft
+import mihon.icons.phosphor.fill.BookmarkSimple
+import mihon.icons.phosphor.regular.BookmarkSimple
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
@@ -200,7 +199,7 @@ fun ReaderAppBars(
                             ),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowBack,
+                            imageVector = Phosphor.AutoMirrored.ArrowLeft,
                             contentDescription = stringResource(MR.strings.action_bar_up_description),
                         )
                     }
@@ -249,9 +248,9 @@ fun ReaderAppBars(
                                             },
                                         ),
                                         icon = if (bookmarked) {
-                                            Icons.Outlined.Bookmark
+                                            Phosphor.Fill.BookmarkSimple
                                         } else {
-                                            Icons.Outlined.BookmarkBorder
+                                            Phosphor.Regular.BookmarkSimple
                                         },
                                         iconTint = if (bookmarked) appleColors.accent else null,
                                         onClick = onToggleBookmarked,

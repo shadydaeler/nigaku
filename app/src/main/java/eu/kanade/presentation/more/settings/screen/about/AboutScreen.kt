@@ -42,8 +42,8 @@ import mihon.core.navigation.LocalBackButtonVisibility
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.NewUpdateRoute
 import mihon.core.navigation.OpenSourceLicensesRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Public
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Globe
 import mihon.icons.simpleicons.Discord
 import mihon.icons.simpleicons.Github
 import mihon.icons.simpleicons.SimpleIcons
@@ -223,7 +223,7 @@ fun AboutScreen() {
                     ) {
                         LinkIcon(
                             label = stringResource(MR.strings.website),
-                            icon = MaterialSymbols.Rounded.Public,
+                            icon = Phosphor.Regular.Globe,
                             url = "https://akiled.org",
                             modifier = Modifier.applePressable(pressedScale = 0.92f),
                         )

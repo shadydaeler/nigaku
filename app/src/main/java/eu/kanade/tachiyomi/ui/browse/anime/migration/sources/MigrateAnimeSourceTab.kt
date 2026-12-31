@@ -11,8 +11,8 @@ import eu.kanade.presentation.components.TabContent
 import kotlinx.collections.immutable.persistentListOf
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateAnimeRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -29,7 +29,7 @@ fun migrateAnimeSourceTab(): TabContent {
         actions = persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.migration_help_guide),
-                icon = MaterialSymbols.AutoMirroredRounded.Help,
+                icon = Phosphor.AutoMirrored.Question,
                 onClick = {
                     uriHandler.openUri("https://aniyomi.org/help/guides/source-migration/")
                 },

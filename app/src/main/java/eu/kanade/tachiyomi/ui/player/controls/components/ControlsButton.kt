@@ -29,9 +29,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CatchingPokemon
-import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +49,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.controls.LocalPlayerButtonsClickEvent
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.GameController
+import mihon.icons.phosphor.regular.SkipForward
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
@@ -265,7 +265,7 @@ fun FilledControlsButton(
                 }
             } else if (showSkipIcon) {
                 Icon(
-                    imageVector = Icons.Default.SkipNext,
+                    imageVector = Phosphor.Regular.SkipForward,
                     contentDescription = null,
                     tint = accent,
                     modifier = Modifier.size(18.dp),
@@ -285,7 +285,7 @@ fun FilledControlsButton(
 @Composable
 private fun PreviewControlsButton() {
     ControlsButton(
-        Icons.Default.CatchingPokemon,
+        Phosphor.Regular.GameController,
         onClick = {},
     )
 }

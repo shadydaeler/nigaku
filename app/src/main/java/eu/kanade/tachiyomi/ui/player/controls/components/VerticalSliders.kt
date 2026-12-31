@@ -27,16 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.automirrored.filled.VolumeMute
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.BrightnessHigh
-import androidx.compose.material.icons.filled.BrightnessLow
-import androidx.compose.material.icons.filled.BrightnessMedium
-import androidx.compose.material.icons.filled.ModeNight
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +46,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.SpeakerHigh
+import mihon.icons.phosphor.automirrored.SpeakerLow
+import mihon.icons.phosphor.automirrored.SpeakerNone
+import mihon.icons.phosphor.automirrored.SpeakerSlash
+import mihon.icons.phosphor.regular.CircleHalf
+import mihon.icons.phosphor.regular.Moon
+import mihon.icons.phosphor.regular.Speedometer
+import mihon.icons.phosphor.regular.Sun
+import mihon.icons.phosphor.regular.SunDim
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -214,11 +214,11 @@ fun BrightnessSlider(
         )
         Icon(
             imageVector = when (percentage(brightness, positiveRange)) {
-                in -1f..0f -> Icons.Default.ModeNight
-                in 0f..0.3f -> Icons.Default.BrightnessLow
-                in 0.3f..0.6f -> Icons.Default.BrightnessMedium
-                in 0.6f..1f -> Icons.Default.BrightnessHigh
-                else -> Icons.Default.BrightnessMedium
+                in -1f..0f -> Phosphor.Regular.Moon
+                in 0f..0.3f -> Phosphor.Regular.SunDim
+                in 0.3f..0.6f -> Phosphor.Regular.CircleHalf
+                in 0.6f..1f -> Phosphor.Regular.Sun
+                else -> Phosphor.Regular.CircleHalf
             },
             contentDescription = null,
             tint = Color.White,
@@ -279,11 +279,11 @@ fun VolumeSlider(
         }
         Icon(
             imageVector = when (percentage) {
-                0 -> Icons.AutoMirrored.Default.VolumeOff
-                in 0..30 -> Icons.AutoMirrored.Default.VolumeMute
-                in 30..60 -> Icons.AutoMirrored.Default.VolumeDown
-                in 60..100 -> Icons.AutoMirrored.Default.VolumeUp
-                else -> Icons.AutoMirrored.Default.VolumeOff
+                0 -> Phosphor.AutoMirrored.SpeakerSlash
+                in 0..30 -> Phosphor.AutoMirrored.SpeakerNone
+                in 30..60 -> Phosphor.AutoMirrored.SpeakerLow
+                in 60..100 -> Phosphor.AutoMirrored.SpeakerHigh
+                else -> Phosphor.AutoMirrored.SpeakerSlash
             },
             contentDescription = null,
             tint = Color.White,
@@ -316,7 +316,7 @@ fun SpeedSlider(
             range = range,
         )
         Icon(
-            imageVector = Icons.Default.Speed,
+            imageVector = Phosphor.Regular.Speedometer,
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(20.dp),

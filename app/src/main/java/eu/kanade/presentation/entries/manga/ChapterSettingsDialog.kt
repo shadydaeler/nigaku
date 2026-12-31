@@ -32,9 +32,9 @@ import eu.kanade.domain.entries.manga.model.downloadedFilter
 import eu.kanade.presentation.components.TabbedDialog
 import eu.kanade.presentation.components.TabbedDialogPaddings
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
-import mihon.icons.materialsymbols.rounded.PeopleAlt
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.Users
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -227,7 +227,7 @@ fun ScanlatorFilterItem(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.PeopleAlt,
+            imageVector = Phosphor.Regular.Users,
             contentDescription = null,
             tint = if (active) {
                 appleColors.accent
@@ -241,7 +241,7 @@ fun ScanlatorFilterItem(
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+            imageVector = Phosphor.AutoMirrored.CaretRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp),

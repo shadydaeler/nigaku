@@ -68,14 +68,14 @@ import eu.kanade.presentation.entries.EditCoverAction
 import eu.kanade.tachiyomi.data.coil.useBackground
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.Edit
-import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
-import mihon.icons.materialsymbols.rounded.Save
-import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretLeft
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.FloppyDisk
+import mihon.icons.phosphor.regular.PencilSimple
+import mihon.icons.phosphor.regular.ShareNetwork
+import mihon.icons.phosphor.regular.Trash
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
@@ -119,9 +119,9 @@ fun AnimeImagesDialog(
     val isCover = pagerState.currentPage != 1
     val hasCustomForCurrentPage = if (isCover) isCustomCover else isCustomBackground
     val arrowIcon = if (isCover) {
-        MaterialSymbols.Rounded.KeyboardArrowRight
+        Phosphor.AutoMirrored.CaretRight
     } else {
-        MaterialSymbols.Rounded.KeyboardArrowLeft
+        Phosphor.AutoMirrored.CaretLeft
     }
     val (editImageStringResource, alternateImageStringResource) = if (isCover) {
         MR.strings.action_edit_cover to AYMR.strings.action_edit_background
@@ -173,7 +173,7 @@ fun AnimeImagesDialog(
                             smoked = true,
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.Close,
+                                imageVector = Phosphor.Regular.X,
                                 contentDescription = stringResource(MR.strings.action_close),
                             )
                         }
@@ -226,24 +226,24 @@ fun AnimeImagesDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LightboxActionButton(
-                                icon = MaterialSymbols.Rounded.Save,
+                                icon = Phosphor.Regular.FloppyDisk,
                                 label = stringResource(MR.strings.action_save),
                                 onClick = onSaveClick,
                             )
                             LightboxActionButton(
-                                icon = MaterialSymbols.Rounded.Share,
+                                icon = Phosphor.Regular.ShareNetwork,
                                 label = stringResource(MR.strings.action_share),
                                 onClick = onShareClick,
                             )
                             if (onEditClick != null) {
                                 LightboxActionButton(
-                                    icon = MaterialSymbols.Rounded.Edit,
+                                    icon = Phosphor.Regular.PencilSimple,
                                     label = stringResource(editImageStringResource),
                                     onClick = { onEditClick(EditCoverAction.EDIT) },
                                 )
                                 if (hasCustomForCurrentPage) {
                                     LightboxActionButton(
-                                        icon = MaterialSymbols.Rounded.Delete,
+                                        icon = Phosphor.Regular.Trash,
                                         label = stringResource(MR.strings.action_delete),
                                         tint = appleColors.destructive,
                                         onClick = { onEditClick(EditCoverAction.DELETE) },

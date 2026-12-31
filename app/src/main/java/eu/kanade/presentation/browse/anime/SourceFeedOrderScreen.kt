@@ -20,8 +20,8 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.tachiyomi.ui.browse.anime.source.feed.SourceFeedState
 import kotlinx.collections.immutable.persistentListOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.SortByAlpha
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.SortAscending
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.source.anime.model.FeedSavedSearch
@@ -61,7 +61,7 @@ fun SourceFeedOrderScreen(
                         persistentListOf(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_sort),
-                                icon = MaterialSymbols.Rounded.SortByAlpha,
+                                icon = Phosphor.Regular.SortAscending,
                                 onClick = onClickSortAlphabetically,
                             ),
                         ),

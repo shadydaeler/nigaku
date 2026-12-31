@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +35,9 @@ import eu.kanade.presentation.util.formatEpisodeNumber
 import eu.kanade.tachiyomi.data.database.models.anime.Episode
 import eu.kanade.tachiyomi.util.lang.toLocalDate
 import eu.kanade.tachiyomi.util.lang.toRelativeString
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Tag
+import mihon.icons.phosphor.fill.BookmarkSimple
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -197,7 +197,7 @@ private fun EpisodeListItem(
     ) {
         IconButton(onClick = { clickBookmark(!isBookmarked) }) {
             Icon(
-                imageVector = Icons.Filled.Bookmark,
+                imageVector = Phosphor.Fill.BookmarkSimple,
                 contentDescription = null,
                 tint = bookmarkColor,
                 modifier = Modifier
@@ -208,7 +208,7 @@ private fun EpisodeListItem(
 
         IconButton(onClick = { clickFillermark(!isFillermarked) }) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.Label,
+                imageVector = Phosphor.AutoMirrored.Tag,
                 contentDescription = null,
                 tint = fillermarkColor,
                 modifier = Modifier

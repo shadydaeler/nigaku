@@ -25,9 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
-import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -70,13 +68,16 @@ import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.Done
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.FileDownloadOff
-import mihon.icons.materialsymbols.rounded.RemoveDone
-import mihon.icons.materialsymbols.rounded.Schedule
-import mihon.icons.materialsymbols.roundedfilled.Bookmark
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Tag
+import mihon.icons.phosphor.fill.BookmarkSimple
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Clock
+import mihon.icons.phosphor.regular.XCircle
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.MinusCircle
+import mihon.icons.phosphor.regular.TagSimple
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -535,7 +536,7 @@ private fun rememberEpisodeSwipeAction(
 
     return when (action) {
         LibraryPreferences.EpisodeSwipeAction.ToggleSeen -> EpisodeSwipeConfig(
-            icon = if (!seen) MaterialSymbols.Rounded.Done else MaterialSymbols.Rounded.RemoveDone,
+            icon = if (!seen) Phosphor.Regular.Check else Phosphor.Regular.MinusCircle,
             background = appleColors.accent,
             iconTint = onAccent,
             onSwipe = onSwipe,
@@ -549,7 +550,7 @@ private fun rememberEpisodeSwipeAction(
         )
 
         LibraryPreferences.EpisodeSwipeAction.ToggleFillermark -> EpisodeSwipeConfig(
-            icon = if (!fillermark) Icons.Outlined.NewLabel else Icons.AutoMirrored.Outlined.LabelOff,
+            icon = if (!fillermark) Phosphor.Regular.TagSimple else Icons.AutoMirrored.Outlined.LabelOff,
             background = MaterialTheme.colorScheme.tertiary,
             iconTint = MaterialTheme.colorScheme.onTertiary,
             onSwipe = onSwipe,
@@ -561,13 +562,13 @@ private fun rememberEpisodeSwipeAction(
                 icon = when (downloadState) {
                     AnimeDownload.State.NOT_DOWNLOADED,
                     AnimeDownload.State.ERROR,
-                    -> MaterialSymbols.Rounded.Download
+                    -> Phosphor.Regular.DownloadSimple
 
                     AnimeDownload.State.QUEUE,
                     AnimeDownload.State.DOWNLOADING,
-                    -> MaterialSymbols.Rounded.FileDownloadOff
+                    -> Phosphor.Regular.XCircle
 
-                    AnimeDownload.State.DOWNLOADED -> MaterialSymbols.Rounded.Delete
+                    AnimeDownload.State.DOWNLOADED -> Phosphor.Regular.Trash
                 },
                 background = if (isDelete) appleColors.destructive else appleColors.accent,
                 iconTint = if (isDelete) Color.White else onAccent,
@@ -606,7 +607,7 @@ fun NextEpisodeAiringListItem(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Schedule,
+                imageVector = Phosphor.Regular.Clock,
                 contentDescription = null,
                 tint = appleColors.accent,
                 modifier = Modifier.size(18.dp),
@@ -704,7 +705,7 @@ private fun EpisodeInformation(
         ProvideTextStyle(value = subtitleStyle) {
             if (fillermark) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Label,
+                    imageVector = Phosphor.AutoMirrored.Tag,
                     contentDescription = stringResource(AYMR.strings.filler),
                     tint = MaterialTheme.colorScheme.tertiary.copy(alpha = subtitleStyle.alpha),
                     modifier = Modifier
@@ -758,7 +759,7 @@ private fun BookmarkDownloadIcons(
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (bookmark) {
             Icon(
-                imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                imageVector = Phosphor.Fill.BookmarkSimple,
                 contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                 modifier = Modifier
                     .secondaryItemAlpha()

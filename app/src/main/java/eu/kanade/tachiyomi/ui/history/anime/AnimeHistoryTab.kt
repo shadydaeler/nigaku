@@ -28,8 +28,8 @@ import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateSeasonSelectRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.DeleteSweep
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Broom
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.domain.items.episode.model.Episode
 import tachiyomi.i18n.MR
@@ -184,7 +184,7 @@ fun animeHistoryTab(
         persistentListOf(
             AppBar.Action(
                 title = stringResource(MR.strings.pref_clear_history),
-                icon = MaterialSymbols.Rounded.DeleteSweep,
+                icon = Phosphor.Regular.Broom,
                 onClick = { viewModel.setDialog(AnimeHistoryViewModel.Dialog.DeleteAll) },
             ),
         ),

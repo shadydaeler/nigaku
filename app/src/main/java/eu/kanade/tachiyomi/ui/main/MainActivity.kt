@@ -173,9 +173,9 @@ import mihon.core.navigation.rememberOverlaySheetSceneStrategy
 import mihon.core.navigation.rememberTwoPaneSettingsSceneStrategy
 import mihon.data.cache.ChapterCache
 import mihon.domain.database.repository.DatabaseRepository
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
-import mihon.icons.materialsymbols.rounded.VolunteerActivism
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowSquareOut
+import mihon.icons.phosphor.regular.HandHeart
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
@@ -698,7 +698,7 @@ class MainActivity : BaseActivity() {
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.VolunteerActivism,
+                                imageVector = Phosphor.Regular.HandHeart,
                                 contentDescription = null,
                             )
                             Text(
@@ -727,7 +727,7 @@ class MainActivity : BaseActivity() {
                                     text = stringResource(MR.strings.donationCampaign_contactPlatform),
                                 )
                                 Icon(
-                                    imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+                                    imageVector = Phosphor.AutoMirrored.ArrowSquareOut,
                                     contentDescription = null,
                                 )
                             }

@@ -30,8 +30,8 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MigrateSeasonSelectRoute
 import mihon.core.navigation.WebViewRoute
 import mihon.feature.migration.list.AnimeMatchOverrideEvent
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Funnel
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
@@ -86,7 +86,7 @@ fun AnimeSourceSearchScreen(
             AnimatedVisibility(visible = state.filters.isNotEmpty()) {
                 ExtendedFloatingActionButton(
                     text = { Text(text = stringResource(MR.strings.action_filter)) },
-                    icon = { Icon(MaterialSymbols.Rounded.FilterList, contentDescription = null) },
+                    icon = { Icon(Phosphor.Regular.Funnel, contentDescription = null) },
                     onClick = {
                         haptics.lightImpact()
                         viewModel.openFilterSheet()

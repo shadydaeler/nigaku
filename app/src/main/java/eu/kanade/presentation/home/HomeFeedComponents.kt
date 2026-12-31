@@ -27,9 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,9 +42,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
-import mihon.icons.materialsymbols.rounded.Search
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.Bell
+import mihon.icons.phosphor.regular.MagnifyingGlass
+import mihon.icons.phosphor.regular.SlidersHorizontal
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleEdge
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
@@ -131,7 +130,7 @@ fun HomeFloatingTopHeader(
                     smoked = true,
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Search,
+                        imageVector = Phosphor.Regular.MagnifyingGlass,
                         contentDescription = stringResource(MR.strings.action_search),
                         modifier = Modifier.size(20.dp),
                     )
@@ -143,7 +142,7 @@ fun HomeFloatingTopHeader(
                     smoked = true,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Notifications,
+                        imageVector = Phosphor.Regular.Bell,
                         contentDescription = stringResource(MR.strings.label_notifications),
                         modifier = Modifier.size(20.dp),
                     )
@@ -155,7 +154,7 @@ fun HomeFloatingTopHeader(
                     smoked = true,
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Tune,
+                        imageVector = Phosphor.Regular.SlidersHorizontal,
                         contentDescription = stringResource(MR.strings.customize_home_feed),
                         modifier = Modifier.size(20.dp),
                     )
@@ -220,7 +219,7 @@ fun SectionHeader(
             modifier = Modifier.weight(1f, fill = false),
         )
         Icon(
-            imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+            imageVector = Phosphor.AutoMirrored.CaretRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(22.dp),

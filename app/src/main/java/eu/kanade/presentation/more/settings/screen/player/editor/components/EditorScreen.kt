@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,9 +37,11 @@ import eu.kanade.presentation.more.settings.screen.player.editor.EditorListItem
 import eu.kanade.presentation.more.settings.screen.player.editor.EditorListType
 import eu.kanade.presentation.more.settings.screen.player.editor.EditorScreenState
 import kotlinx.collections.immutable.toPersistentList
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Code
-import mihon.icons.materialsymbols.rounded.Settings
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Code
+import mihon.icons.phosphor.regular.DotsThree
+import mihon.icons.phosphor.regular.FileText
+import mihon.icons.phosphor.regular.Gear
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleIconBadge
@@ -177,9 +176,9 @@ private fun FileListItem(
     val haptics = currentAppleHaptics()
     val interactionSource = remember { MutableInteractionSource() }
     val (icon, badgeColor) = when (item.name.substringAfterLast(".")) {
-        "lua" -> MaterialSymbols.Rounded.Code to Color(0xFF5856D6)
-        "conf" -> MaterialSymbols.Rounded.Settings to Color(0xFF30B0C7)
-        else -> Icons.Outlined.Description to Color(0xFF8E8E93)
+        "lua" -> Phosphor.Regular.Code to Color(0xFF5856D6)
+        "conf" -> Phosphor.Regular.Gear to Color(0xFF30B0C7)
+        else -> Phosphor.Regular.FileText to Color(0xFF8E8E93)
     }
 
     Row(
@@ -268,7 +267,7 @@ private fun FileListItem(
                 },
             ) {
                 Icon(
-                    imageVector = Icons.Filled.MoreHoriz,
+                    imageVector = Phosphor.Regular.DotsThree,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -48,9 +48,9 @@ import kotlinx.datetime.YearMonth
 import mihon.core.navigation.LocalNavigator
 import mihon.feature.upcoming.components.calendar.Calendar
 import mihon.feature.upcoming.manga.components.UpcomingItem
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.rounded.FilterList
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
+import mihon.icons.phosphor.regular.Funnel
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
@@ -156,7 +156,7 @@ private fun UpcomingToolbar(
                             ) {
                                 Box {
                                     Icon(
-                                        imageVector = MaterialSymbols.Rounded.FilterList,
+                                        imageVector = Phosphor.Regular.Funnel,
                                         contentDescription = filterTitle,
                                         tint = if (hasFilters) appleColors.accent else LocalContentColor.current,
                                         modifier = Modifier.size(20.dp),
@@ -186,7 +186,7 @@ private fun UpcomingToolbar(
                                 size = 38.dp,
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.AutoMirroredRounded.Help,
+                                    imageVector = Phosphor.AutoMirrored.Question,
                                     contentDescription = guideTitle,
                                     modifier = Modifier.size(20.dp),
                                 )

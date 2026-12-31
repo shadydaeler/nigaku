@@ -32,9 +32,9 @@ import eu.kanade.presentation.browse.rememberBrowseTabBottomPadding
 import eu.kanade.tachiyomi.ui.browse.manga.source.MangaSourcesViewModel
 import eu.kanade.tachiyomi.ui.browse.manga.source.browse.BrowseMangaSourceViewModel.Listing
 import eu.kanade.tachiyomi.util.system.LocaleHelper
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.PushPin
-import mihon.icons.materialsymbols.roundedfilled.PushPin
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.PushPin
+import mihon.icons.phosphor.regular.PushPin
 import tachiyomi.domain.source.manga.model.Pin
 import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.i18n.MR
@@ -200,7 +200,7 @@ private fun SourcePinButton(
     val appleColors = LocalAppleColors.current
     val haptics = currentAppleHaptics()
     val interactionSource = remember { MutableInteractionSource() }
-    val icon = if (isPinned) MaterialSymbols.RoundedFilled.PushPin else MaterialSymbols.Rounded.PushPin
+    val icon = if (isPinned) Phosphor.Fill.PushPin else Phosphor.Regular.PushPin
     val tint = if (isPinned) {
         appleColors.accent
     } else {

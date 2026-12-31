@@ -25,13 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlignVerticalCenter
-import androidx.compose.material.icons.filled.BorderStyle
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.EditOff
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -56,6 +49,13 @@ import eu.kanade.tachiyomi.ui.player.controls.playerPanelGlass
 import eu.kanade.tachiyomi.ui.player.settings.SubtitleAssOverride
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.AlignCenterVertical
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.PencilSlash
+import mihon.icons.phosphor.regular.Selection
+import mihon.icons.phosphor.regular.SlidersHorizontal
+import mihon.icons.phosphor.regular.TextAa
 import tachiyomi.core.common.preference.deleteAndGet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -80,7 +80,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.Tune, null)
+                Icon(Phosphor.Regular.SlidersHorizontal, null)
                 Text(stringResource(AYMR.strings.player_sheets_sub_misc_title))
             }
         },
@@ -114,7 +114,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                     horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Default.BorderStyle, null)
+                    Icon(Phosphor.Regular.Selection, null)
                     Column {
                         Text(
                             text = stringResource(AYMR.strings.player_sheets_sub_override_ass),
@@ -151,7 +151,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                             trailingIcon = {
                                 if (overrideAssSubs == option) {
                                     Icon(
-                                        imageVector = Icons.Default.Check,
+                                        imageVector = Phosphor.Regular.Check,
                                         contentDescription = null,
                                     )
                                 }
@@ -178,7 +178,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                 max = 5f,
                 icon = {
                     Icon(
-                        Icons.Default.FormatSize,
+                        Phosphor.Regular.TextAa,
                         null,
                     )
                 },
@@ -195,7 +195,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                 max = 150,
                 icon = {
                     Icon(
-                        Icons.Default.AlignVerticalCenter,
+                        Phosphor.Regular.AlignCenterVertical,
                         null,
                     )
                 },
@@ -225,7 +225,7 @@ fun SubtitlesMiscellaneousCard(mpv: MPV, modifier: Modifier = Modifier) {
                     },
                 ) {
                     Row {
-                        Icon(Icons.Default.EditOff, null)
+                        Icon(Phosphor.Regular.PencilSlash, null)
                         Text(stringResource(MR.strings.action_reset))
                     }
                 }

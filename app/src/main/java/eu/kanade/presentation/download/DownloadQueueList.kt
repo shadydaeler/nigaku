@@ -56,9 +56,9 @@ import eu.kanade.tachiyomi.ui.download.anime.AnimeDownloadItemState
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.DragHandle
-import mihon.icons.materialsymbols.rounded.MoreVert
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DotsSixVertical
+import mihon.icons.phosphor.regular.DotsThreeVertical
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -507,7 +507,7 @@ private fun ReorderableCollectionItemScope.DragHandle(onDragStarted: () -> Unit,
     val haptics = currentAppleHaptics()
 
     Icon(
-        imageVector = MaterialSymbols.Rounded.DragHandle,
+        imageVector = Phosphor.Regular.DotsSixVertical,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
@@ -541,7 +541,7 @@ private fun DownloadQueueItemMenu(
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.MoreVert,
+                imageVector = Phosphor.Regular.DotsThreeVertical,
                 contentDescription = stringResource(MR.strings.action_menu),
             )
         }

@@ -45,9 +45,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.FlipToBack
-import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionBackground
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.withIOContext
@@ -146,12 +146,12 @@ fun ClearDatabaseScreen() {
                                     actions = listOf(
                                         AppBar.Action(
                                             title = stringResource(MR.strings.action_select_all),
-                                            icon = MaterialSymbols.Rounded.SelectAll,
+                                            icon = Phosphor.Regular.SelectionAll,
                                             onClick = viewModel::selectAll,
                                         ),
                                         AppBar.Action(
                                             title = stringResource(MR.strings.action_select_inverse),
-                                            icon = MaterialSymbols.Rounded.FlipToBack,
+                                            icon = Phosphor.Regular.SelectionBackground,
                                             onClick = viewModel::invertSelection,
                                         ),
                                     ),

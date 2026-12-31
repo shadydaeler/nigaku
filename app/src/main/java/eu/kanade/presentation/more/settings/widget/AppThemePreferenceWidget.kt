@@ -47,8 +47,8 @@ import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.isDynamicColorAvailable
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.CheckCircle
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -189,7 +189,7 @@ fun AppThemePreviewItem(
 
             if (selected) {
                 Icon(
-                    imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                    imageVector = Phosphor.Fill.CheckCircle,
                     contentDescription = stringResource(MR.strings.selected),
                     tint = appleColors.accent,
                     modifier = Modifier.size(18.dp),

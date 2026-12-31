@@ -28,8 +28,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
@@ -51,6 +49,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.CaretDown
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
@@ -116,7 +116,7 @@ fun ExpandableCard(
                     onExpand(!isExpanded)
                 },
             ) {
-                Icon(Icons.Default.ArrowDropDown, null)
+                Icon(Phosphor.Regular.CaretDown, null)
             }
         }
         Box(Modifier.animateContentSize()) {
