@@ -1,10 +1,12 @@
 package tachiyomi.macrobenchmark
 
+import android.os.SystemClock
 import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Rule
 import org.junit.Test
@@ -42,12 +44,14 @@ class NavigationBenchmark {
                 val y = sources.visibleCenter.y
                 device.swipe(device.displayWidth * 4 / 5, y, device.displayWidth / 4, y, 60)
                 device.waitForIdle()
-                checkNotNull(device.findObject(By.text("Anime Extensions"))).click()
+                checkNotNull(device.wait(Until.findObject(By.text("Anime Extensions")), 5_000)).click()
+                device.waitForIdle()
+                checkNotNull(
+                    device.wait(Until.findObject(By.text("Installed")), 10_000),
+                ) { "Anime Extensions did not load" }
                 device.waitForIdle()
             }
-            check(device.findObjects(By.scrollable(true).pkg(TARGET_PACKAGE)).any {
-                it.visibleBounds.height() > device.displayHeight / 2 && it.childCount > 1
-            }) { "Populate $tab before benchmarking" }
+            waitForPopulatedScrollable(tab)
         },
     ) {
         val x = device.displayWidth / 2
@@ -59,6 +63,22 @@ class NavigationBenchmark {
             device.swipe(x, top, x, bottom, steps)
             device.waitForIdle()
         }
+    }
+
+    private fun MacrobenchmarkScope.waitForPopulatedScrollable(tab: String) {
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            val populated = try {
+                device.findObjects(By.scrollable(true).pkg(TARGET_PACKAGE)).any {
+                    it.visibleBounds.height() > device.displayHeight / 2 && it.childCount > 1
+                }
+            } catch (_: StaleObjectException) {
+                false
+            }
+            if (populated) return
+            SystemClock.sleep(200)
+        }
+        error("Populate $tab before benchmarking")
     }
 
     private fun MacrobenchmarkScope.openTab(label: String) {

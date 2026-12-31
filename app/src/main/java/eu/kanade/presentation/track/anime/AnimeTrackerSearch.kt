@@ -138,6 +138,7 @@ fun AnimeTrackerSearch(
                 modifier = Modifier.appleGlass(
                     tier = AppleGlassTier.Bar,
                     shape = RectangleShape,
+                    borderEnabled = false,
                 ),
             ) {
                 TopAppBar(

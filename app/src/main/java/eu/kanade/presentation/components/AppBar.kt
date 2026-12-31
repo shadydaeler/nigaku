@@ -176,7 +176,7 @@ fun AppBar(
     onCancelActionMode: () -> Unit = {},
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
-    borderEnabled: Boolean = true,
+    borderEnabled: Boolean = false,
 ) {
     val haptics = currentAppleHaptics()
     val useGlass = backgroundColor == null
@@ -525,7 +525,7 @@ fun SearchToolbar(
     actions: @Composable RowScope.() -> Unit = {},
     scrollBehavior: TopAppBarScrollBehavior? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-    borderEnabled: Boolean = true,
+    borderEnabled: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
     val searchFieldState = rememberTextFieldState(searchQuery.orEmpty())
@@ -704,6 +704,7 @@ fun AppleLargeTopBar(
         modifier.appleGlass(
             tier = AppleGlassTier.Bar,
             shape = RectangleShape,
+            borderEnabled = false,
         )
     } else {
         modifier

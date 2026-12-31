@@ -68,7 +68,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassTier
-import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
@@ -158,15 +157,8 @@ fun EntryToolbar(
                     .appleGlass(
                         tier = AppleGlassTier.Bar,
                         shape = RectangleShape,
+                        borderEnabled = false,
                     ),
-            )
-            AppleInsetDivider(
-                startIndent = 0.dp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .graphicsLayer {
-                        alpha = if (isActionMode) 1f else currentBackgroundAlphaProvider().coerceIn(0f, 1f)
-                    },
             )
         }
 
