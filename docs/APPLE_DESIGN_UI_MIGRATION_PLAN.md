@@ -49,8 +49,8 @@ flowchart LR
    - *Tension:* Compose backdrop blur libraries (`dev.chrisbanes.haze`) use `GraphicsLayer` + `RenderEffect` (API 31+) and AGSL `RuntimeShader` (API 33+), and **cannot capture pixels behind an Android `SurfaceView`** (used by `AniyomiMPVView` for zero-copy hardware video decoding). Switching MPV to `TextureView` would hurt 4K/HDR playback and battery life.
    - *Recommendation:* Add **`dev.chrisbanes.haze`** (single lightweight dependency) for real-time backdrop blur across the entire app shell with **3 automatic hardware tiers** (API 33+ blur + specular AGSL edge sheen → API 31–32 `RenderEffect` frosted blur → API 26–30 / Low-RAM / Reduce-Transparency tinted translucent surface). Inside `PlayerActivity`, keep MPV on `SurfaceView` and render the Apple TV HUD capsules with a **dark smoked-glass material** (high-contrast semi-opaque charcoal fill + luminous specular rim + subtle inner shadow), reserving live blur for full-screen Compose sheets.
 5. **In-app iconography — Phosphor Regular (confirmed)**
-   - Use **Phosphor Regular** for buttons, menus, unselected tabs, reader and player controls, and secondary icons. Keep Regular at compact sizes. Preserve launcher artwork, brand and service logos, and controls supplied by platform SDKs.
-   - **State treatment:** Use Phosphor Fill for selected tabs and active toggles where the silhouette communicates state, and for the primary Play action. Keep selection indicators and accessibility semantics even when the two glyphs look alike.
+   - Use **Phosphor Regular** for buttons, menus, unselected sidebar tabs, reader and player controls, and secondary icons. Keep Regular at compact sizes. Preserve launcher artwork, brand and service logos, and controls supplied by platform SDKs.
+   - **State treatment:** Use Phosphor Fill for all bottom navigation tabs in both states, for selected sidebar tabs, for active toggles where the silhouette communicates state, and for the primary Play action. Keep selection indicators and accessibility semantics even when the two glyphs look alike.
 
 ### In-app icon migration
 

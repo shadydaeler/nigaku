@@ -74,6 +74,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -164,7 +165,7 @@ sealed interface TopLevelRoute : NavKey {
     fun isEnabled(): Boolean = true
 
     @Composable
-    fun options(isSelected: Boolean): TabOptions
+    fun options(useFilledIcon: Boolean): TabOptions
 
     @Serializable
     data object Home : TopLevelRoute {
@@ -177,11 +178,11 @@ sealed interface TopLevelRoute : NavKey {
         }
 
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.label_home),
                 icon = rememberVectorPainter(
-                    if (isSelected) Phosphor.Fill.House else Phosphor.Regular.House,
+                    if (useFilledIcon) Phosphor.Fill.House else Phosphor.Regular.House,
                 ),
             )
         }
@@ -190,11 +191,11 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object AnimeLibrary : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(AYMR.strings.label_anime_library),
                 icon = rememberVectorPainter(
-                    if (isSelected) Phosphor.Fill.FilmStrip else Phosphor.Regular.FilmStrip,
+                    if (useFilledIcon) Phosphor.Fill.FilmStrip else Phosphor.Regular.FilmStrip,
                 ),
             )
         }
@@ -203,11 +204,11 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object MangaLibrary : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(AYMR.strings.label_manga_library),
                 icon = rememberVectorPainter(
-                    if (isSelected) Phosphor.Fill.Books else Phosphor.Regular.Books,
+                    if (useFilledIcon) Phosphor.Fill.Books else Phosphor.Regular.Books,
                 ),
             )
         }
@@ -223,11 +224,11 @@ sealed interface TopLevelRoute : NavKey {
         }
 
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.label_recent_updates),
                 icon = rememberVectorPainter(
-                    if (isSelected) Phosphor.Fill.Seal else Phosphor.Regular.Seal,
+                    if (useFilledIcon) Phosphor.Fill.Seal else Phosphor.Regular.Seal,
                 ),
             )
         }
@@ -243,11 +244,11 @@ sealed interface TopLevelRoute : NavKey {
         }
 
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.history),
                 icon = rememberVectorPainter(
-                    if (isSelected) Phosphor.Fill.ClockCounterClockwise else Phosphor.Regular.ClockCounterClockwise,
+                    if (useFilledIcon) Phosphor.Fill.ClockCounterClockwise else Phosphor.Regular.ClockCounterClockwise,
                 ),
             )
         }
@@ -256,11 +257,11 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object Browse : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.browse),
                 icon = rememberVectorPainter(
-                    if (isSelected) Phosphor.Fill.Compass else Phosphor.Regular.Compass,
+                    if (useFilledIcon) Phosphor.Fill.Compass else Phosphor.Regular.Compass,
                 ),
             )
         }
@@ -269,11 +270,11 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object More : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.label_more),
                 icon = rememberVectorPainter(
-                    if (isSelected) Phosphor.Fill.DotsThree else Phosphor.Regular.DotsThree,
+                    if (useFilledIcon) Phosphor.Fill.DotsThree else Phosphor.Regular.DotsThree,
                 ),
             )
         }
@@ -608,7 +609,7 @@ private fun RowScope.FloatingGlassTabItem(
     val haptics = currentAppleHaptics()
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val selected = tabNavigator.current == tab
-    val options = tab.options(selected)
+    val options = tab.options(useFilledIcon = true)
     val badge = rememberTabBadgeInfo(tab)
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -675,6 +676,7 @@ private fun RowScope.FloatingGlassTabItem(
             badge = badge,
             tint = contentColor,
             iconScale = iconScale,
+            iconSize = 28.dp,
         )
 
         if (alwaysShowLabel || selected) {
@@ -793,7 +795,7 @@ private fun TabletSidebarItem(
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val appleColors = LocalAppleColors.current
     val selected = tabNavigator.current == tab
-    val options = tab.options(selected)
+    val options = tab.options(useFilledIcon = selected)
     val badge = rememberTabBadgeInfo(tab)
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -948,6 +950,7 @@ private fun TabIconWithBadge(
     badge: TabBadgeInfo?,
     tint: Color,
     iconScale: Float,
+    iconSize: Dp = 22.dp,
 ) {
     Box(contentAlignment = Alignment.Center) {
         Icon(
@@ -955,7 +958,7 @@ private fun TabIconWithBadge(
             contentDescription = options.title,
             tint = tint,
             modifier = Modifier
-                .size(22.dp)
+                .size(iconSize)
                 .graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale

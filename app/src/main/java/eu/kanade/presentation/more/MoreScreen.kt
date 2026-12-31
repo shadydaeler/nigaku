@@ -153,7 +153,7 @@ fun MoreScreen(
                         .padding(horizontal = 16.dp),
                 ) {
                     MoreNavigationRow(
-                        title = navStyle.moreTab.options(isSelected = false).title,
+                        title = navStyle.moreTab.options(useFilledIcon = false).title,
                         icon = navStyle.moreIcon,
                         badgeColor = AppleBlue,
                         onClick = onClickAlt,
