@@ -2,7 +2,6 @@ package tachiyomi.presentation.core.apple
 
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Animatable
@@ -251,10 +250,11 @@ object AppleTransitions {
         )
     }
 
+    // Place the returning screen above the outgoing input blocker for the entire fade.
     fun detailPop(): ContentTransform = ContentTransform(
-        targetContentEnter = EnterTransition.None,
+        targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 100, easing = LinearEasing)),
         initialContentExit = ExitTransition.None,
-        targetContentZIndex = -1f,
+        targetContentZIndex = 1f,
         sizeTransform = null,
     )
 
