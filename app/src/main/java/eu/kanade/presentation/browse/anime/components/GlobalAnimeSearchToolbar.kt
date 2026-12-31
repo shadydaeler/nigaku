@@ -18,9 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.BrowseFilterPill
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.anime.source.globalsearch.AnimeSourceFilter
+import kotlinx.collections.immutable.persistentListOf
 import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
 import mihon.icons.phosphor.regular.Checks
 import mihon.icons.phosphor.regular.Funnel
 import mihon.icons.phosphor.regular.PushPin
@@ -43,6 +47,7 @@ fun GlobalAnimeSearchToolbar(
     onChangeSearchFilter: (AnimeSourceFilter) -> Unit,
     onlyShowHasResults: Boolean,
     onToggleResults: () -> Unit,
+    onRefresh: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
     val appleColors = LocalAppleColors.current
@@ -55,6 +60,19 @@ fun GlobalAnimeSearchToolbar(
                 onSearch = onSearch,
                 onClickCloseSearch = navigateUp,
                 navigateUp = navigateUp,
+                actions = {
+                    if (total > 0) {
+                        AppBarActions(
+                            persistentListOf(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_webview_refresh),
+                                    icon = Phosphor.Regular.ArrowClockwise,
+                                    onClick = onRefresh,
+                                ),
+                            ),
+                        )
+                    }
+                },
                 scrollBehavior = scrollBehavior,
             )
             if (progress in 1..<total) {

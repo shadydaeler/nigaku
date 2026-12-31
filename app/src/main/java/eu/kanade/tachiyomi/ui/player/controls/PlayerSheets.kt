@@ -22,6 +22,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import dev.vivvvek.seeker.Segment
+import eu.kanade.tachiyomi.data.subtitle.SubtitleQuery
+import eu.kanade.tachiyomi.data.subtitle.SubtitleResult
 import eu.kanade.tachiyomi.ui.player.ArtType
 import eu.kanade.tachiyomi.ui.player.Decoder
 import eu.kanade.tachiyomi.ui.player.Panels
@@ -32,6 +34,8 @@ import eu.kanade.tachiyomi.ui.player.controls.components.sheets.ChaptersSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterPrioritySheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.HosterState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.MoreSheet
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.OnlineSubtitlesSheet
+import eu.kanade.tachiyomi.ui.player.controls.components.sheets.OnlineSubtitlesState
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PlaybackSpeedSheet
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.PriorityChoice
 import eu.kanade.tachiyomi.ui.player.controls.components.sheets.QualitySheet
@@ -57,6 +61,13 @@ fun PlayerSheets(
     onAddSubtitle: (Uri) -> Unit,
     onSelectSubtitle: (Int) -> Unit,
 
+    // online subtitles sheet
+    onlineSubtitles: OnlineSubtitlesState,
+    onOpenOnlineSubtitles: () -> Unit,
+    onSearchOnlineSubtitles: (SubtitleQuery) -> Unit,
+    onPickOnlineSubtitle: (SubtitleResult) -> Unit,
+    onOpenOnlineSubtitleSettings: () -> Unit,
+
     // audio sheet
     audioTracks: ImmutableList<VideoTrack>,
     selectedAudio: Int,
@@ -69,8 +80,10 @@ fun PlayerSheets(
     expandedState: List<Boolean>,
     selectedVideoIndex: Pair<Int, Int>,
     onClickHoster: (Int) -> Unit,
+    onReloadHoster: (Int) -> Unit,
     onClickVideo: (Int, Int) -> Unit,
     onDownloadVideo: (Int, Int) -> Unit,
+    onCheckVideo: (Int, Int) -> Unit,
     videoDownload: VideoDownloadState?,
     onCancelDownload: () -> Unit,
     onReloadHosters: () -> Unit,
@@ -98,6 +111,8 @@ fun PlayerSheets(
     sleepTimerTimeRemaining: Int,
     onStartSleepTimer: (Int) -> Unit,
     buttons: ImmutableList<CustomButton>,
+    showScreenshotButton: Boolean,
+    onOpenScreenshot: () -> Unit,
 
     // Screenshot sheet
     isLocalSource: Boolean,
@@ -129,9 +144,22 @@ fun PlayerSheets(
                 selectedTracks = selectedSubtitles,
                 onSelect = onSelectSubtitle,
                 onAddSubtitle = { subtitlesPicker.launch(arrayOf("*/*")) },
+                onSearchOnline = onOpenOnlineSubtitles,
                 onOpenSubtitleSettings = { onOpenPanel(Panels.SubtitleSettings) },
                 onOpenSubtitleDelay = { onOpenPanel(Panels.SubtitleDelay) },
                 onDismissRequest = onDismissRequest,
+            )
+        }
+
+        Sheets.OnlineSubtitles -> {
+            OnlineSubtitlesSheet(
+                state = onlineSubtitles,
+                onSearch = onSearchOnlineSubtitles,
+                onPick = onPickOnlineSubtitle,
+                onKeySaved = onOpenOnlineSubtitles,
+                onOpenSettings = onOpenOnlineSubtitleSettings,
+                onDismissRequest = onDismissRequest,
+                dismissSheet = dismissSheet,
             )
         }
 
@@ -159,8 +187,10 @@ fun PlayerSheets(
                 expandedState = expandedState,
                 selectedVideoIndex = selectedVideoIndex,
                 onClickHoster = onClickHoster,
+                onReloadHoster = onReloadHoster,
                 onClickVideo = onClickVideo,
                 onDownloadVideo = onDownloadVideo,
+                onCheckVideo = onCheckVideo,
                 videoDownload = videoDownload,
                 onCancelDownload = onCancelDownload,
                 onReload = onReloadHosters,
@@ -206,6 +236,8 @@ fun PlayerSheets(
                 onDismissRequest = onDismissRequest,
                 onEnterFiltersPanel = { onOpenPanel(Panels.VideoFilters) },
                 customButtons = buttons,
+                showScreenshotButton = showScreenshotButton,
+                onOpenScreenshot = onOpenScreenshot,
             )
         }
 

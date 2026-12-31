@@ -39,9 +39,11 @@ import eu.kanade.tachiyomi.ui.player.PlayerViewModel.VideoTrack
 import kotlinx.collections.immutable.ImmutableList
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.regular.Info
+import mihon.icons.phosphor.regular.MagnifyingGlass
 import mihon.icons.phosphor.regular.Palette
 import mihon.icons.phosphor.regular.Timer
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
 import tachiyomi.presentation.core.apple.applePressable
@@ -55,6 +57,7 @@ fun SubtitlesSheet(
     selectedTracks: ImmutableList<Int>,
     onSelect: (Int) -> Unit,
     onAddSubtitle: () -> Unit,
+    onSearchOnline: () -> Unit,
     onOpenSubtitleSettings: () -> Unit,
     onOpenSubtitleDelay: () -> Unit,
     onDismissRequest: () -> Unit,
@@ -103,6 +106,11 @@ fun SubtitlesSheet(
             AddTrackRow(
                 title = stringResource(AYMR.strings.player_sheets_add_ext_sub),
                 onClick = onAddSubtitle,
+            )
+            AddTrackRow(
+                title = stringResource(TLMR.strings.online_subtitles_search),
+                onClick = onSearchOnline,
+                icon = Phosphor.Regular.MagnifyingGlass,
             )
         },
         track = { track ->

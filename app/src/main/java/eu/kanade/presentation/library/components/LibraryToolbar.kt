@@ -29,6 +29,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -101,10 +103,12 @@ fun LibraryToolbar(
     onClickSelectAll: () -> Unit,
     onClickInvertSelection: () -> Unit,
     onClickFilter: () -> Unit,
+    onClickReshuffle: (() -> Unit)? = null,
     onClickRefresh: () -> Unit,
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
+    onClickReindexDownloads: () -> Unit,
     searchQuery: String?,
     onSearchQueryChange: (String?) -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
@@ -128,9 +132,11 @@ fun LibraryToolbar(
         onClickGlobalUpdate = onClickGlobalUpdate,
         onClickOpenRandomEntry = onClickOpenRandomEntry,
         onClickSyncNow = onClickSyncNow,
+        onClickReindexDownloads = onClickReindexDownloads,
         scrollBehavior = scrollBehavior,
         navigateUp = navigateUp,
         onSecretUnlock = onSecretUnlock,
+        onClickReshuffle = onClickReshuffle,
     )
 }
 
@@ -145,9 +151,11 @@ private fun LibraryRegularToolbar(
     onClickGlobalUpdate: () -> Unit,
     onClickOpenRandomEntry: () -> Unit,
     onClickSyncNow: () -> Unit,
+    onClickReindexDownloads: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior?,
     navigateUp: (() -> Unit)?,
     onSecretUnlock: (() -> Unit)?,
+    onClickReshuffle: (() -> Unit)?,
 ) {
     val appleColors = LocalAppleColors.current
     val haptics = currentAppleHaptics()
@@ -247,7 +255,14 @@ private fun LibraryRegularToolbar(
                 onSearch = { onSearchQueryChange("") },
             ) {
                 AppBarActions(
-                    listOf(
+                    listOfNotNull(
+                        onClickReshuffle?.let { reshuffle ->
+                            AppBar.ActionCompose(
+                                title = stringResource(TLMR.strings.action_reshuffle_library),
+                            ) {
+                                LibraryReshuffleActionButton(onClick = reshuffle)
+                            }
+                        },
                         AppBar.ActionCompose(
                             title = stringResource(MR.strings.action_filter),
                         ) {
@@ -272,9 +287,50 @@ private fun LibraryRegularToolbar(
                             title = stringResource(TLMR.strings.sync_library),
                             onClick = onClickSyncNow,
                         ),
+                        AppBar.OverflowAction(
+                            title = stringResource(MR.strings.pref_invalidate_download_cache),
+                            onClick = onClickReindexDownloads,
+                        ),
                     ),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun LibraryReshuffleActionButton(
+    onClick: () -> Unit,
+) {
+    val haptics = currentAppleHaptics()
+    val interactionSource = remember { MutableInteractionSource() }
+    val title = stringResource(TLMR.strings.action_reshuffle_library)
+
+    TooltipBox(
+        positionProvider = rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = {
+            PlainTooltip {
+                Text(title)
+            }
+        },
+        state = rememberTooltipState(),
+        focusable = false,
+    ) {
+        IconButton(
+            onClick = {
+                haptics.lightImpact()
+                onClick()
+            },
+            interactionSource = interactionSource,
+            modifier = Modifier
+                .clip(AppleShapes.Capsule)
+                .applePressable(pressedScale = 0.90f, interactionSource = interactionSource),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Shuffle,
+                tint = LocalContentColor.current,
+                contentDescription = title,
+            )
         }
     }
 }

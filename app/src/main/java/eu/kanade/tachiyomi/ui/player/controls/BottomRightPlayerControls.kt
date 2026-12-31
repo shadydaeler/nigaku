@@ -20,6 +20,8 @@ package eu.kanade.tachiyomi.ui.player.controls
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ZoomInMap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -51,6 +53,8 @@ fun BottomRightPlayerControls(
     customButtonTitle: String,
     skipIntroButton: String?,
     onPressSkipIntroButton: () -> Unit,
+    isVideoZoomed: Boolean,
+    onResetZoomClick: () -> Unit,
     isPipAvailable: Boolean,
     onAspectClick: () -> Unit,
     onPipClick: () -> Unit,
@@ -90,6 +94,15 @@ fun BottomRightPlayerControls(
                 .padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (isVideoZoomed) {
+                ControlsButton(
+                    icon = Icons.Default.ZoomInMap,
+                    onClick = onResetZoomClick,
+                    title = stringResource(TLMR.strings.player_reset_zoom),
+                    horizontalSpacing = 10.dp,
+                )
+            }
+
             if (isPipAvailable) {
                 ControlsButton(
                     icon = Phosphor.Regular.PictureInPicture,

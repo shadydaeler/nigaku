@@ -80,6 +80,7 @@ import androidx.navigation3.runtime.result.rememberResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import animetail.feature.mpvfiles.MpvConfig
+import com.discord.socialsdk.DiscordSocialSdkInit
 import dev.zacsweers.metro.Inject
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
@@ -93,6 +94,7 @@ import eu.kanade.presentation.components.IndexingBannerBackgroundColor
 import eu.kanade.presentation.more.AppMigratingScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
 import eu.kanade.presentation.more.settings.screen.openSettings
+import eu.kanade.presentation.more.settings.screen.player.PlayerSettingsSubtitleScreen
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
@@ -259,9 +261,7 @@ class MainActivity : BaseActivity() {
 
         super.onCreate(savedInstanceState)
 
-        try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
-        } catch (_: Exception) {}
+        attachToDiscordSdk()
 
         lifecycleScope.launch {
             didMigration.value = Migrator.awaitAndRelease()
@@ -487,6 +487,13 @@ class MainActivity : BaseActivity() {
                             } else {
                                 DiscordRPCService.stop(this@MainActivity.applicationContext, 0L)
                             }
+                        }.launchIn(this)
+
+                    connectionsPreferences.discordOnlyDuringPlayback().changes()
+                        .drop(1)
+                        .onEach {
+                            DiscordRPCService.start(this@MainActivity.applicationContext)
+                            DiscordRPCService.setScreen(this@MainActivity, DiscordScreen.MORE)
                         }.launchIn(this)
 
                     connectionsPreferences.discordRPCStatus().changes()
@@ -877,6 +884,11 @@ class MainActivity : BaseActivity() {
                 null
             }
 
+            Constants.SHORTCUT_SUBTITLE_SETTINGS -> {
+                navigator.push(PlayerSettingsSubtitleScreen)
+                null
+            }
+
             Intent.ACTION_APPLICATION_PREFERENCES -> {
                 navigator.popToRoot()
                 navigator.openSettings(twoPane = resources.configuration.isTabletUi())
@@ -976,13 +988,18 @@ class MainActivity : BaseActivity() {
     // AM -->
     override fun onResume() {
         super.onResume()
+        attachToDiscordSdk()
         mpvConfig.copyFiles()
     }
-    override fun onDestroy() {
+
+    /**
+     * Never detached: the SDK reconnects on its own and crashes without an activity. Repeated on resume because another
+     * instance of this screen may have attached itself and closed since.
+     */
+    private fun attachToDiscordSdk() {
         try {
-            com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(null)
+            DiscordSocialSdkInit.setEngineActivity(this)
         } catch (_: Exception) {}
-        super.onDestroy()
     }
 
     // <-- AM
@@ -1007,6 +1024,11 @@ class MainActivity : BaseActivity() {
         const val SAVED_STATE_EPISODE_KEY = "saved_state_episode_key"
 
         private var externalPlayerResult: ActivityResultLauncher<Intent>? = null
+
+        fun subtitleSettingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+            action = Constants.SHORTCUT_SUBTITLE_SETTINGS
+        }
 
         suspend fun startPlayerActivity(
             context: Context,

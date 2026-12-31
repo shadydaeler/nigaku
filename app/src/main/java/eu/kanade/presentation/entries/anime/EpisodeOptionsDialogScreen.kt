@@ -71,6 +71,7 @@ import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import eu.kanade.tachiyomi.data.download.anime.videoLabel
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.player.cast.CastBackend
 import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
@@ -632,12 +633,14 @@ private fun VideoList(
                 }
 
                 val downloadEpisode: (Boolean) -> Unit = {
+                    val hosterName = hosterStateList.getOrNull(selectedHosterVideoIndex.first)?.name.orEmpty()
                     downloadManager.downloadEpisodes(
                         anime,
                         listOf(episode),
                         true,
                         it,
                         currentVideo,
+                        videoLabel = videoLabel(hosterName, currentVideo.videoTitle),
                     )
                 }
 
@@ -730,6 +733,7 @@ private fun VideoList(
                         expandedState = expandedList,
                         selectedVideoIndex = selectedHosterVideoIndex,
                         onClickHoster = onClickHoster,
+                        onReloadHoster = onClickHoster,
                         onClickVideo = onClickVideo,
                         displayHosters = Pair(showFailedHosters, showEmptyHosters),
                     )

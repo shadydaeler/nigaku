@@ -48,6 +48,7 @@ import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.domain.download.service.DownloadPreferences
 import tachiyomi.domain.entries.anime.interactor.GetAnime
+import tachiyomi.domain.entries.anime.interactor.GetCustomAnimeInfo
 import tachiyomi.domain.items.episode.interactor.GetEpisode
 import tachiyomi.domain.items.episode.interactor.UpdateEpisode
 import tachiyomi.domain.items.episode.model.EpisodeUpdate
@@ -72,6 +73,7 @@ class AnimeUpdatesViewModel(
     private val setSeenStatus: SetSeenStatus,
     private val getUpdates: GetAnimeUpdates,
     private val getAnime: GetAnime,
+    private val getCustomAnimeInfo: GetCustomAnimeInfo,
     private val getEpisode: GetEpisode,
     private val libraryPreferences: LibraryPreferences,
     downloadPreferences: DownloadPreferences,
@@ -168,6 +170,7 @@ class AnimeUpdatesViewModel(
 
     private fun List<AnimeUpdatesWithRelations>.toUpdateItems(): List<AnimeUpdatesItem> {
         return this
+            .map { it.withCustomTitle() }
             .map { update ->
                 val activeDownload = downloadManager.getQueuedDownloadOrNull(update.episodeId)
                 val downloaded = downloadManager.isEpisodeDownloaded(
@@ -192,6 +195,12 @@ class AnimeUpdatesViewModel(
                     // <-- AM (FILE_SIZE)
                 )
             }
+    }
+
+    /** Download folders are named after the title shown, not the one the source gives. */
+    private fun AnimeUpdatesWithRelations.withCustomTitle(): AnimeUpdatesWithRelations {
+        val customTitle = getCustomAnimeInfo.get(animeId)?.title ?: return this
+        return copy(animeTitle = customTitle)
     }
 
     fun updateLibrary(): Boolean {
@@ -220,10 +229,11 @@ class AnimeUpdatesViewModel(
         viewModelScope.launch {
             when (action) {
                 EpisodeDownloadAction.START -> {
-                    downloadEpisodes(items)
-                    if (items.any { it.downloadStateProvider() == AnimeDownload.State.ERROR }) {
-                        downloadManager.startDownloads()
+                    val (failed, notQueued) = items.partition {
+                        it.downloadStateProvider() == AnimeDownload.State.ERROR
                     }
+                    if (notQueued.isNotEmpty()) downloadEpisodes(notQueued)
+                    if (failed.isNotEmpty()) downloadManager.retryEpisodeDownloads(failed.map { it.update.episodeId })
                 }
 
                 EpisodeDownloadAction.START_NOW -> {
