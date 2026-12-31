@@ -403,6 +403,15 @@ fun ExpandableMangaDescription(
 }
 
 @Composable
+private fun Modifier.mangaDetailCover(key: String, elevation: Dp): Modifier = appleSharedCover(
+    key,
+    shape = AppleShapes.Medium,
+    coverModifier = Modifier
+        .applePressable(pressedScale = 0.97f)
+        .shadow(elevation = elevation, shape = AppleShapes.Medium, clip = false),
+)
+
+@Composable
 private fun MangaAndSourceTitlesLarge(
     appBarPadding: Dp,
     manga: Manga,
@@ -414,7 +423,7 @@ private fun MangaAndSourceTitlesLarge(
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val usePanoramaCover by uiPreferences.usePanoramaCoverMangaInfo.collectAsState()
-    val sharedModifier = Modifier.appleSharedCover("manga_cover_${manga.id}")
+    val sharedElementKey = "manga_cover_${manga.id}"
 
     Column(
         modifier = Modifier
@@ -426,30 +435,26 @@ private fun MangaAndSourceTitlesLarge(
             ItemCover.Thumb(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(sharedModifier)
-                    .applePressable(pressedScale = 0.97f)
-                    .shadow(elevation = 10.dp, shape = AppleShapes.Medium, clip = false),
+                    .mangaDetailCover(sharedElementKey, elevation = 10.dp),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
                     .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
-                shape = AppleShapes.Medium,
+                shape = null,
                 onClick = onCoverClick,
             )
         } else {
             ItemCover.Book(
                 modifier = Modifier
                     .fillMaxWidth(0.62f)
-                    .then(sharedModifier)
-                    .applePressable(pressedScale = 0.97f)
-                    .shadow(elevation = 14.dp, shape = AppleShapes.Medium, clip = false),
+                    .mangaDetailCover(sharedElementKey, elevation = 14.dp),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
                     .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
-                shape = AppleShapes.Medium,
+                shape = null,
                 onClick = onCoverClick,
             )
         }
@@ -481,7 +486,7 @@ private fun MangaAndSourceTitlesSmall(
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val usePanoramaCover by uiPreferences.usePanoramaCoverMangaInfo.collectAsState()
     val topAlignCover by uiPreferences.topAlignCover.collectAsState()
-    val sharedModifier = Modifier.appleSharedCover("manga_cover_${manga.id}")
+    val sharedElementKey = "manga_cover_${manga.id}"
 
     Column(
         modifier = Modifier
@@ -492,15 +497,13 @@ private fun MangaAndSourceTitlesSmall(
             ItemCover.Thumb(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(sharedModifier)
-                    .applePressable(pressedScale = 0.97f)
-                    .shadow(elevation = 10.dp, shape = AppleShapes.Medium, clip = false),
+                    .mangaDetailCover(sharedElementKey, elevation = 10.dp),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
                     .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
-                shape = AppleShapes.Medium,
+                shape = null,
                 onClick = onCoverClick,
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -516,15 +519,13 @@ private fun MangaAndSourceTitlesSmall(
                     modifier = Modifier
                         .sizeIn(maxWidth = 108.dp)
                         .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically)
-                        .then(sharedModifier)
-                        .applePressable(pressedScale = 0.97f)
-                        .shadow(elevation = 12.dp, shape = AppleShapes.Medium, clip = false),
+                        .mangaDetailCover(sharedElementKey, elevation = 12.dp),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(manga)
                         .crossfade(false)
                         .build(),
                     contentDescription = stringResource(MR.strings.manga_cover),
-                    shape = AppleShapes.Medium,
+                    shape = null,
                     onClick = onCoverClick,
                 )
             }

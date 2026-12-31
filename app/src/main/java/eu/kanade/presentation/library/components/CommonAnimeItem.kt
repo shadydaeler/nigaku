@@ -112,10 +112,10 @@ fun AnimeCompactGridItem(
                 AnimeCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .appleSharedCover(sharedElementKey)
+                        .appleSharedCover(sharedElementKey, gridShape = GridCoverShape)
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
-                    shape = GridCoverShape,
+                    shape = null,
                 )
             },
             badgesStart = coverBadgeStart,
@@ -221,10 +221,10 @@ fun AnimeComfortableGridItem(
                     AnimeCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .appleSharedCover(sharedElementKey)
+                            .appleSharedCover(sharedElementKey, gridShape = GridCoverShape)
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
-                        shape = GridCoverShape,
+                        shape = null,
                     )
                 },
                 badgesStart = coverBadgeStart,

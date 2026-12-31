@@ -54,7 +54,7 @@ enum class AnimeCover(val ratio: Float) {
         data: Any?,
         modifier: Modifier = Modifier,
         contentDescription: String = "",
-        shape: Shape = if (this == Square) AppleShapes.Small else AppleShapes.Medium,
+        shape: Shape? = if (this == Square) AppleShapes.Small else AppleShapes.Medium,
         onClick: (() -> Unit)? = null,
         // KMK -->
         alpha: Float = 1f,
@@ -90,9 +90,8 @@ enum class AnimeCover(val ratio: Float) {
                 null
             },
             modifier = modifier
-                .appleSharedCover(sharedElementKey)
+                .appleSharedCover(sharedElementKey, shape)
                 .aspectRatio(ratio)
-                .clip(shape)
                 // KMK -->
                 .background(bgColor ?: CoverPlaceholderColor)
                 // KMK <--

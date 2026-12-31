@@ -113,10 +113,10 @@ fun EntryCompactGridItem(
                 ItemCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .appleSharedCover(sharedElementKey)
+                        .appleSharedCover(sharedElementKey, gridShape = GridCoverShape)
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
-                    shape = GridCoverShape,
+                    shape = null,
                 )
             },
             badgesStart = coverBadgeStart,
@@ -222,10 +222,10 @@ fun EntryComfortableGridItem(
                     ItemCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .appleSharedCover(sharedElementKey)
+                            .appleSharedCover(sharedElementKey, gridShape = GridCoverShape)
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
-                        shape = GridCoverShape,
+                        shape = null,
                     )
                 },
                 badgesStart = coverBadgeStart,

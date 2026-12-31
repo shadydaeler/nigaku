@@ -91,6 +91,8 @@ import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
 import eu.kanade.presentation.components.IndexingBannerBackgroundColor
+import eu.kanade.presentation.entries.components.LocalSharedCoverCorners
+import eu.kanade.presentation.entries.components.SharedCoverCorners
 import eu.kanade.presentation.more.AppMigratingScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
 import eu.kanade.presentation.more.settings.screen.openSettings
@@ -398,7 +400,11 @@ class MainActivity : BaseActivity() {
                                 // top bar glass renders without blur.
                                 modifier = Modifier.appleHazeSource(mainHazeState, zIndex = 1f),
                             ) {
-                                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                val sharedCoverCorners = remember { SharedCoverCorners() }
+                                CompositionLocalProvider(
+                                    LocalSharedTransitionScope provides this,
+                                    LocalSharedCoverCorners provides sharedCoverCorners,
+                                ) {
                                     NavigatorDisplay(
                                         navigator = navigator,
                                         sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
