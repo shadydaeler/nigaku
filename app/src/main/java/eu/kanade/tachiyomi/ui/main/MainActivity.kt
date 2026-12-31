@@ -418,7 +418,7 @@ class MainActivity : BaseActivity() {
                                         },
                                         predictivePopTransitionSpec = {
                                             if (initialState.isEntryDetailRoute()) {
-                                                AppleTransitions.detailPop(reduceMotion, predictive = true)
+                                                AppleTransitions.detailPop(reduceMotion)
                                             } else {
                                                 AppleTransitions.predictiveParallaxPop(reduceMotion)
                                             }

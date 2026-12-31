@@ -133,7 +133,7 @@ fun NavigatorDisplay(
     val entries = rememberDecoratedNavEntries(
         entries = navEntries,
         entryDecorators = entryDecorators +
-            rememberLeavingEntryInputNavEntryDecorator() +
+            rememberLeavingEntryInputNavEntryDecorator(navEntries) +
             rememberAnimatedVisibilityScopeNavEntryDecorator(),
     )
     @OptIn(ExperimentalSharedTransitionApi::class)
