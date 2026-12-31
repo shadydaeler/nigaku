@@ -255,7 +255,11 @@ internal fun Modifier.topLevelToolbar(
         derivedStateOf { (scrollBehavior?.state?.contentOffset ?: 0f) < -4f }
     }
     val bar = if (isSearchActive || hasScrolled) {
-        appleGlass(tier = AppleGlassTier.Bar, shape = RectangleShape)
+        appleGlass(
+            tier = AppleGlassTier.Bar,
+            shape = RectangleShape,
+            borderEnabled = false,
+        )
     } else {
         this
     }
