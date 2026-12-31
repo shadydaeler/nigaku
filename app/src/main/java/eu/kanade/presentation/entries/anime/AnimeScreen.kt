@@ -2,6 +2,7 @@ package eu.kanade.presentation.entries.anime
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -102,6 +103,7 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeSourcePreferencesRoute
+import mihon.core.navigation.LocalAnimatedVisibilityScope
 import mihon.core.navigation.LocalNavigator
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.fill.Play
@@ -495,6 +497,10 @@ private fun AnimeScreenSmallImpl(
 
     val appleColors = LocalAppleColors.current
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val entryTransition = LocalAnimatedVisibilityScope.current?.transition
+    val restoredScroll = remember(itemListState) {
+        itemListState.firstVisibleItemIndex != 0 || itemListState.firstVisibleItemScrollOffset != 0
+    }
     val hasUnseenEpisodes = remember(episodes) {
         episodes.fastAny { !it.episode.seen }
     }
@@ -722,6 +728,11 @@ private fun AnimeScreenSmallImpl(
                             onEditCategory = onEditCategoryClicked,
                             modifier = Modifier.ignorePadding(offsetGridPaddingPx),
                         )
+                    }
+
+                    // Compose the poster and actions first. Keep restored lists and back gestures intact.
+                    if (!reduceMotion && !restoredScroll && entryTransition?.currentState == EnterExitState.PreEnter) {
+                        return@FastScrollLazyVerticalGrid
                     }
 
                     item(
