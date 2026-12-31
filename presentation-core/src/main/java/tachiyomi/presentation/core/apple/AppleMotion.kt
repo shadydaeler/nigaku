@@ -2,7 +2,6 @@ package tachiyomi.presentation.core.apple
 
 import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -251,12 +250,16 @@ object AppleTransitions {
     }
 
     // Place the returning screen above the outgoing input blocker for the entire fade.
-    fun detailPop(): ContentTransform = ContentTransform(
-        targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 100, easing = LinearEasing)),
-        initialContentExit = ExitTransition.None,
-        targetContentZIndex = 1f,
-        sizeTransform = null,
-    )
+    fun detailPop(reduceMotion: Boolean, predictive: Boolean = false): ContentTransform {
+        val duration = if (reduceMotion) AppleMotion.ReducedMotionFadeDurationMs else 220
+        val fade = if (predictive) tween<Float>(duration, easing = LinearEasing) else tween<Float>(duration)
+        return ContentTransform(
+            targetContentEnter = fadeIn(animationSpec = fade),
+            initialContentExit = fadeOut(animationSpec = fade),
+            targetContentZIndex = 1f,
+            sizeTransform = null,
+        )
+    }
 
     private fun reducedMotionCrossFade(): ContentTransform {
         val fadeSpec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
