@@ -43,7 +43,11 @@ fun ChapterDownloadIndicator(
         MangaDownload.State.ERROR -> ItemDownloadState.Error
     }
 
-    val progress = (downloadProgressProvider() / 100f).coerceIn(0f, 1f)
+    val progress = if (mappedState == ItemDownloadState.Downloading) {
+        (downloadProgressProvider() / 100f).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
 
     Box(modifier = modifier) {
         ItemDownloadIndicator(

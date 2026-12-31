@@ -44,6 +44,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleMotion
@@ -55,6 +58,7 @@ import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.apple.applePressable
 import tachiyomi.presentation.core.apple.appleSpring
 import tachiyomi.presentation.core.apple.currentAppleHaptics
+import kotlin.time.Instant
 
 @Immutable
 internal data class UpdatesBarAction(
@@ -65,9 +69,17 @@ internal data class UpdatesBarAction(
 
 @Immutable
 internal data class UpdatesDateSection<T>(
-    val date: kotlinx.datetime.LocalDate?,
+    val date: LocalDate,
     val items: List<T>,
 )
+
+// The updates query already orders rows by fetch time. Preserve that order within each day.
+internal inline fun <T> groupUpdatesByDate(items: List<T>, dateFetch: (T) -> Long): List<UpdatesDateSection<T>> {
+    if (items.isEmpty()) return emptyList()
+    val zone = TimeZone.currentSystemDefault()
+    return items.groupBy { Instant.fromEpochMilliseconds(dateFetch(it)).toLocalDateTime(zone).date }
+        .map { (date, rows) -> UpdatesDateSection(date, rows) }
+}
 
 internal fun updatesGroupedShape(
     isFirst: Boolean,

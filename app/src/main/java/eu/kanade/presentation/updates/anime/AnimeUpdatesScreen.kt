@@ -25,7 +25,6 @@ import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesItem
 import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
@@ -103,8 +102,6 @@ fun AnimeUpdateScreen(
             else -> {
                 val scope = rememberCoroutineScope()
                 var isRefreshing by remember { mutableStateOf(false) }
-                val uiModels = remember(state.items) { state.getUiModel() }
-                val dateSections = remember(uiModels) { groupAnimeUpdatesByDate(uiModels) }
                 val extraBottomPadding = if (state.selectionMode) {
                     0.dp
                 } else if (tabletUi) {
@@ -135,7 +132,7 @@ fun AnimeUpdateScreen(
                         animeUpdatesLastUpdatedItem(lastUpdated)
 
                         animeUpdatesUiItems(
-                            sections = dateSections,
+                            sections = state.dateSections,
                             selectionMode = state.selectionMode,
                             showEpisodeFileSize = showEpisodeFileSize,
                             onUpdateSelected = onUpdateSelected,
@@ -273,9 +270,4 @@ private fun AnimeUpdatesBottomBar(
         actions = actions,
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-sealed interface AnimeUpdatesUiModel {
-    data class Header(val date: LocalDate) : AnimeUpdatesUiModel
-    data class Item(val item: AnimeUpdatesItem) : AnimeUpdatesUiModel
 }

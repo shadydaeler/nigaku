@@ -1,14 +1,7 @@
 package eu.kanade.presentation.entries.anime.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -32,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.ArrowModifier
+import eu.kanade.presentation.components.DownloadStateContent
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.IndicatorModifier
 import eu.kanade.presentation.components.IndicatorPadding
@@ -50,7 +44,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
-import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.AppleTypography.tabular
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
@@ -83,7 +76,6 @@ fun EpisodeDownloadIndicator(
     // <-- AM (FILE_SIZE)
     modifier: Modifier = Modifier,
 ) {
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val state = downloadStateProvider()
 
     Row(
@@ -101,19 +93,7 @@ fun EpisodeDownloadIndicator(
         }
         // <-- AM (FILE_SIZE)
 
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = {
-                if (reduceMotion) {
-                    val spec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
-                    fadeIn(spec) togetherWith fadeOut(spec)
-                } else {
-                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.80f, animationSpec = appleSpring(0.28f, 0.85f)))
-                        .togetherWith(fadeOut(tween(140)) + scaleOut(targetScale = 0.80f))
-                }
-            },
-            label = "episodeDownloadIndicatorState",
-        ) { targetState ->
+        DownloadStateContent(state, idleState = AnimeDownload.State.NOT_DOWNLOADED) { targetState ->
             when (targetState) {
                 AnimeDownload.State.NOT_DOWNLOADED -> NotDownloadedIndicator(
                     enabled = enabled,
