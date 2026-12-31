@@ -1,0 +1,13 @@
+# Hot after startup when opening a poster and restoring the library grid.
+HPLeu/kanade/presentation/entries/components/ItemCover;->**(**)**
+HPLeu/kanade/presentation/entries/components/ItemCoverKt;->**(**)**
+HPLeu/kanade/presentation/library/components/CommonEntryItemKt;->**(**)**
+HPLeu/kanade/presentation/library/components/LazyLibraryGridKt;->**(**)**
+HPLeu/kanade/presentation/library/anime/AnimeLibraryCompactGridKt;->**(**)**
+HPLeu/kanade/presentation/library/anime/AnimeLibraryComfortableGridKt;->**(**)**
+HPLeu/kanade/presentation/entries/anime/AnimeScreenKt;->**(**)**
+HPLeu/kanade/presentation/entries/anime/components/AnimeInfoHeaderKt;->**(**)**
+HPLeu/kanade/presentation/library/manga/MangaLibraryCompactGridKt;->**(**)**
+HPLeu/kanade/presentation/library/manga/MangaLibraryComfortableGridKt;->**(**)**
+HPLeu/kanade/presentation/entries/manga/MangaScreenKt;->**(**)**
+HPLeu/kanade/presentation/entries/manga/components/MangaInfoHeaderKt;->**(**)**
