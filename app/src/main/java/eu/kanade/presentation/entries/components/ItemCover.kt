@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -79,16 +78,18 @@ enum class ItemCover(val ratio: Float) {
 }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
-fun Modifier.appleSharedCover(key: String?): Modifier = if (key == null) this else composed {
+@Composable
+fun Modifier.appleSharedCover(key: String?): Modifier {
+    if (key == null) return this
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    if (reduceMotion || sharedTransitionScope == null || animatedVisibilityScope == null) {
+    return if (reduceMotion || sharedTransitionScope == null || animatedVisibilityScope == null) {
         this
     } else {
         with(sharedTransitionScope) {
             // Keep the outgoing poster under the incoming image while Coil resolves it.
-            this@composed.sharedBounds(
+            this@appleSharedCover.sharedBounds(
                 rememberSharedContentState(key = key),
                 animatedVisibilityScope = animatedVisibilityScope,
                 enter = EnterTransition.None,

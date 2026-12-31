@@ -17,6 +17,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -55,7 +56,8 @@ fun <T> appleSpring(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 val appleCoverBoundsTransform: BoundsTransform = BoundsTransform { _, _ ->
-    appleSpring(response = 0.38f, damping = 0.85f)
+    // Stop when every edge is within a pixel so subpixel settling does not hold both screens.
+    appleSpring(response = 0.29f, damping = 1f, visibilityThreshold = Rect(1f, 1f, 1f, 1f))
 }
 
 object AppleMotion {
@@ -241,7 +243,7 @@ object AppleTransitions {
     fun detailPush(reduceMotion: Boolean): ContentTransform {
         if (reduceMotion) return reducedMotionCrossFade()
         return ContentTransform(
-            targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 360, delayMillis = 30)),
+            targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 260)),
             initialContentExit = fadeOut(animationSpec = tween(durationMillis = 240)),
             targetContentZIndex = 1f,
         )
@@ -250,8 +252,8 @@ object AppleTransitions {
     fun detailPop(reduceMotion: Boolean): ContentTransform {
         if (reduceMotion) return reducedMotionCrossFade()
         return ContentTransform(
-            targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 300)),
-            initialContentExit = fadeOut(animationSpec = tween(durationMillis = 240, delayMillis = 30)),
+            targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 260)),
+            initialContentExit = fadeOut(animationSpec = tween(durationMillis = 220)),
             targetContentZIndex = -1f,
         )
     }
