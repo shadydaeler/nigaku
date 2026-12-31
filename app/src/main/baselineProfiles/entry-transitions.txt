@@ -1,4 +1,8 @@
 # Hot after startup when opening a poster and restoring the library grid.
+HPLeu/kanade/tachiyomi/ui/entries/anime/AnimeScreenKt;->AnimeScreen(**)**
+HPLeu/kanade/tachiyomi/ui/entries/manga/MangaScreenKt;->MangaScreen(**)**
+HPLeu/kanade/presentation/entries/components/EntryToolbarKt;->**(**)**
+HPLtachiyomi/presentation/core/apple/AppleControlsKt;->ApplePillButton**(**)**
 HPLeu/kanade/presentation/entries/components/ItemCover;->**(**)**
 HPLeu/kanade/presentation/entries/components/ItemCoverKt;->**(**)**
 HPLeu/kanade/presentation/library/components/CommonEntryItemKt;->**(**)**
