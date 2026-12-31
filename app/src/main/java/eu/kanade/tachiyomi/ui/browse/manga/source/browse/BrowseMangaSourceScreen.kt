@@ -50,10 +50,10 @@ import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.MangaSourcePreferencesRoute
 import mihon.core.navigation.WebViewRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.NewReleases
-import mihon.icons.materialsymbols.roundedfilled.Favorite
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Heart
+import mihon.icons.phosphor.regular.Funnel
+import mihon.icons.phosphor.regular.Seal
 import mihon.presentation.core.util.collectAsLazyPagingItems
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.manga.model.StubMangaSource
@@ -172,7 +172,7 @@ fun BrowseMangaSourceScreen(
                         BrowseFilterPill(
                             label = stringResource(MR.strings.popular),
                             selected = state.listing == Listing.Popular,
-                            icon = MaterialSymbols.RoundedFilled.Favorite,
+                            icon = Phosphor.Fill.Heart,
                             onClick = {
                                 viewModel.resetFilters()
                                 viewModel.setListing(Listing.Popular)
@@ -182,7 +182,7 @@ fun BrowseMangaSourceScreen(
                             BrowseFilterPill(
                                 label = stringResource(MR.strings.latest),
                                 selected = state.listing == Listing.Latest,
-                                icon = MaterialSymbols.Rounded.NewReleases,
+                                icon = Phosphor.Regular.Seal,
                                 onClick = {
                                     viewModel.resetFilters()
                                     viewModel.setListing(Listing.Latest)
@@ -193,7 +193,7 @@ fun BrowseMangaSourceScreen(
                             BrowseFilterPill(
                                 label = stringResource(MR.strings.action_filter),
                                 selected = state.listing is Listing.Search,
-                                icon = MaterialSymbols.Rounded.FilterList,
+                                icon = Phosphor.Regular.Funnel,
                                 onClick = viewModel::openFilterSheet,
                             )
                         }

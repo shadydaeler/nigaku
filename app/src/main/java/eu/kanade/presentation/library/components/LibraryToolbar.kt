@@ -71,12 +71,12 @@ import eu.kanade.presentation.components.TopLevelTitleRow
 import eu.kanade.presentation.components.topLevelToolbar
 import eu.kanade.tachiyomi.ui.library.secretUnlockTaps
 import kotlinx.coroutines.flow.drop
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Cancel
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.FlipToBack
-import mihon.icons.materialsymbols.rounded.Search
-import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Funnel
+import mihon.icons.phosphor.regular.MagnifyingGlass
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionBackground
+import mihon.icons.phosphor.regular.XCircle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleMotion
@@ -367,7 +367,7 @@ private fun LibraryFilterActionButton(
         ) {
             Box {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.FilterList,
+                    imageVector = Phosphor.Regular.Funnel,
                     tint = if (hasActiveFilters) appleColors.accent else LocalContentColor.current,
                     contentDescription = filterTitle,
                 )
@@ -429,7 +429,7 @@ private fun LibraryPillSearchField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Search,
+            imageVector = Phosphor.Regular.MagnifyingGlass,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
@@ -494,7 +494,7 @@ private fun LibraryPillSearchField(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Cancel,
+                    imageVector = Phosphor.Regular.XCircle,
                     contentDescription = stringResource(MR.strings.action_reset),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -532,12 +532,12 @@ private fun LibrarySelectionToolbar(
                 listOf(
                     AppBar.Action(
                         title = stringResource(MR.strings.action_select_all),
-                        icon = MaterialSymbols.Rounded.SelectAll,
+                        icon = Phosphor.Regular.SelectionAll,
                         onClick = onClickSelectAll,
                     ),
                     AppBar.Action(
                         title = stringResource(MR.strings.action_select_inverse),
-                        icon = MaterialSymbols.Rounded.FlipToBack,
+                        icon = Phosphor.Regular.SelectionBackground,
                         onClick = onClickInvertSelection,
                     ),
                 ),

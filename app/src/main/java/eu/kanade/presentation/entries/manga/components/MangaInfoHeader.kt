@@ -6,9 +6,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -56,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -85,7 +83,6 @@ import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.LocalCoverAmbientColor
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.manga.getNameForMangaInfo
 import eu.kanade.tachiyomi.source.model.SManga
@@ -95,22 +92,23 @@ import kotlinx.datetime.daysUntil
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalAnimatedVisibilityScope
 import mihon.core.navigation.LocalSharedTransitionScope
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.AttachMoney
-import mihon.icons.materialsymbols.rounded.Block
-import mihon.icons.materialsymbols.rounded.Brush
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Done
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.Favorite
-import mihon.icons.materialsymbols.rounded.HourglassEmpty
-import mihon.icons.materialsymbols.rounded.Pause
-import mihon.icons.materialsymbols.rounded.Person
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Schedule
-import mihon.icons.materialsymbols.rounded.Sync
-import mihon.icons.materialsymbols.rounded.Warning
-import mihon.icons.materialsymbols.roundedfilled.Favorite
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Heart
+import mihon.icons.phosphor.regular.ArrowsClockwise
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Checks
+import mihon.icons.phosphor.regular.Clock
+import mihon.icons.phosphor.regular.CurrencyDollar
+import mihon.icons.phosphor.regular.Globe
+import mihon.icons.phosphor.regular.Heart
+import mihon.icons.phosphor.regular.Hourglass
+import mihon.icons.phosphor.regular.PaintBrush
+import mihon.icons.phosphor.regular.Pause
+import mihon.icons.phosphor.regular.Prohibit
+import mihon.icons.phosphor.regular.User
+import mihon.icons.phosphor.regular.Warning
+import mihon.icons.phosphor.regular.X
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.findChildOfType
@@ -271,7 +269,7 @@ fun MangaActionRow(
             } else {
                 stringResource(MR.strings.add_to_library)
             },
-            icon = if (favorite) MaterialSymbols.RoundedFilled.Favorite else MaterialSymbols.Rounded.Favorite,
+            icon = if (favorite) Phosphor.Fill.Heart else Phosphor.Regular.Heart,
             color = if (favorite) appleColors.accent else inactiveColor,
             active = favorite,
             onClick = onAddToLibraryClicked,
@@ -283,7 +281,7 @@ fun MangaActionRow(
             } else {
                 pluralStringResource(MR.plurals.num_trackers, count = trackingCount, trackingCount)
             },
-            icon = if (trackingCount == 0) MaterialSymbols.Rounded.Sync else MaterialSymbols.Rounded.Done,
+            icon = if (trackingCount == 0) Phosphor.Regular.ArrowsClockwise else Phosphor.Regular.Check,
             color = if (trackingCount == 0) inactiveColor else appleColors.accent,
             active = trackingCount > 0,
             onClick = onTrackingClicked,
@@ -300,7 +298,7 @@ fun MangaActionRow(
                     nextUpdateDays,
                 )
             },
-            icon = MaterialSymbols.Rounded.HourglassEmpty,
+            icon = Phosphor.Regular.Hourglass,
             color = if (isUserIntervalMode) appleColors.accent else inactiveColor,
             active = isUserIntervalMode,
             onClick = { onEditIntervalClicked?.invoke() },
@@ -308,7 +306,7 @@ fun MangaActionRow(
         if (onWebViewClicked != null) {
             MangaActionButton(
                 title = stringResource(MR.strings.action_web_view),
-                icon = MaterialSymbols.Rounded.Public,
+                icon = Phosphor.Regular.Globe,
                 color = inactiveColor,
                 active = false,
                 onClick = onWebViewClicked,
@@ -613,7 +611,7 @@ private fun ColumnScope.MangaContentInfo(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Person,
+            imageVector = Phosphor.Regular.User,
             contentDescription = null,
             tint = secondaryColor,
             modifier = Modifier.size(16.dp),
@@ -646,7 +644,7 @@ private fun ColumnScope.MangaContentInfo(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Brush,
+                imageVector = Phosphor.Regular.PaintBrush,
                 contentDescription = null,
                 tint = secondaryColor,
                 modifier = Modifier.size(16.dp),
@@ -675,13 +673,13 @@ private fun ColumnScope.MangaContentInfo(
     ) {
         Icon(
             imageVector = when (status) {
-                SManga.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
-                SManga.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
-                SManga.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
-                SManga.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Done
-                SManga.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
-                SManga.ON_HIATUS.toLong() -> MaterialSymbols.Rounded.Pause
-                else -> MaterialSymbols.Rounded.Block
+                SManga.ONGOING.toLong() -> Phosphor.Regular.Clock
+                SManga.COMPLETED.toLong() -> Phosphor.Regular.Checks
+                SManga.LICENSED.toLong() -> Phosphor.Regular.CurrencyDollar
+                SManga.PUBLISHING_FINISHED.toLong() -> Phosphor.Regular.Check
+                SManga.CANCELLED.toLong() -> Phosphor.Regular.X
+                SManga.ON_HIATUS.toLong() -> Phosphor.Regular.Pause
+                else -> Phosphor.Regular.Prohibit
             },
             contentDescription = null,
             tint = secondaryColor,
@@ -706,7 +704,7 @@ private fun ColumnScope.MangaContentInfo(
             DotSeparatorText()
             if (isStubSource) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Warning,
+                    imageVector = Phosphor.Regular.Warning,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(end = 4.dp)
@@ -835,14 +833,15 @@ private fun MangaSummary(
                     modifier = Modifier.background(Brush.verticalGradient(colors = colors)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_caret_down)
                     Icon(
-                        painter = rememberAnimatedVectorPainter(image, !expanded),
+                        imageVector = Phosphor.Regular.CaretDown,
                         contentDescription = stringResource(
                             if (expanded) MR.strings.manga_info_collapse else MR.strings.manga_info_expand,
                         ),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.background(Brush.radialGradient(colors = colors.asReversed())),
+                        modifier = Modifier
+                            .background(Brush.radialGradient(colors = colors.asReversed()))
+                            .rotate(180f * animProgress),
                     )
                 }
             },

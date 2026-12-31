@@ -26,10 +26,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.CheckBoxOutlineBlank
-import mihon.icons.materialsymbols.roundedfilled.CheckBox
-import mihon.icons.materialsymbols.roundedfilled.DisabledByDefault
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.CheckSquare
+import mihon.icons.phosphor.fill.XSquare
+import mihon.icons.phosphor.regular.Square
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -140,9 +140,9 @@ fun <T> TriStateListDialog(
                             Icon(
                                 modifier = Modifier.padding(end = 14.dp),
                                 imageVector = when (state) {
-                                    State.UNCHECKED -> MaterialSymbols.Rounded.CheckBoxOutlineBlank
-                                    State.CHECKED -> MaterialSymbols.RoundedFilled.CheckBox
-                                    State.INVERSED -> MaterialSymbols.RoundedFilled.DisabledByDefault
+                                    State.UNCHECKED -> Phosphor.Regular.Square
+                                    State.CHECKED -> Phosphor.Fill.CheckSquare
+                                    State.INVERSED -> Phosphor.Fill.XSquare
                                 },
                                 tint = when (state) {
                                     State.UNCHECKED -> MaterialTheme.colorScheme.onSurfaceVariant

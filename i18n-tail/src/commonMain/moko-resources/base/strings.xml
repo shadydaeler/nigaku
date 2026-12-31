@@ -820,4 +820,10 @@
     <string name="discord_log_summary_title">Summary of the week</string>
     <string name="discord_log_summary_empty">Nothing watched or read this week</string>
     <string name="discord_log_summary_more">and %1$d more</string>
+    <string name="expand_sidebar">Expand sidebar</string>
+    <string name="collapse_sidebar">Collapse sidebar</string>
+    <string name="lock_player_controls">Lock player controls</string>
+    <string name="unlock_player_controls">Unlock player controls</string>
+    <string name="cycle_player_rotation">Change screen rotation</string>
+    <string name="cycle_aspect_ratio">Change aspect ratio</string>
 </resources>

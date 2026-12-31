@@ -24,9 +24,9 @@ import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.Tracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Done
-import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.Check
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -98,7 +98,7 @@ fun TrackingPreferenceWidget(
                     ) {
                         if (!isRefreshing) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.Refresh,
+                                imageVector = Phosphor.Regular.ArrowClockwise,
                                 modifier = Modifier
                                     .padding(4.dp)
                                     .size(24.dp),
@@ -112,7 +112,7 @@ fun TrackingPreferenceWidget(
                     }
                 }
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Done,
+                    imageVector = Phosphor.Regular.Check,
                     modifier = Modifier
                         .padding(4.dp)
                         .size(24.dp),

@@ -11,8 +11,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.LocalAppleColors
@@ -37,7 +37,7 @@ fun UpdatesDeleteConfirmationDialog(
         AlertDialogContent(
             icon = {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Delete,
+                    imageVector = Phosphor.Regular.Trash,
                     contentDescription = null,
                     tint = appleColors.destructive,
                 )

@@ -25,9 +25,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Cancel
-import mihon.icons.materialsymbols.rounded.Error
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.WarningCircle
+import mihon.icons.phosphor.regular.XCircle
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -93,7 +93,7 @@ fun EditTextPreferenceWidget(
                             shape = AppleShapes.Medium,
                             trailingIcon = {
                                 if (isError) {
-                                    Icon(imageVector = MaterialSymbols.Rounded.Error, contentDescription = null)
+                                    Icon(imageVector = Phosphor.Regular.WarningCircle, contentDescription = null)
                                 } else {
                                     IconButton(
                                         onClick = {
@@ -101,7 +101,7 @@ fun EditTextPreferenceWidget(
                                             textFieldValue = TextFieldValue("")
                                         },
                                     ) {
-                                        Icon(imageVector = MaterialSymbols.Rounded.Cancel, contentDescription = null)
+                                        Icon(imageVector = Phosphor.Regular.XCircle, contentDescription = null)
                                     }
                                 }
                             },

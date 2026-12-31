@@ -53,13 +53,14 @@ import kotlinx.coroutines.launch
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.Done
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.FileDownloadOff
-import mihon.icons.materialsymbols.rounded.RemoveDone
-import mihon.icons.materialsymbols.roundedfilled.Bookmark
-import mihon.icons.materialsymbols.roundedfilled.Circle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.BookmarkSimple
+import mihon.icons.phosphor.fill.Circle
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.XCircle
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.MinusCircle
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -327,7 +328,7 @@ fun MangaChapterListItem(
                     ) {
                         if (!read) {
                             Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.Circle,
+                                imageVector = Phosphor.Fill.Circle,
                                 contentDescription = stringResource(MR.strings.unread),
                                 modifier = Modifier
                                     .size(7.dp),
@@ -336,7 +337,7 @@ fun MangaChapterListItem(
                         }
                         if (bookmark) {
                             Icon(
-                                imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                                imageVector = Phosphor.Fill.BookmarkSimple,
                                 contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                                 modifier = Modifier
                                     .size(15.dp),
@@ -424,7 +425,7 @@ private fun getSwipeActionConfig(
     return when (action) {
         LibraryPreferences.ChapterSwipeAction.ToggleRead -> ChapterSwipeActionConfig(
             action = action,
-            icon = if (!read) MaterialSymbols.Rounded.Done else MaterialSymbols.Rounded.RemoveDone,
+            icon = if (!read) Phosphor.Regular.Check else Phosphor.Regular.MinusCircle,
             activeColor = accentColor,
             iconTint = onAccentColor,
         )
@@ -439,9 +440,9 @@ private fun getSwipeActionConfig(
         LibraryPreferences.ChapterSwipeAction.Download -> ChapterSwipeActionConfig(
             action = action,
             icon = when (downloadState) {
-                MangaDownload.State.NOT_DOWNLOADED, MangaDownload.State.ERROR -> MaterialSymbols.Rounded.Download
-                MangaDownload.State.QUEUE, MangaDownload.State.DOWNLOADING -> MaterialSymbols.Rounded.FileDownloadOff
-                MangaDownload.State.DOWNLOADED -> MaterialSymbols.Rounded.Delete
+                MangaDownload.State.NOT_DOWNLOADED, MangaDownload.State.ERROR -> Phosphor.Regular.DownloadSimple
+                MangaDownload.State.QUEUE, MangaDownload.State.DOWNLOADING -> Phosphor.Regular.XCircle
+                MangaDownload.State.DOWNLOADED -> Phosphor.Regular.Trash
             },
             activeColor = if (downloadState == MangaDownload.State.DOWNLOADED) destructiveColor else accentColor,
             iconTint = onAccentColor,

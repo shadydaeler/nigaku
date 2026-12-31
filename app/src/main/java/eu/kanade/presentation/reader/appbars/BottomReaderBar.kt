@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Public
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -24,8 +21,11 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.BookOpen
+import mihon.icons.phosphor.regular.Gear
+import mihon.icons.phosphor.regular.Globe
+import mihon.icons.phosphor.regular.ShareNetwork
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -80,7 +80,7 @@ fun BottomReaderBar(
         if (ReaderBottomButton.WebView.isIn(enabledButtons) && onClickWebView != null) {
             ReaderBarIconButton(onClick = onClickWebView) {
                 Icon(
-                    imageVector = Icons.Outlined.Public,
+                    imageVector = Phosphor.Regular.Globe,
                     contentDescription = stringResource(MR.strings.action_open_in_web_view),
                 )
             }
@@ -89,7 +89,7 @@ fun BottomReaderBar(
         if (ReaderBottomButton.Share.isIn(enabledButtons) && onClickShare != null) {
             ReaderBarIconButton(onClick = onClickShare) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Share,
+                    imageVector = Phosphor.Regular.ShareNetwork,
                     contentDescription = stringResource(MR.strings.action_share),
                 )
             }
@@ -132,7 +132,7 @@ fun BottomReaderBar(
         ) {
             ReaderBarIconButton(onClick = onClickPageLayout) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_book_open_variant_24dp),
+                    imageVector = Phosphor.Regular.BookOpen,
                     contentDescription = stringResource(TLMR.strings.page_layout),
                 )
             }
@@ -149,7 +149,7 @@ fun BottomReaderBar(
 
         ReaderBarIconButton(onClick = onClickSettings) {
             Icon(
-                imageVector = Icons.Outlined.Settings,
+                imageVector = Phosphor.Regular.Gear,
                 contentDescription = stringResource(MR.strings.action_settings),
             )
         }

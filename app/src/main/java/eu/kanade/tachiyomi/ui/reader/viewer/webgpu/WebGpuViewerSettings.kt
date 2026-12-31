@@ -50,13 +50,13 @@ import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import logcat.LogPriority
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DragHandle
-import mihon.icons.materialsymbols.rounded.ExpandLess
-import mihon.icons.materialsymbols.rounded.ExpandMore
-import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.CaretUp
+import mihon.icons.phosphor.regular.DotsSixVertical
+import mihon.icons.phosphor.regular.Plus
+import mihon.icons.phosphor.regular.Trash
 import sh.calvin.reorderable.ReorderableColumn
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.util.system.logcat
@@ -383,7 +383,7 @@ private fun SamplerItem(labelRes: StringResource, defaultName: String, pref: Pre
         shader?.let {
             IconButton(onClick = { WebGpuShaders.remove(context, pref, it) }) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Delete,
+                    imageVector = Phosphor.Regular.Trash,
                     contentDescription = stringResource(MR.strings.action_remove),
                 )
             }
@@ -424,7 +424,7 @@ private fun ShaderList(labelRes: StringResource, pref: Preference<List<WebGpuSha
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.DragHandle,
+                            imageVector = Phosphor.Regular.DotsSixVertical,
                             contentDescription = null,
                             modifier = Modifier.draggableHandle(),
                         )
@@ -440,9 +440,9 @@ private fun ShaderList(labelRes: StringResource, pref: Preference<List<WebGpuSha
                             IconButton(onClick = { expanded = !expanded }) {
                                 Icon(
                                     imageVector = if (expanded) {
-                                        MaterialSymbols.Rounded.ExpandLess
+                                        Phosphor.Regular.CaretUp
                                     } else {
-                                        MaterialSymbols.Rounded.ExpandMore
+                                        Phosphor.Regular.CaretDown
                                     },
                                     contentDescription = stringResource(MR.strings.shader_parameters),
                                 )
@@ -452,7 +452,7 @@ private fun ShaderList(labelRes: StringResource, pref: Preference<List<WebGpuSha
                             onClick = { WebGpuShaders.remove(context, pref, shader) },
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.Delete,
+                                imageVector = Phosphor.Regular.Trash,
                                 contentDescription = stringResource(MR.strings.action_delete),
                             )
                         }
@@ -466,7 +466,7 @@ private fun ShaderList(labelRes: StringResource, pref: Preference<List<WebGpuSha
         onClick = pick,
         modifier = Modifier.padding(horizontal = SettingsItemsPaddings.Horizontal - MaterialTheme.padding.small),
     ) {
-        Icon(imageVector = MaterialSymbols.Rounded.Add, contentDescription = null)
+        Icon(imageVector = Phosphor.Regular.Plus, contentDescription = null)
         Text(
             text = stringResource(MR.strings.action_add_shader),
             modifier = Modifier.padding(start = MaterialTheme.padding.small),
@@ -569,7 +569,7 @@ private fun ShaderParams(
                     modifier = Modifier.padding(end = MaterialTheme.padding.small),
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Refresh,
+                        imageVector = Phosphor.Regular.ArrowClockwise,
                         contentDescription = stringResource(MR.strings.action_reset),
                     )
                 }

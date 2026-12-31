@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,8 +46,9 @@ import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesItem
 import kotlinx.datetime.LocalDate
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.Bookmark
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Tag
+import mihon.icons.phosphor.fill.BookmarkSimple
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.updates.anime.model.AnimeUpdatesWithRelations
 import tachiyomi.i18n.MR
@@ -294,7 +293,7 @@ private fun AnimeUpdatesUiItem(
                 }
                 if (update.bookmark) {
                     Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.Bookmark,
+                        imageVector = Phosphor.Fill.BookmarkSimple,
                         contentDescription = stringResource(MR.strings.action_filter_bookmarked),
                         modifier = Modifier.size(14.dp),
                         tint = appleColors.accent,
@@ -303,7 +302,7 @@ private fun AnimeUpdatesUiItem(
                 }
                 if (update.fillermark) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Label,
+                        imageVector = Phosphor.AutoMirrored.Tag,
                         contentDescription = stringResource(AYMR.strings.action_filter_fillermarked),
                         modifier = Modifier.size(14.dp),
                         tint = MaterialTheme.colorScheme.tertiary,

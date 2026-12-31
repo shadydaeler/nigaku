@@ -3,9 +3,6 @@ package eu.kanade.presentation.entries.anime.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -27,8 +24,6 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,6 +47,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -59,7 +55,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,7 +70,6 @@ import eu.kanade.presentation.components.SuggestionChip
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.presentation.theme.LocalCoverAmbientColor
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.animesource.model.SAnime
 import eu.kanade.tachiyomi.source.anime.getNameForAnimeInfo
@@ -83,21 +77,24 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.AttachMoney
-import mihon.icons.materialsymbols.rounded.Block
-import mihon.icons.materialsymbols.rounded.Brush
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Done
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.HourglassEmpty
-import mihon.icons.materialsymbols.rounded.Pause
-import mihon.icons.materialsymbols.rounded.Person
-import mihon.icons.materialsymbols.rounded.Public
-import mihon.icons.materialsymbols.rounded.Schedule
-import mihon.icons.materialsymbols.rounded.Sync
-import mihon.icons.materialsymbols.rounded.Warning
-import mihon.icons.materialsymbols.roundedfilled.Favorite
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Heart
+import mihon.icons.phosphor.regular.ArrowsClockwise
+import mihon.icons.phosphor.regular.CalendarDots
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Checks
+import mihon.icons.phosphor.regular.Clock
+import mihon.icons.phosphor.regular.CurrencyDollar
+import mihon.icons.phosphor.regular.Globe
+import mihon.icons.phosphor.regular.Heart
+import mihon.icons.phosphor.regular.Hourglass
+import mihon.icons.phosphor.regular.PaintBrush
+import mihon.icons.phosphor.regular.Pause
+import mihon.icons.phosphor.regular.Prohibit
+import mihon.icons.phosphor.regular.User
+import mihon.icons.phosphor.regular.Warning
+import mihon.icons.phosphor.regular.X
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.entries.anime.model.AnimeRelationGroup
 import tachiyomi.domain.library.model.LibraryDisplayMode
@@ -258,7 +255,7 @@ fun AnimeActionRow(
             } else {
                 stringResource(MR.strings.add_to_library)
             },
-            icon = if (favorite) MaterialSymbols.RoundedFilled.Favorite else Icons.Outlined.FavoriteBorder,
+            icon = if (favorite) Phosphor.Fill.Heart else Phosphor.Regular.Heart,
             active = favorite,
             color = if (favorite) appleColors.accent else inactiveColor,
             onClick = onAddToLibraryClicked,
@@ -288,7 +285,7 @@ fun AnimeActionRow(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Done,
+                            imageVector = Phosphor.Regular.Check,
                             contentDescription = null,
                             tint = appleColors.accent,
                             modifier = Modifier.size(18.dp),
@@ -296,7 +293,7 @@ fun AnimeActionRow(
                     }
                 } else {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Sync,
+                        imageVector = Phosphor.Regular.ArrowsClockwise,
                         contentDescription = null,
                         tint = inactiveColor,
                         modifier = Modifier.size(20.dp),
@@ -317,7 +314,7 @@ fun AnimeActionRow(
                     nextUpdateDays,
                 )
             },
-            icon = MaterialSymbols.Rounded.HourglassEmpty,
+            icon = Phosphor.Regular.Hourglass,
             active = isUserIntervalMode,
             color = if (isUserIntervalMode) appleColors.accent else inactiveColor,
             onClick = { onEditIntervalClicked?.invoke() },
@@ -326,7 +323,7 @@ fun AnimeActionRow(
         if (onWebViewClicked != null) {
             AnimeActionButton(
                 title = stringResource(MR.strings.action_web_view),
-                icon = MaterialSymbols.Rounded.Public,
+                icon = Phosphor.Regular.Globe,
                 active = false,
                 color = inactiveColor,
                 onClick = onWebViewClicked,
@@ -648,7 +645,7 @@ private fun ColumnScope.AnimeContentInfo(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Person,
+            imageVector = Phosphor.Regular.User,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
         )
@@ -677,7 +674,7 @@ private fun ColumnScope.AnimeContentInfo(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Brush,
+                imageVector = Phosphor.Regular.PaintBrush,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
             )
@@ -705,14 +702,14 @@ private fun ColumnScope.AnimeContentInfo(
     ) {
         Icon(
             imageVector = when (status) {
-                SAnime.ONGOING.toLong() -> MaterialSymbols.Rounded.Schedule
-                SAnime.COMPLETED.toLong() -> MaterialSymbols.Rounded.DoneAll
-                SAnime.LICENSED.toLong() -> MaterialSymbols.Rounded.AttachMoney
-                SAnime.PUBLISHING_FINISHED.toLong() -> MaterialSymbols.Rounded.Done
-                SAnime.CANCELLED.toLong() -> MaterialSymbols.Rounded.Close
-                SAnime.ON_HIATUS.toLong() -> MaterialSymbols.Rounded.Pause
-                SAnime.UPCOMING.toLong() -> ImageVector.vectorResource(R.drawable.ic_calendar_clock_24dp)
-                else -> MaterialSymbols.Rounded.Block
+                SAnime.ONGOING.toLong() -> Phosphor.Regular.Clock
+                SAnime.COMPLETED.toLong() -> Phosphor.Regular.Checks
+                SAnime.LICENSED.toLong() -> Phosphor.Regular.CurrencyDollar
+                SAnime.PUBLISHING_FINISHED.toLong() -> Phosphor.Regular.Check
+                SAnime.CANCELLED.toLong() -> Phosphor.Regular.X
+                SAnime.ON_HIATUS.toLong() -> Phosphor.Regular.Pause
+                SAnime.UPCOMING.toLong() -> Phosphor.Regular.CalendarDots
+                else -> Phosphor.Regular.Prohibit
             },
             contentDescription = null,
             modifier = Modifier
@@ -737,7 +734,7 @@ private fun ColumnScope.AnimeContentInfo(
             DotSeparatorText()
             if (isStubSource) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Warning,
+                    imageVector = Phosphor.Regular.Warning,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(end = 4.dp)
@@ -844,14 +841,15 @@ private fun AnimeSummary(
                     modifier = Modifier.background(Brush.verticalGradient(colors = colors)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val image = AnimatedImageVector.animatedVectorResource(R.drawable.anim_caret_down)
                     Icon(
-                        painter = rememberAnimatedVectorPainter(image, !expanded),
+                        imageVector = Phosphor.Regular.CaretDown,
                         contentDescription = stringResource(
                             if (expanded) MR.strings.manga_info_collapse else MR.strings.manga_info_expand,
                         ),
                         tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.background(Brush.radialGradient(colors = colors.asReversed())),
+                        modifier = Modifier
+                            .background(Brush.radialGradient(colors = colors.asReversed()))
+                            .rotate(180f * animProgress),
                     )
                 }
             },

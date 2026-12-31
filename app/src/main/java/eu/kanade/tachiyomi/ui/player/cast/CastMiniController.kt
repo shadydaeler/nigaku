@@ -17,11 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,6 +43,11 @@ import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.components.CastPlayerDialog
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.regular.Pause
+import mihon.icons.phosphor.regular.SkipBack
+import mihon.icons.phosphor.regular.SkipForward
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -184,7 +185,7 @@ fun CastMiniController(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CastTransportButton(
-                        icon = Icons.Default.SkipPrevious,
+                        icon = Phosphor.Regular.SkipBack,
                         contentDescription = "Previous",
                         buttonSize = 34.dp,
                         iconSize = 19.dp,
@@ -200,7 +201,7 @@ fun CastMiniController(
                         onClick = { castManager.seekRelative(-10) },
                     )
                     CastTransportButton(
-                        icon = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        icon = if (isPlaying) Phosphor.Regular.Pause else Phosphor.Fill.Play,
                         contentDescription = if (isPlaying) "Pause" else "Play",
                         buttonSize = 38.dp,
                         iconSize = 24.dp,
@@ -216,7 +217,7 @@ fun CastMiniController(
                         onClick = { castManager.seekRelative(10) },
                     )
                     CastTransportButton(
-                        icon = Icons.Default.SkipNext,
+                        icon = Phosphor.Regular.SkipForward,
                         contentDescription = "Next",
                         buttonSize = 34.dp,
                         iconSize = 19.dp,

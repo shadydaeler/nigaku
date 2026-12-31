@@ -5,9 +5,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -19,6 +16,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.CastManager
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Screencast
+import mihon.icons.phosphor.regular.Screencast
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.apple.applePressable
@@ -57,9 +57,9 @@ fun CastButton(
     ) {
         Icon(
             imageVector = if (isConnected) {
-                Icons.Default.CastConnected
+                Phosphor.Fill.Screencast
             } else {
-                Icons.Default.Cast
+                Phosphor.Regular.Screencast
             },
             contentDescription = null,
             tint = tint,

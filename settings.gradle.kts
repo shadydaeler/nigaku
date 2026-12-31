@@ -46,6 +46,7 @@ include(":i18n-aniyomi")
 include(":i18n-tail")
 // TAIL <--
 include(":icons:material-symbols")
+include(":icons:phosphor")
 include(":icons:simple-icons")
 include(":macrobenchmark")
 include(":presentation-core")

@@ -30,8 +30,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Plus
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -113,7 +113,7 @@ fun FloatingActionAddButton(
             horizontalArrangement = Arrangement.Center,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Add,
+                imageVector = Phosphor.Regular.Plus,
                 contentDescription = if (expanded) null else stringResource(MR.strings.action_add),
                 tint = contentColor,
                 modifier = Modifier.size(22.dp),

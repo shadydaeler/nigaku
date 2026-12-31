@@ -33,9 +33,9 @@ import eu.kanade.presentation.components.AdaptiveSheet
 import mihon.app.di.appGraph
 import mihon.domain.migration.models.MigrationFlag
 import mihon.feature.common.utils.getLabel
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Warning
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Warning
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -102,7 +102,7 @@ fun MangaMigrationConfigScreenSheet(
                                     }
                                     preferences.migrationFlags.set(MigrationFlag.toBit(newFlags))
                                 },
-                                icon = if (selected) MaterialSymbols.Rounded.Check else null,
+                                icon = if (selected) Phosphor.Regular.Check else null,
                             )
                         }
                 }
@@ -247,7 +247,7 @@ private fun MigrationSheetWarningItem(
     ListItem(
         leadingContent = {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Warning,
+                imageVector = Phosphor.Regular.Warning,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.active,
             )

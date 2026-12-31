@@ -2,8 +2,6 @@ package eu.kanade.tachiyomi.ui.library.anime
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,6 +49,8 @@ import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.CategoryRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.category.model.Category
@@ -225,7 +225,7 @@ fun AnimeLibraryTab() {
                     actions = persistentListOf(
                         EmptyScreenAction(
                             stringRes = MR.strings.getting_started_guide,
-                            icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                            icon = Phosphor.AutoMirrored.Question,
                             onClick = { handler.openUri(GETTING_STARTED_URL) },
                         ),
                     ),

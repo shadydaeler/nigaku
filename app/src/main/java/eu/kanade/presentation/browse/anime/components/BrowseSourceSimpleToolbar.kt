@@ -12,9 +12,9 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.components.RadioMenuItem
 import kotlinx.collections.immutable.persistentListOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ViewList
-import mihon.icons.materialsymbols.rounded.ViewModule
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.List
+import mihon.icons.phosphor.regular.SquaresFour
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
@@ -44,9 +44,9 @@ fun BrowseSourceSimpleToolbar(
                         title = stringResource(MR.strings.action_display_mode),
                         // KMK -->
                         icon = if (displayMode == LibraryDisplayMode.List) {
-                            MaterialSymbols.AutoMirroredRounded.ViewList
+                            Phosphor.AutoMirrored.List
                         } else {
-                            MaterialSymbols.Rounded.ViewModule
+                            Phosphor.Regular.SquaresFour
                         },
                         // KMK <--
                         onClick = { selectingDisplayMode = true },

@@ -18,9 +18,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DeleteSweep
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Broom
+import mihon.icons.phosphor.regular.Trash
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.LocalAppleColors
@@ -47,7 +47,7 @@ fun HistoryDeleteDialog(
         AlertDialogContent(
             icon = {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.Delete,
+                    imageVector = Phosphor.Regular.Trash,
                     contentDescription = null,
                     tint = appleColors.destructive,
                 )
@@ -128,7 +128,7 @@ fun HistoryDeleteAllDialog(
         AlertDialogContent(
             icon = {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.DeleteSweep,
+                    imageVector = Phosphor.Regular.Broom,
                     contentDescription = null,
                     tint = appleColors.destructive,
                 )

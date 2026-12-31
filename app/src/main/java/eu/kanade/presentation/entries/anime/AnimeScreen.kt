@@ -103,8 +103,8 @@ import kotlinx.coroutines.delay
 import mihon.app.di.appGraph
 import mihon.core.navigation.AnimeSourcePreferencesRoute
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.domain.items.episode.model.Episode
@@ -632,7 +632,7 @@ private fun AnimeScreenSmallImpl(
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                            imageVector = Phosphor.Fill.Play,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -692,7 +692,7 @@ private fun AnimeScreenSmallImpl(
                                     .padding(horizontal = 16.dp, vertical = 6.dp),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                                    imageVector = Phosphor.Fill.Play,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -1194,7 +1194,7 @@ fun AnimeScreenLargeImpl(
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                            imageVector = Phosphor.Fill.Play,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
                         )
@@ -1245,7 +1245,7 @@ fun AnimeScreenLargeImpl(
                                         },
                                 ) {
                                     Icon(
-                                        imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                                        imageVector = Phosphor.Fill.Play,
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp),
                                     )

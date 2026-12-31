@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -18,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -64,7 +64,7 @@ fun VideoDownloadStatus(
                 modifier = Modifier.applePressable(0.88f),
             ) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = Phosphor.Regular.X,
                     contentDescription = stringResource(MR.strings.action_cancel),
                 )
             }

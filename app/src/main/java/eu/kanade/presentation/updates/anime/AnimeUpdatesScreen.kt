@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Input
 import androidx.compose.material.icons.automirrored.outlined.LabelOff
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.NewLabel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,10 +30,14 @@ import mihon.app.di.appGraph
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
-import mihon.icons.materialsymbols.rounded.Delete
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.RemoveDone
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowSquareOut
+import mihon.icons.phosphor.automirrored.SignIn
+import mihon.icons.phosphor.regular.Checks
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.MinusCircle
+import mihon.icons.phosphor.regular.TagSimple
+import mihon.icons.phosphor.regular.Trash
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -197,7 +198,7 @@ private fun AnimeUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = fillermarkLabel,
-                    icon = Icons.Outlined.NewLabel,
+                    icon = Phosphor.Regular.TagSimple,
                     onClick = { onMultiFillermarkClicked(selected, true) },
                 ),
             )
@@ -215,7 +216,7 @@ private fun AnimeUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = markSeenLabel,
-                    icon = MaterialSymbols.Rounded.DoneAll,
+                    icon = Phosphor.Regular.Checks,
                     onClick = { onMultiMarkAsSeenClicked(selected, true) },
                 ),
             )
@@ -224,7 +225,7 @@ private fun AnimeUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = markUnseenLabel,
-                    icon = MaterialSymbols.Rounded.RemoveDone,
+                    icon = Phosphor.Regular.MinusCircle,
                     onClick = { onMultiMarkAsSeenClicked(selected, false) },
                 ),
             )
@@ -233,7 +234,7 @@ private fun AnimeUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = downloadLabel,
-                    icon = MaterialSymbols.Rounded.Download,
+                    icon = Phosphor.Regular.DownloadSimple,
                     onClick = { onDownloadEpisode(selected, EpisodeDownloadAction.START) },
                 ),
             )
@@ -242,7 +243,7 @@ private fun AnimeUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = deleteLabel,
-                    icon = MaterialSymbols.Rounded.Delete,
+                    icon = Phosphor.Regular.Trash,
                     onClick = { onMultiDeleteClicked(selected) },
                 ),
             )
@@ -251,7 +252,7 @@ private fun AnimeUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = playExternallyLabel,
-                    icon = Icons.AutoMirrored.Outlined.OpenInNew,
+                    icon = Phosphor.AutoMirrored.ArrowSquareOut,
                     onClick = { onOpenEpisode(selected[0], true) },
                 ),
             )
@@ -260,7 +261,7 @@ private fun AnimeUpdatesBottomBar(
             add(
                 UpdatesBarAction(
                     title = playInternallyLabel,
-                    icon = Icons.AutoMirrored.Outlined.Input,
+                    icon = Phosphor.AutoMirrored.SignIn,
                     onClick = { onOpenEpisode(selected[0], true) },
                 ),
             )

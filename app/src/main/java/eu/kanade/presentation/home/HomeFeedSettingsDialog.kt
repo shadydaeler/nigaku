@@ -33,9 +33,9 @@ import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.tachiyomi.ui.home.HeroSource
 import eu.kanade.tachiyomi.ui.home.HomeFeedScreenModel
 import eu.kanade.tachiyomi.ui.home.HomeMediaFilter
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.rounded.Close
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -95,7 +95,7 @@ fun HomeFeedSettingsDialog(
                     size = 34.dp,
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Close,
+                        imageVector = Phosphor.Regular.X,
                         contentDescription = stringResource(MR.strings.action_close),
                         modifier = Modifier.size(18.dp),
                     )
@@ -343,7 +343,7 @@ private fun SheetPickerRow(
         )
         if (selected) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Check,
+                imageVector = Phosphor.Regular.Check,
                 contentDescription = null,
                 tint = appleColors.accent,
                 modifier = Modifier.size(20.dp),

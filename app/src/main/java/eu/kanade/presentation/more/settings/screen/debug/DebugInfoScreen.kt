@@ -46,11 +46,11 @@ import mihon.core.common.FeatureFlags
 import mihon.core.navigation.BackupSchemaRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.WorkerInfoRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Autorenew
-import mihon.icons.materialsymbols.rounded.Code
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
-import mihon.icons.materialsymbols.rounded.Schedule
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.Clock
+import mihon.icons.phosphor.regular.Code
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleIconBadge
@@ -106,14 +106,14 @@ fun DebugInfoScreen() {
                 ) {
                     DebugNavigationRow(
                         title = WorkerInfoRoute.TITLE,
-                        icon = MaterialSymbols.Rounded.Schedule,
+                        icon = Phosphor.Regular.Clock,
                         badgeColor = appleColors.accent,
                         onClick = { navigator.push(WorkerInfoRoute) },
                     )
                     AppleInsetDivider(startIndent = 56.dp)
                     DebugNavigationRow(
                         title = BackupSchemaRoute.TITLE,
-                        icon = MaterialSymbols.Rounded.Code,
+                        icon = Phosphor.Regular.Code,
                         badgeColor = Color(0xFF5856D6),
                         onClick = { navigator.push(BackupSchemaRoute) },
                     )
@@ -157,7 +157,7 @@ fun DebugInfoScreen() {
                                 },
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Autorenew,
+                                    imageVector = Phosphor.Regular.ArrowClockwise,
                                     tint = appleColors.accent,
                                     contentDescription = "Regenerate installation ID",
                                 )
@@ -255,7 +255,7 @@ private fun DebugNavigationRow(
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+            imageVector = Phosphor.AutoMirrored.CaretRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(20.dp),

@@ -37,9 +37,9 @@ import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toJavaYearMonth
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.yearMonth
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretLeft
+import mihon.icons.phosphor.automirrored.CaretRight
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -98,12 +98,12 @@ fun CalenderHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CalendarNavButton(
-                icon = MaterialSymbols.Rounded.KeyboardArrowLeft,
+                icon = Phosphor.AutoMirrored.CaretLeft,
                 contentDescription = stringResource(MR.strings.upcoming_calendar_prev),
                 onClick = onPreviousClick,
             )
             CalendarNavButton(
-                icon = MaterialSymbols.Rounded.KeyboardArrowRight,
+                icon = Phosphor.AutoMirrored.CaretRight,
                 contentDescription = stringResource(MR.strings.upcoming_calendar_next),
                 onClick = onNextClick,
             )

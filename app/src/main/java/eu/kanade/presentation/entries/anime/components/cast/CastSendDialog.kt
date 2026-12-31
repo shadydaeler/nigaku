@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
-import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +24,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.player.cast.CastSendMode
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ListPlus
+import mihon.icons.phosphor.fill.Play
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -68,13 +68,13 @@ private fun CastSendDialog(
                 CastSendOption(
                     label = stringResource(TLMR.strings.cast_send_play_now),
                     description = stringResource(TLMR.strings.cast_send_play_now_summary),
-                    icon = { Icon(Icons.Outlined.PlayArrow, contentDescription = null) },
+                    icon = { Icon(Phosphor.Fill.Play, contentDescription = null) },
                     onClick = { onConfirm(CastSendMode.PLAY_NOW, rememberChoice) },
                 )
                 CastSendOption(
                     label = stringResource(TLMR.strings.cast_send_add_to_queue),
                     description = stringResource(TLMR.strings.cast_send_add_to_queue_summary),
-                    icon = { Icon(Icons.AutoMirrored.Outlined.PlaylistAdd, contentDescription = null) },
+                    icon = { Icon(Phosphor.AutoMirrored.ListPlus, contentDescription = null) },
                     onClick = { onConfirm(CastSendMode.ADD_TO_QUEUE, rememberChoice) },
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

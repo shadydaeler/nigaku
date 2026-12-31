@@ -27,10 +27,9 @@ import eu.kanade.presentation.more.stats.components.StatsOverviewItem
 import eu.kanade.presentation.more.stats.components.StatsSectionCard
 import eu.kanade.presentation.more.stats.data.StatsData
 import eu.kanade.presentation.util.toDurationString
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.CollectionsBookmark
-import mihon.icons.materialsymbols.rounded.LocalLibrary
-import mihon.icons.materialsymbols.rounded.Schedule
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Books
+import mihon.icons.phosphor.regular.Clock
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleIconBadge
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -97,7 +96,7 @@ private fun LazyItemScope.OverviewSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AppleIconBadge(
-                icon = MaterialSymbols.Rounded.Schedule,
+                icon = Phosphor.Regular.Clock,
                 containerColor = StatsBlue,
                 size = 36.dp,
             )
@@ -128,13 +127,13 @@ private fun LazyItemScope.OverviewSection(
             StatsOverviewItem(
                 title = data.libraryMangaCount.toString(),
                 subtitle = stringResource(MR.strings.in_library),
-                icon = MaterialSymbols.Rounded.CollectionsBookmark,
+                icon = Phosphor.Regular.Books,
                 badgeColor = StatsIndigo,
             )
             StatsOverviewItem(
                 title = data.completedMangaCount.toString(),
                 subtitle = stringResource(MR.strings.label_completed_titles),
-                icon = MaterialSymbols.Rounded.LocalLibrary,
+                icon = Phosphor.Regular.Books,
                 badgeColor = StatsGreen,
             )
         }

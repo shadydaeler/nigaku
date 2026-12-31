@@ -27,8 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.MoreVert
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DotsThreeVertical
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleInsetDivider
 import tachiyomi.presentation.core.apple.AppleScrollablePillTabs
@@ -146,7 +146,7 @@ private fun MoreMenu(
                 ),
         ) {
             Icon(
-                imageVector = overflowIcon ?: MaterialSymbols.Rounded.MoreVert,
+                imageVector = overflowIcon ?: Phosphor.Regular.DotsThreeVertical,
                 contentDescription = stringResource(MR.strings.label_more),
             )
         }

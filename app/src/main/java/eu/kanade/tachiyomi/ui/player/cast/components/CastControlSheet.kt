@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +27,8 @@ import eu.kanade.tachiyomi.ui.player.PlayerViewModel
 import eu.kanade.tachiyomi.ui.player.cast.components.CastPlayerDialog
 import eu.kanade.tachiyomi.ui.player.cast.components.CastQualityDialog
 import eu.kanade.tachiyomi.ui.player.cast.components.QueueItemRow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -82,7 +82,7 @@ fun CastControlSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Default.PlayArrow,
+                    imageVector = Phosphor.Fill.Play,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )

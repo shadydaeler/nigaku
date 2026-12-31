@@ -56,10 +56,10 @@ import eu.kanade.tachiyomi.data.track.Tracker
 import eu.kanade.tachiyomi.ui.entries.anime.track.AnimeTrackItem
 import eu.kanade.tachiyomi.util.lang.toJavaLocalDate
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.VisibilityOff
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.Plus
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -213,7 +213,7 @@ private fun TrackInfoItem(
                                 modifier = Modifier.absoluteOffset(x = (-5).dp),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.VisibilityOff,
+                                    imageVector = Phosphor.Regular.EyeSlash,
                                     contentDescription = stringResource(MR.strings.tracked_privately),
                                     modifier = Modifier.size(14.dp),
                                 )
@@ -403,7 +403,7 @@ private fun TrackInfoItemEmpty(
                 modifier = Modifier.weight(1f),
             )
             Icon(
-                imageVector = MaterialSymbols.Rounded.Add,
+                imageVector = Phosphor.Regular.Plus,
                 contentDescription = null,
                 tint = appleColors.accent,
                 modifier = Modifier.size(20.dp),
@@ -437,7 +437,7 @@ private fun AnimeTrackInfoItemMenu(
                 .applePressable(pressedScale = 0.90f, interactionSource = interactionSource),
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.MoreVert,
+                imageVector = Phosphor.Regular.DotsThreeVertical,
                 contentDescription = stringResource(MR.strings.label_more),
             )
         }

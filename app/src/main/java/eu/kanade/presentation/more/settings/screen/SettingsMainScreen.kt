@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.VideoSettings
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarDefaults
@@ -40,18 +37,20 @@ import mihon.core.navigation.AboutRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.SettingsSearchRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ChromeReaderMode
-import mihon.icons.materialsymbols.rounded.Code
-import mihon.icons.materialsymbols.rounded.CollectionsBookmark
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.Explore
-import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.Palette
-import mihon.icons.materialsymbols.rounded.Search
-import mihon.icons.materialsymbols.rounded.Security
-import mihon.icons.materialsymbols.rounded.Storage
-import mihon.icons.materialsymbols.rounded.Sync
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowsClockwise
+import mihon.icons.phosphor.regular.BookOpenText
+import mihon.icons.phosphor.regular.Books
+import mihon.icons.phosphor.regular.Code
+import mihon.icons.phosphor.regular.Compass
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.HardDrives
+import mihon.icons.phosphor.regular.Info
+import mihon.icons.phosphor.regular.Link
+import mihon.icons.phosphor.regular.MagnifyingGlass
+import mihon.icons.phosphor.regular.Palette
+import mihon.icons.phosphor.regular.Shield
+import mihon.icons.phosphor.regular.VideoCamera
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -105,7 +104,7 @@ data object SettingsMainScreen : NavKey {
                             listOf(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_search),
-                                    icon = MaterialSymbols.Rounded.Search,
+                                    icon = Phosphor.Regular.MagnifyingGlass,
                                     onClick = { navigator.navigate(SettingsSearchRoute(), twoPane) },
                                 ),
                             ),
@@ -208,28 +207,28 @@ data object SettingsMainScreen : NavKey {
             Item(
                 titleRes = MR.strings.pref_category_appearance,
                 subtitleRes = MR.strings.pref_appearance_summary,
-                icon = MaterialSymbols.Rounded.Palette,
+                icon = Phosphor.Regular.Palette,
                 badgeColor = Color(0xFF007AFF),
                 screen = SettingsAppearanceScreen,
             ),
             Item(
                 titleRes = MR.strings.pref_category_library,
                 subtitleRes = AYMR.strings.pref_library_summary,
-                icon = MaterialSymbols.Rounded.CollectionsBookmark,
+                icon = Phosphor.Regular.Books,
                 badgeColor = Color(0xFFFF3B30),
                 screen = SettingsLibraryScreen,
             ),
             Item(
                 titleRes = MR.strings.pref_category_reader,
                 subtitleRes = MR.strings.pref_reader_summary,
-                icon = MaterialSymbols.AutoMirroredRounded.ChromeReaderMode,
+                icon = Phosphor.Regular.BookOpenText,
                 badgeColor = Color(0xFF5856D6),
                 screen = SettingsReaderScreen,
             ),
             Item(
                 titleRes = AYMR.strings.label_player,
                 subtitleRes = AYMR.strings.pref_player_settings_summary,
-                icon = Icons.Outlined.VideoSettings,
+                icon = Phosphor.Regular.VideoCamera,
                 badgeColor = Color(0xFFAF52DE),
                 screen = PlayerSettingsMainScreen(mainSettings = true),
             ),
@@ -238,14 +237,14 @@ data object SettingsMainScreen : NavKey {
             Item(
                 titleRes = MR.strings.pref_category_downloads,
                 subtitleRes = MR.strings.pref_downloads_summary,
-                icon = MaterialSymbols.Rounded.Download,
+                icon = Phosphor.Regular.DownloadSimple,
                 badgeColor = Color(0xFF34C759),
                 screen = SettingsDownloadScreen,
             ),
             Item(
                 titleRes = MR.strings.pref_category_tracking,
                 subtitleRes = MR.strings.pref_tracking_summary,
-                icon = MaterialSymbols.Rounded.Sync,
+                icon = Phosphor.Regular.ArrowsClockwise,
                 badgeColor = Color(0xFFFF9500),
                 screen = SettingsTrackingScreen,
             ),
@@ -253,7 +252,7 @@ data object SettingsMainScreen : NavKey {
             Item(
                 titleRes = TLMR.strings.pref_category_connections,
                 subtitleRes = TLMR.strings.pref_connections_summary,
-                icon = Icons.Outlined.Link,
+                icon = Phosphor.Regular.Link,
                 badgeColor = Color(0xFF5AC8FA),
                 screen = SettingsConnectionsScreen,
             ),
@@ -261,7 +260,7 @@ data object SettingsMainScreen : NavKey {
             Item(
                 titleRes = MR.strings.browse,
                 subtitleRes = MR.strings.pref_browse_summary,
-                icon = MaterialSymbols.Rounded.Explore,
+                icon = Phosphor.Regular.Compass,
                 badgeColor = Color(0xFF32ADE6),
                 screen = SettingsBrowseScreen,
             ),
@@ -270,21 +269,21 @@ data object SettingsMainScreen : NavKey {
             Item(
                 titleRes = MR.strings.label_data_storage,
                 subtitleRes = MR.strings.pref_backup_summary,
-                icon = MaterialSymbols.Rounded.Storage,
+                icon = Phosphor.Regular.HardDrives,
                 badgeColor = Color(0xFF8E8E93),
                 screen = SettingsDataScreen,
             ),
             Item(
                 titleRes = MR.strings.pref_category_security,
                 subtitleRes = MR.strings.pref_security_summary,
-                icon = MaterialSymbols.Rounded.Security,
+                icon = Phosphor.Regular.Shield,
                 badgeColor = Color(0xFF30B0C7),
                 screen = SettingsSecurityScreen,
             ),
             Item(
                 titleRes = MR.strings.pref_category_advanced,
                 subtitleRes = MR.strings.pref_advanced_summary,
-                icon = MaterialSymbols.Rounded.Code,
+                icon = Phosphor.Regular.Code,
                 badgeColor = Color(0xFF636366),
                 screen = SettingsAdvancedScreen,
             ),
@@ -299,7 +298,7 @@ data object SettingsMainScreen : NavKey {
                         withBuildDate = false,
                     )}"
                 },
-                icon = MaterialSymbols.Rounded.Info,
+                icon = Phosphor.Regular.Info,
                 badgeColor = Color(0xFF007AFF),
                 screen = AboutRoute,
             ),

@@ -89,11 +89,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.ContentCopy
-import mihon.icons.materialsymbols.rounded.DeleteSweep
-import mihon.icons.materialsymbols.rounded.Share
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.Broom
+import mihon.icons.phosphor.regular.Copy
+import mihon.icons.phosphor.regular.ShareNetwork
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
@@ -156,12 +156,12 @@ fun LogViewerScreen() {
                         listOf(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_copy_to_clipboard),
-                                icon = MaterialSymbols.Rounded.ContentCopy,
+                                icon = Phosphor.Regular.Copy,
                                 onClick = { context.copyToClipboard(LOG_CLIP_LABEL, entries.toClipText()) },
                             ),
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_share),
-                                icon = MaterialSymbols.Rounded.Share,
+                                icon = Phosphor.Regular.ShareNetwork,
                                 onClick = viewModel::share,
                             ),
                             AppBar.OverflowAction(
@@ -229,7 +229,7 @@ fun LogViewerScreen() {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     GlassActionPillItem(
-                        icon = MaterialSymbols.Rounded.ContentCopy,
+                        icon = Phosphor.Regular.Copy,
                         label = stringResource(MR.strings.action_copy_to_clipboard),
                         enabled = entries.isNotEmpty(),
                         tint = MaterialTheme.colorScheme.onSurface,
@@ -245,7 +245,7 @@ fun LogViewerScreen() {
                             .background(appleColors.separator),
                     )
                     GlassActionPillItem(
-                        icon = MaterialSymbols.Rounded.Share,
+                        icon = Phosphor.Regular.ShareNetwork,
                         label = stringResource(MR.strings.action_share),
                         enabled = entries.isNotEmpty(),
                         tint = appleColors.accent,
@@ -261,7 +261,7 @@ fun LogViewerScreen() {
                             .background(appleColors.separator),
                     )
                     GlassActionPillItem(
-                        icon = MaterialSymbols.Rounded.DeleteSweep,
+                        icon = Phosphor.Regular.Broom,
                         label = stringResource(TLMR.strings.log_viewer_action_clear),
                         enabled = entries.isNotEmpty(),
                         tint = appleColors.destructive,
@@ -293,7 +293,7 @@ fun LogViewerScreen() {
                         size = 44.dp,
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.ArrowDownward,
+                            imageVector = Phosphor.Regular.ArrowDown,
                             contentDescription = stringResource(TLMR.strings.log_viewer_scroll_to_bottom),
                             modifier = Modifier.size(20.dp),
                         )

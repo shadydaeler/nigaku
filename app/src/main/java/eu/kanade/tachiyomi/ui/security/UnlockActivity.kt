@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +23,8 @@ import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.startAuthentication
 import eu.kanade.tachiyomi.util.view.setComposeContent
 import logcat.LogPriority
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Lock
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.MR
@@ -61,7 +61,7 @@ class UnlockActivity : BaseActivity() {
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             AppleIconBadge(
-                                icon = Icons.Outlined.Lock,
+                                icon = Phosphor.Regular.Lock,
                                 containerColor = appleColors.accent,
                                 size = 56.dp,
                             )

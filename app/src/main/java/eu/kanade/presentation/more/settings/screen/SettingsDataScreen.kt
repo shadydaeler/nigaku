@@ -72,9 +72,9 @@ import mihon.core.navigation.RestoreBackupRoute
 import mihon.core.navigation.StorageRoute
 import mihon.core.navigation.SyncSettingsSelectorRoute
 import mihon.core.navigation.SyncTriggerOptionsRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.rounded.Storage
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
+import mihon.icons.phosphor.regular.HardDrives
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.storage.displayablePath
 import tachiyomi.core.common.util.lang.launchNonCancellable
@@ -107,7 +107,7 @@ data object SettingsDataScreen : SearchableSettings {
         val uriHandler = LocalUriHandler.current
         IconButton(onClick = { uriHandler.openUri(HELP_URL) }) {
             Icon(
-                imageVector = MaterialSymbols.AutoMirroredRounded.Help,
+                imageVector = Phosphor.AutoMirrored.Question,
                 contentDescription = stringResource(MR.strings.tracking_guide),
             )
         }
@@ -348,7 +348,7 @@ data object SettingsDataScreen : SearchableSettings {
 
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(AYMR.strings.label_storage),
-                    icon = MaterialSymbols.Rounded.Storage,
+                    icon = Phosphor.Regular.HardDrives,
                     onClick = {
                         navigator.push(StorageRoute)
                     },

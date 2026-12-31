@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.FloatingActionAddButton
 import eu.kanade.presentation.more.settings.screen.player.custombutton.CustomButtonScreenState
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import tachiyomi.domain.custombuttons.model.CustomButton
@@ -61,7 +61,7 @@ fun CustomButtonScreen(
                         },
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.AutoMirroredRounded.Help,
+                            imageVector = Phosphor.AutoMirrored.Question,
                             contentDescription = stringResource(AYMR.strings.pref_player_custom_button_guide),
                         )
                     }

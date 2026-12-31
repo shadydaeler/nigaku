@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CastConnected
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -47,6 +45,8 @@ import eu.kanade.tachiyomi.ui.player.cast.CastControls
 import eu.kanade.tachiyomi.ui.player.cast.ExpandedControlsActivity
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Screencast
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleMotion
@@ -239,7 +239,7 @@ fun CastBubble(modifier: Modifier = Modifier) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.CastConnected,
+                    imageVector = Phosphor.Fill.Screencast,
                     contentDescription = stringResource(TLMR.strings.pref_show_cast_bubble),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp),

@@ -17,10 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cast
-import androidx.compose.material.icons.filled.CastConnected
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +45,10 @@ import eu.kanade.tachiyomi.ui.player.controls.components.dialogs.PlayerDialog
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Screencast
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Screencast
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -139,9 +139,9 @@ fun CastSheet(
                                 ) {
                                     Icon(
                                         imageVector = if (device.isConnected) {
-                                            Icons.Default.CastConnected
+                                            Phosphor.Fill.Screencast
                                         } else {
-                                            Icons.Default.Cast
+                                            Phosphor.Regular.Screencast
                                         },
                                         contentDescription = null,
                                         tint = if (device.isConnected) {
@@ -168,7 +168,7 @@ fun CastSheet(
                                     )
                                     if (device.isConnected) {
                                         Icon(
-                                            imageVector = Icons.Default.Check,
+                                            imageVector = Phosphor.Regular.Check,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.primary,
                                         )

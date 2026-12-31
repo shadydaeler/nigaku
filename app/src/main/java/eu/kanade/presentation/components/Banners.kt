@@ -37,10 +37,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.VisibilityOff
-import mihon.icons.materialsymbols.rounded.Warning
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.Warning
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
 import tachiyomi.presentation.core.apple.AppleGlassTier
@@ -78,7 +78,7 @@ fun WarningBanner(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Warning,
+            imageVector = Phosphor.Regular.Warning,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onError,
             modifier = Modifier.size(18.dp),
@@ -187,7 +187,7 @@ fun AppStateBanners(
 private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
     StatusPill(
         text = stringResource(MR.strings.label_downloaded_only),
-        icon = MaterialSymbols.Rounded.Download,
+        icon = Phosphor.Regular.DownloadSimple,
         containerColor = DownloadedOnlyPillColor,
         borderColor = DownloadedOnlyPillBorder,
         contentColor = Color.White,
@@ -199,7 +199,7 @@ private fun DownloadedOnlyModeBanner(modifier: Modifier = Modifier) {
 private fun IncognitoModeBanner(modifier: Modifier = Modifier) {
     StatusPill(
         text = stringResource(MR.strings.pref_incognito_mode),
-        icon = MaterialSymbols.Rounded.VisibilityOff,
+        icon = Phosphor.Regular.EyeSlash,
         containerColor = IncognitoPillColor,
         borderColor = IncognitoPillBorder,
         contentColor = Color.White,

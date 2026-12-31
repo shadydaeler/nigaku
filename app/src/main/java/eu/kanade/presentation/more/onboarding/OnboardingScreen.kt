@@ -22,8 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.RocketLaunch
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.RocketLaunch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -64,7 +64,7 @@ fun OnboardingScreen(
     )
 
     InfoScreen(
-        icon = MaterialSymbols.Rounded.RocketLaunch,
+        icon = Phosphor.Regular.RocketLaunch,
         headingText = stringResource(MR.strings.onboarding_heading),
         subtitleText = stringResource(MR.strings.onboarding_description),
         acceptText = stringResource(

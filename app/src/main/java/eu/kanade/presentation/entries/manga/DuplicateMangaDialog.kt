@@ -5,10 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Book
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +13,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AdaptiveSheet
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowsDownUp
+import mihon.icons.phosphor.regular.Book
+import mihon.icons.phosphor.regular.Plus
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -74,7 +74,7 @@ fun DuplicateMangaDialog(
             ) {
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.action_show_manga),
-                    icon = Icons.Outlined.Book,
+                    icon = Phosphor.Regular.Book,
                     iconContainerColor = appleColors.accent,
                     onPreferenceClick = {
                         onDismissRequest()
@@ -86,7 +86,7 @@ fun DuplicateMangaDialog(
 
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.action_migrate_duplicate),
-                    icon = Icons.Outlined.SwapVert,
+                    icon = Phosphor.Regular.ArrowsDownUp,
                     iconContainerColor = appleColors.accent,
                     onPreferenceClick = {
                         onDismissRequest()
@@ -98,7 +98,7 @@ fun DuplicateMangaDialog(
 
                 TextPreferenceWidget(
                     title = stringResource(MR.strings.action_add_anyway),
-                    icon = Icons.Outlined.Add,
+                    icon = Phosphor.Regular.Plus,
                     iconContainerColor = appleColors.accent,
                     onPreferenceClick = {
                         onDismissRequest()

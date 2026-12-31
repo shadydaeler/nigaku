@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Done
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,8 +20,9 @@ import eu.kanade.presentation.components.ConnectionsLogoIcon
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.regular.Check
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 
@@ -63,7 +62,7 @@ fun ConnectionsPreferenceWidget(
             )
             if (checked) {
                 Icon(
-                    imageVector = Icons.Outlined.Done,
+                    imageVector = Phosphor.Regular.Check,
                     modifier = Modifier
                         .padding(4.dp)
                         .size(24.dp),
@@ -73,7 +72,7 @@ fun ConnectionsPreferenceWidget(
             }
             if (onClick != null) {
                 Icon(
-                    imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                    imageVector = Phosphor.AutoMirrored.CaretRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.size(20.dp),

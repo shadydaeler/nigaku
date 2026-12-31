@@ -15,8 +15,8 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import kotlinx.coroutines.launch
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.BugReport
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Bug
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -34,7 +34,7 @@ fun CrashScreen(
     val crashLogUtil = remember { context.appGraph.crashLogUtil }
 
     InfoScreen(
-        icon = MaterialSymbols.Rounded.BugReport,
+        icon = Phosphor.Regular.Bug,
         headingText = stringResource(MR.strings.crash_screen_title),
         subtitleText = stringResource(
             MR.strings.crash_screen_description,

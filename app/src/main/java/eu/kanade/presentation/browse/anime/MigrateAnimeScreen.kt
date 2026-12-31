@@ -20,10 +20,10 @@ import eu.kanade.presentation.entries.anime.components.BaseAnimeListItem
 import eu.kanade.presentation.entries.components.ItemCover
 import eu.kanade.tachiyomi.ui.browse.anime.migration.anime.MigrateAnimeViewModel
 import kotlinx.collections.immutable.persistentListOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.rounded.Deselect
-import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowRight
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionSlash
 import tachiyomi.domain.entries.anime.model.Anime
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.LocalAppleColors
@@ -64,7 +64,7 @@ fun MigrateAnimeScreen(
                             persistentListOf(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_select_all),
-                                    icon = MaterialSymbols.Rounded.SelectAll,
+                                    icon = Phosphor.Regular.SelectionAll,
                                     onClick = {
                                         haptics.lightImpact()
                                         onSelectAll()
@@ -72,7 +72,7 @@ fun MigrateAnimeScreen(
                                 ),
                                 AppBar.Action(
                                     title = stringResource(MR.strings.migrationConfigScreen_selectNoneLabel),
-                                    icon = MaterialSymbols.Rounded.Deselect,
+                                    icon = Phosphor.Regular.SelectionSlash,
                                     onClick = {
                                         haptics.lightImpact()
                                         onClearSelection()
@@ -91,7 +91,7 @@ fun MigrateAnimeScreen(
                     text = { Text(text = stringResource(MR.strings.migrationConfigScreen_continueButtonText)) },
                     icon = {
                         Icon(
-                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                            imageVector = Phosphor.AutoMirrored.ArrowRight,
                             contentDescription = null,
                         )
                     },

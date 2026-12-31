@@ -1,10 +1,5 @@
 package eu.kanade.tachiyomi.ui.player.settings
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
-import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
-import androidx.compose.material.icons.filled.FormatAlignCenter
-import androidx.compose.material.icons.filled.FormatAlignJustify
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -13,6 +8,11 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import eu.kanade.tachiyomi.ui.player.controls.components.panels.SubtitlesBorderStyle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.TextAlignCenter
+import mihon.icons.phosphor.regular.TextAlignJustify
+import mihon.icons.phosphor.regular.TextAlignLeft
+import mihon.icons.phosphor.regular.TextAlignRight
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
@@ -98,8 +98,8 @@ enum class SubtitleJustification(
     val value: String,
     val icon: ImageVector,
 ) {
-    Left("left", Icons.AutoMirrored.Default.FormatAlignLeft),
-    Center("center", Icons.Default.FormatAlignCenter),
-    Right("right", Icons.AutoMirrored.Default.FormatAlignRight),
-    Auto("auto", Icons.Default.FormatAlignJustify),
+    Left("left", Phosphor.Regular.TextAlignLeft),
+    Center("center", Phosphor.Regular.TextAlignCenter),
+    Right("right", Phosphor.Regular.TextAlignRight),
+    Auto("auto", Phosphor.Regular.TextAlignJustify),
 }

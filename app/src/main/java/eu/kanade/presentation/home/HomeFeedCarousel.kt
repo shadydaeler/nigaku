@@ -21,9 +21,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Book
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,10 +46,12 @@ import eu.kanade.tachiyomi.R
 import kotlinx.coroutines.delay
 import mihon.core.navigation.LocalAnimatedVisibilityScope
 import mihon.core.navigation.LocalSharedTransitionScope
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Add
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.fill.Star
+import mihon.icons.phosphor.regular.Book
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Plus
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
 import tachiyomi.presentation.core.apple.AppleGlassTier
@@ -331,7 +330,7 @@ fun HeroMediaBanner(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Star,
+                            imageVector = Phosphor.Fill.Star,
                             contentDescription = null,
                             tint = Color(0xFFFFC107),
                             modifier = Modifier.size(12.dp),
@@ -392,9 +391,9 @@ fun HeroMediaBanner(
                 ) {
                     Icon(
                         imageVector = if (mediaType == MediaType.MANGA) {
-                            Icons.Rounded.Book
+                            Phosphor.Regular.Book
                         } else {
-                            MaterialSymbols.RoundedFilled.PlayArrow
+                            Phosphor.Fill.Play
                         },
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
@@ -417,9 +416,9 @@ fun HeroMediaBanner(
                 ) {
                     Icon(
                         imageVector = if (inLibrary) {
-                            MaterialSymbols.Rounded.Check
+                            Phosphor.Regular.Check
                         } else {
-                            MaterialSymbols.Rounded.Add
+                            Phosphor.Regular.Plus
                         },
                         contentDescription = if (inLibrary) {
                             stringResource(MR.strings.in_library)

@@ -22,14 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +39,14 @@ import eu.kanade.tachiyomi.animesource.model.Hoster
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.ui.player.loader.HosterPriority
 import eu.kanade.tachiyomi.ui.player.loader.VideoOptionPriority
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.ArrowsDownUp
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.CaretUp
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.WarningCircle
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -166,7 +166,7 @@ fun QualitySheet(
                         modifier = Modifier.applePressable(0.88f, enabled = !isLoadingHosters),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.SwapVert,
+                            imageVector = Phosphor.Regular.ArrowsDownUp,
                             contentDescription = stringResource(AYMR.strings.pref_hosters_priority),
                         )
                     }
@@ -180,7 +180,7 @@ fun QualitySheet(
                     modifier = Modifier.applePressable(0.88f, enabled = !isLoadingHosters),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Refresh,
+                        imageVector = Phosphor.Regular.ArrowClockwise,
                         contentDescription = stringResource(AYMR.strings.player_hoster_reload),
                     )
                 }
@@ -480,7 +480,7 @@ fun HosterTrack(
                 )
 
                 is HosterState.Error -> Icon(
-                    imageVector = Icons.Default.ErrorOutline,
+                    imageVector = Phosphor.Regular.WarningCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -526,14 +526,14 @@ fun HosterTrack(
         if (hoster.canReload) {
             IconButton(onClick = onReload) {
                 Icon(
-                    imageVector = Icons.Default.Refresh,
+                    imageVector = Phosphor.Regular.ArrowClockwise,
                     contentDescription = stringResource(AYMR.strings.player_hoster_reload),
                 )
             }
         } else if (hoster is HosterState.Ready) {
             Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = if (isExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                    imageVector = if (isExpanded) Phosphor.Regular.CaretUp else Phosphor.Regular.CaretDown,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -630,7 +630,7 @@ fun VideoTrack(
         if (onDownload != null) {
             IconButton(onClick = onDownload, enabled = downloadEnabled) {
                 Icon(
-                    imageVector = Icons.Outlined.Download,
+                    imageVector = Phosphor.Regular.DownloadSimple,
                     contentDescription = stringResource(MR.strings.action_download),
                 )
             }
@@ -654,13 +654,13 @@ private fun VideoStateIcon(
             )
 
             videoState == Video.State.ERROR -> Icon(
-                imageVector = Icons.Default.ErrorOutline,
+                imageVector = Phosphor.Regular.WarningCircle,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
             )
 
             selected -> Icon(
-                imageVector = Icons.Default.Check,
+                imageVector = Phosphor.Regular.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
             )

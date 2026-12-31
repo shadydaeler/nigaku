@@ -26,12 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Input
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.Cast
-import androidx.compose.material.icons.outlined.SystemUpdateAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -105,10 +99,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ContentCopy
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowSquareOut
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.automirrored.SignIn
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.Copy
+import mihon.icons.phosphor.regular.Download
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.Screencast
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.withIOContext
@@ -775,7 +774,7 @@ private fun SheetHeader(
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
                 Icon(
-                    imageVector = Icons.Default.Refresh,
+                    imageVector = Phosphor.Regular.ArrowClockwise,
                     contentDescription = stringResource(AYMR.strings.player_hoster_reload),
                 )
             }
@@ -802,7 +801,7 @@ private fun QualityOptions(
     ) {
         ClickableRow(
             text = stringResource(MR.strings.copy),
-            icon = MaterialSymbols.Rounded.ContentCopy,
+            icon = Phosphor.Regular.Copy,
             onClick = { onCopyClicked() },
         )
 
@@ -810,7 +809,7 @@ private fun QualityOptions(
 
         ClickableRow(
             text = stringResource(AYMR.strings.action_start_download_internally),
-            icon = MaterialSymbols.Rounded.Download,
+            icon = Phosphor.Regular.DownloadSimple,
             onClick = {
                 onDownloadClicked()
                 closeMenu()
@@ -821,7 +820,7 @@ private fun QualityOptions(
 
         ClickableRow(
             text = stringResource(AYMR.strings.action_start_download_externally),
-            icon = Icons.Outlined.SystemUpdateAlt,
+            icon = Phosphor.Regular.Download,
             onClick = {
                 onExtDownloadClicked()
                 closeMenu()
@@ -832,7 +831,7 @@ private fun QualityOptions(
 
         ClickableRow(
             text = stringResource(AYMR.strings.action_play_externally),
-            icon = Icons.AutoMirrored.Outlined.OpenInNew,
+            icon = Phosphor.AutoMirrored.ArrowSquareOut,
             onClick = {
                 onExtPlayerClicked()
                 closeMenu()
@@ -843,7 +842,7 @@ private fun QualityOptions(
 
         ClickableRow(
             text = stringResource(AYMR.strings.action_play_internally),
-            icon = Icons.AutoMirrored.Outlined.Input,
+            icon = Phosphor.AutoMirrored.SignIn,
             onClick = {
                 onIntPlayerClicked()
                 closeMenu()
@@ -854,7 +853,7 @@ private fun QualityOptions(
 
         ClickableRow(
             text = stringResource(TLMR.strings.action_cast), // Texto para la nueva opción
-            icon = Icons.Outlined.Cast, // Icono para la nueva opción
+            icon = Phosphor.Regular.Screencast, // Icono para la nueva opción
             // The play now or queue dialog lives in this sheet, which closes once the episode is sent.
             onClick = onCastClicked,
         )
@@ -909,7 +908,7 @@ private fun ClickableRow(
         )
         if (showDropdownArrow) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.KeyboardArrowRight,
+                imageVector = Phosphor.AutoMirrored.CaretRight,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),

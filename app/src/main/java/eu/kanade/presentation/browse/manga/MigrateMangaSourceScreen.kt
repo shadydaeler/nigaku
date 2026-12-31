@@ -29,11 +29,11 @@ import eu.kanade.presentation.browse.manga.components.MangaSourceIcon
 import eu.kanade.presentation.browse.rememberBrowseTabBottomPadding
 import eu.kanade.tachiyomi.ui.browse.manga.migration.sources.MigrateMangaSourceViewModel
 import eu.kanade.tachiyomi.util.system.copyToClipboard
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ArrowDownward
-import mihon.icons.materialsymbols.rounded.ArrowUpward
-import mihon.icons.materialsymbols.rounded.Numbers
-import mihon.icons.materialsymbols.rounded.SortByAlpha
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowDown
+import mihon.icons.phosphor.regular.ArrowUp
+import mihon.icons.phosphor.regular.Hash
+import mihon.icons.phosphor.regular.SortAscending
 import tachiyomi.domain.source.manga.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
@@ -139,12 +139,12 @@ private fun MigrateSourceList(
                     ) {
                         when (sortingMode) {
                             SetMigrateSorting.Mode.ALPHABETICAL -> Icon(
-                                MaterialSymbols.Rounded.SortByAlpha,
+                                Phosphor.Regular.SortAscending,
                                 contentDescription = stringResource(MR.strings.action_sort_alpha),
                             )
 
                             SetMigrateSorting.Mode.TOTAL -> Icon(
-                                MaterialSymbols.Rounded.Numbers,
+                                Phosphor.Regular.Hash,
                                 contentDescription = stringResource(MR.strings.action_sort_count),
                             )
                         }
@@ -157,12 +157,12 @@ private fun MigrateSourceList(
                     ) {
                         when (sortingDirection) {
                             SetMigrateSorting.Direction.ASCENDING -> Icon(
-                                MaterialSymbols.Rounded.ArrowUpward,
+                                Phosphor.Regular.ArrowUp,
                                 contentDescription = stringResource(MR.strings.action_asc),
                             )
 
                             SetMigrateSorting.Direction.DESCENDING -> Icon(
-                                MaterialSymbols.Rounded.ArrowDownward,
+                                Phosphor.Regular.ArrowDown,
                                 contentDescription = stringResource(MR.strings.action_desc),
                             )
                         }

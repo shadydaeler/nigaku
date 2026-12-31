@@ -53,9 +53,9 @@ import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.entries.components.ItemCover
 import mihon.core.navigation.LocalAnimatedVisibilityScope
 import mihon.core.navigation.LocalSharedTransitionScope
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
+import mihon.icons.phosphor.regular.Check
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleMotion
 import tachiyomi.presentation.core.apple.AppleShapes
@@ -353,7 +353,7 @@ private fun EntrySelectedCheckmarkRing(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MaterialSymbols.Rounded.Check,
+            imageVector = Phosphor.Regular.Check,
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(14.dp),
@@ -589,7 +589,7 @@ private fun ContinueViewingButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+            imageVector = Phosphor.Fill.Play,
             contentDescription = stringResource(MR.strings.action_resume),
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(iconSize),

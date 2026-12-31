@@ -23,9 +23,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.more.settings.screen.player.editor.EditorListType
 import kotlinx.collections.immutable.ImmutableList
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.ExpandLess
-import mihon.icons.materialsymbols.rounded.ExpandMore
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.CaretDown
+import mihon.icons.phosphor.regular.CaretUp
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.LocalAppleColors
@@ -73,9 +73,9 @@ fun EditorTypeDropDown(
             )
             Icon(
                 imageVector = if (isDropDownExpanded.value) {
-                    MaterialSymbols.Rounded.ExpandLess
+                    Phosphor.Regular.CaretUp
                 } else {
-                    MaterialSymbols.Rounded.ExpandMore
+                    Phosphor.Regular.CaretDown
                 },
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.core.common.Constants
 import mihon.core.navigation.LocalNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.OpenInNew
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowSquareOut
 import mihon.icons.simpleicons.Discord
 import mihon.icons.simpleicons.OpenCollective
 import mihon.icons.simpleicons.Patreon
@@ -174,7 +174,7 @@ private fun SupportRow(
             modifier = Modifier.weight(1f),
         )
         Icon(
-            imageVector = MaterialSymbols.AutoMirroredRounded.OpenInNew,
+            imageVector = Phosphor.AutoMirrored.ArrowSquareOut,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),

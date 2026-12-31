@@ -38,8 +38,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Check
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Check
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -115,7 +115,7 @@ fun TrackStatusSelector(
                             )
                             if (isSelected) {
                                 Icon(
-                                    imageVector = MaterialSymbols.Rounded.Check,
+                                    imageVector = Phosphor.Regular.Check,
                                     contentDescription = stringResource(MR.strings.selected),
                                     tint = appleColors.accent,
                                     modifier = Modifier.size(20.dp),

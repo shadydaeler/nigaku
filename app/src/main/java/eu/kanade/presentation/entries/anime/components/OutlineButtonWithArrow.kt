@@ -19,8 +19,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowRight
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.AppleShapes
 import tachiyomi.presentation.core.apple.AppleTypography
@@ -33,7 +33,7 @@ fun OutlinedButtonWithArrow(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: ImageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+    icon: ImageVector = Phosphor.AutoMirrored.ArrowRight,
 ) {
     val appleColors = LocalAppleColors.current
     val haptics = currentAppleHaptics()

@@ -31,10 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,15 +48,15 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.WarningBanner
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TrailingWidgetBuffer
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.extension.anime.model.AnimeExtension
 import eu.kanade.tachiyomi.ui.browse.anime.extension.details.AnimeExtensionDetailsViewModel
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.collections.immutable.ImmutableList
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Settings
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Eyeglasses
+import mihon.icons.phosphor.regular.Gear
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGroupedCard
 import tachiyomi.presentation.core.apple.ApplePillButton
@@ -395,7 +393,7 @@ private fun DetailsHeader(
             TextPreferenceWidget(
                 title = stringResource(MR.strings.pref_incognito_mode),
                 subtitle = stringResource(MR.strings.pref_incognito_mode_extension_summary),
-                icon = ImageVector.vectorResource(R.drawable.ic_glasses_24dp),
+                icon = Phosphor.Regular.Eyeglasses,
                 widget = {
                     AppleSwitch(
                         checked = extIncognitoMode,
@@ -507,7 +505,7 @@ private fun SourceSwitchPreference(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Settings,
+                            imageVector = Phosphor.Regular.Gear,
                             contentDescription = stringResource(MR.strings.label_settings),
                             tint = appleColors.accent,
                             modifier = Modifier.size(18.dp),

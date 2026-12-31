@@ -45,7 +45,7 @@ The diagram is a guide, not a complete Gradle dependency graph. Check the releva
 | `presentation-core` | Shared Compose theme, UI components, and presentation utilities | `presentation-core/src/main/java/tachiyomi/presentation/core/` |
 | `presentation-widget` | Glance home, lock-screen, and device-specific widgets | `presentation-widget/src/main/java/` |
 | `i18n`, `i18n-aniyomi`, `i18n-tail` | Localized resources, including upstream/fork-specific strings | `*/src/commonMain/moko-resources/` |
-| `icons/*` | Generated/shared material and service icon resources | `icons/material-symbols/`; `icons/simple-icons/` |
+| `icons/*` | Phosphor UI icons, specialized Material glyphs, and service logos | `icons/phosphor/`; `icons/material-symbols/`; `icons/simple-icons/` |
 | `gradle/build-logic` | Convention plugins and build configuration helpers | `gradle/build-logic/src/main/kotlin/` |
 | `macrobenchmark/` | Android macrobenchmark configuration and scenarios | `macrobenchmark/README.md` |
 

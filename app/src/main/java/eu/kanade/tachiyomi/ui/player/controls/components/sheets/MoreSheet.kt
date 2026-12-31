@@ -36,11 +36,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardAlt
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -73,6 +69,11 @@ import eu.kanade.tachiyomi.ui.player.settings.AudioChannels
 import `is`.xyz.mpv.MPV
 import kotlinx.collections.immutable.ImmutableList
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Clock
+import mihon.icons.phosphor.regular.Keyboard
+import mihon.icons.phosphor.regular.SlidersHorizontal
+import mihon.icons.phosphor.regular.Timer
 import tachiyomi.domain.custombuttons.model.CustomButton
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
@@ -144,7 +145,7 @@ fun MoreSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                         ) {
-                            Icon(imageVector = Icons.Outlined.Timer, contentDescription = null)
+                            Icon(imageVector = Phosphor.Regular.Timer, contentDescription = null)
                             Text(
                                 text =
                                 if (remainingTime == 0) {
@@ -176,7 +177,7 @@ fun MoreSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
                         ) {
-                            Icon(imageVector = Icons.Default.Tune, contentDescription = null)
+                            Icon(imageVector = Phosphor.Regular.SlidersHorizontal, contentDescription = null)
                             Text(text = stringResource(AYMR.strings.player_sheets_filters_title))
                         }
                     }
@@ -435,9 +436,9 @@ fun TimePickerDialog(
                                 imageVector = if (currentLayoutType ==
                                     0
                                 ) {
-                                    Icons.Outlined.Schedule
+                                    Phosphor.Regular.Clock
                                 } else {
-                                    Icons.Default.KeyboardAlt
+                                    Phosphor.Regular.Keyboard
                                 },
                                 contentDescription = null,
                             )

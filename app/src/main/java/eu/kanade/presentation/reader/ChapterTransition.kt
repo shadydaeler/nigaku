@@ -31,10 +31,10 @@ import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.tachiyomi.data.database.models.manga.toDomainChapter
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Info
-import mihon.icons.materialsymbols.rounded.Warning
-import mihon.icons.materialsymbols.roundedfilled.CheckCircle
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.CheckCircle
+import mihon.icons.phosphor.regular.Info
+import mihon.icons.phosphor.regular.Warning
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.service.calculateChapterGap
 import tachiyomi.i18n.MR
@@ -161,7 +161,7 @@ private fun NoChapterNotification(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Info,
+                imageVector = Phosphor.Regular.Info,
                 tint = appleColors.accent,
                 contentDescription = null,
             )
@@ -193,7 +193,7 @@ private fun ChapterGapWarning(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                imageVector = MaterialSymbols.Rounded.Warning,
+                imageVector = Phosphor.Regular.Warning,
                 tint = MaterialTheme.colorScheme.error,
                 contentDescription = null,
             )
@@ -256,7 +256,7 @@ private fun ChapterText(
                     ),
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.RoundedFilled.CheckCircle,
+                        imageVector = Phosphor.Fill.CheckCircle,
                         contentDescription = stringResource(MR.strings.label_downloaded),
                     )
                 },

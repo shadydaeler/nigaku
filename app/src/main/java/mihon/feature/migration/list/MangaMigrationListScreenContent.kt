@@ -53,14 +53,14 @@ import eu.kanade.tachiyomi.R
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import mihon.feature.migration.list.models.MigratingManga
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.ArrowForward
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.ContentCopy
-import mihon.icons.materialsymbols.rounded.CopyAll
-import mihon.icons.materialsymbols.rounded.Done
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.MoreVert
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ArrowRight
+import mihon.icons.phosphor.regular.Check
+import mihon.icons.phosphor.regular.Checks
+import mihon.icons.phosphor.regular.Copy
+import mihon.icons.phosphor.regular.CopySimple
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.X
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleActivitySpinner
@@ -110,9 +110,9 @@ fun MangaMigrationListScreenContent(
                                 icon = if (items.size ==
                                     1
                                 ) {
-                                    MaterialSymbols.Rounded.ContentCopy
+                                    Phosphor.Regular.Copy
                                 } else {
-                                    MaterialSymbols.Rounded.CopyAll
+                                    Phosphor.Regular.CopySimple
                                 },
                                 onClick = {
                                     haptics.lightImpact()
@@ -125,9 +125,9 @@ fun MangaMigrationListScreenContent(
                                 icon = if (items.size ==
                                     1
                                 ) {
-                                    MaterialSymbols.Rounded.Done
+                                    Phosphor.Regular.Check
                                 } else {
-                                    MaterialSymbols.Rounded.DoneAll
+                                    Phosphor.Regular.Checks
                                 },
                                 onClick = {
                                     haptics.lightImpact()
@@ -174,7 +174,7 @@ fun MangaMigrationListScreenContent(
                         )
 
                         Icon(
-                            imageVector = MaterialSymbols.AutoMirroredRounded.ArrowForward,
+                            imageVector = Phosphor.AutoMirrored.ArrowRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(0.12f),
@@ -386,7 +386,7 @@ private fun MangaMigrationListItemAction(
                     },
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Close,
+                        imageVector = Phosphor.Regular.X,
                         contentDescription = null,
                     )
                 }
@@ -400,7 +400,7 @@ private fun MangaMigrationListItemAction(
                     },
                 ) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.MoreVert,
+                        imageVector = Phosphor.Regular.DotsThreeVertical,
                         contentDescription = null,
                     )
                 }

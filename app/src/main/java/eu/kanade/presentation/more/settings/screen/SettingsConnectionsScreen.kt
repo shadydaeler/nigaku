@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,6 +43,10 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Eye
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.i18n.MR
@@ -127,7 +127,7 @@ data object SettingsConnectionsScreen : SearchableSettings {
                     )
                     IconButton(onClick = onDismissRequest) {
                         Icon(
-                            imageVector = Icons.Outlined.Close,
+                            imageVector = Phosphor.Regular.X,
                             contentDescription = stringResource(R.string.action_close),
                         )
                     }
@@ -155,9 +155,9 @@ data object SettingsConnectionsScreen : SearchableSettings {
                             IconButton(onClick = { hidePassword = !hidePassword }) {
                                 Icon(
                                     imageVector = if (hidePassword) {
-                                        Icons.Filled.Visibility
+                                        Phosphor.Regular.Eye
                                     } else {
-                                        Icons.Filled.VisibilityOff
+                                        Phosphor.Regular.EyeSlash
                                     },
                                     contentDescription = null,
                                 )

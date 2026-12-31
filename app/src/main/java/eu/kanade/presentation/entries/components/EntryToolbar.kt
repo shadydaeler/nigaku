@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Cast
-import androidx.compose.material.icons.outlined.CastConnected
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -58,13 +55,15 @@ import mihon.core.navigation.AnimeRoute
 import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.SourceFeedRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Download
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.FlipToBack
-import mihon.icons.materialsymbols.rounded.MoreVert
-import mihon.icons.materialsymbols.rounded.SelectAll
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Screencast
+import mihon.icons.phosphor.regular.DotsThreeVertical
+import mihon.icons.phosphor.regular.DownloadSimple
+import mihon.icons.phosphor.regular.Funnel
+import mihon.icons.phosphor.regular.Screencast
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionBackground
+import mihon.icons.phosphor.regular.X
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.i18n.tail.TLMR
@@ -186,7 +185,7 @@ fun EntryToolbar(
                             .applePressable(pressedScale = 0.90f, interactionSource = cancelInteraction),
                     ) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Close,
+                            imageVector = Phosphor.Regular.X,
                             contentDescription = stringResource(MR.strings.action_cancel),
                         )
                     }
@@ -257,7 +256,7 @@ fun EntryToolbar(
                                 .applePressable(pressedScale = 0.90f, interactionSource = selectAllInteraction),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.SelectAll,
+                                imageVector = Phosphor.Regular.SelectionAll,
                                 contentDescription = stringResource(MR.strings.action_select_all),
                             )
                         }
@@ -281,7 +280,7 @@ fun EntryToolbar(
                                 .applePressable(pressedScale = 0.90f, interactionSource = invertInteraction),
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.FlipToBack,
+                                imageVector = Phosphor.Regular.SelectionBackground,
                                 contentDescription = stringResource(MR.strings.action_select_inverse),
                             )
                         }
@@ -297,7 +296,7 @@ fun EntryToolbar(
                         onClick = onClickCast,
                     ) {
                         Icon(
-                            imageVector = if (castConnected) Icons.Outlined.CastConnected else Icons.Outlined.Cast,
+                            imageVector = if (castConnected) Phosphor.Fill.Screencast else Phosphor.Regular.Screencast,
                             contentDescription = stringResource(TLMR.strings.action_cast),
                         )
                     }
@@ -313,7 +312,7 @@ fun EntryToolbar(
                             onClick = { downloadExpanded = !downloadExpanded },
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.Download,
+                                imageVector = Phosphor.Regular.DownloadSimple,
                                 contentDescription = stringResource(MR.strings.manga_download),
                             )
                         }
@@ -334,7 +333,7 @@ fun EntryToolbar(
                 ) {
                     Box {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.FilterList,
+                            imageVector = Phosphor.Regular.Funnel,
                             contentDescription = stringResource(MR.strings.action_filter),
                             tint = if (hasFilters) appleColors.accent else LocalContentColor.current,
                         )
@@ -459,7 +458,7 @@ fun EntryToolbar(
                             onClick = { showMenu = !showMenu },
                         ) {
                             Icon(
-                                imageVector = MaterialSymbols.Rounded.MoreVert,
+                                imageVector = Phosphor.Regular.DotsThreeVertical,
                                 contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                             )
                         }

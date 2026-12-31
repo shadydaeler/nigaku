@@ -41,21 +41,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CollectionsBookmark
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.outlined.CollectionsBookmark
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -85,9 +70,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,12 +110,27 @@ import mihon.core.navigation.MangaRoute
 import mihon.core.navigation.Navigator
 import mihon.core.navigation.NavigatorDisplay
 import mihon.core.navigation.rememberNavigator
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.KeyboardArrowLeft
-import mihon.icons.materialsymbols.rounded.KeyboardArrowRight
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.CaretLeft
+import mihon.icons.phosphor.automirrored.CaretRight
+import mihon.icons.phosphor.fill.Books
+import mihon.icons.phosphor.fill.ClockCounterClockwise
+import mihon.icons.phosphor.fill.Compass
+import mihon.icons.phosphor.fill.DotsThree
+import mihon.icons.phosphor.fill.FilmStrip
+import mihon.icons.phosphor.fill.House
+import mihon.icons.phosphor.fill.Seal
+import mihon.icons.phosphor.regular.Books
+import mihon.icons.phosphor.regular.ClockCounterClockwise
+import mihon.icons.phosphor.regular.Compass
+import mihon.icons.phosphor.regular.DotsThree
+import mihon.icons.phosphor.regular.FilmStrip
+import mihon.icons.phosphor.regular.House
+import mihon.icons.phosphor.regular.Seal
 import mihon.presentation.core.util.isTabletUi
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
+import tachiyomi.i18n.tail.TLMR
 import tachiyomi.presentation.core.apple.AppleGlassIconButton
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleMotion
@@ -163,7 +165,7 @@ sealed interface TopLevelRoute : NavKey {
     fun isEnabled(): Boolean = true
 
     @Composable
-    fun options(isSelected: Boolean): TabOptions
+    fun options(useFilledIcon: Boolean): TabOptions
 
     @Serializable
     data object Home : TopLevelRoute {
@@ -176,10 +178,12 @@ sealed interface TopLevelRoute : NavKey {
         }
 
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.label_home),
-                icon = rememberVectorPainter(if (isSelected) Icons.Filled.Home else Icons.Outlined.Home),
+                icon = rememberVectorPainter(
+                    if (useFilledIcon) Phosphor.Fill.House else Phosphor.Regular.House,
+                ),
             )
         }
     }
@@ -187,11 +191,11 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object AnimeLibrary : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(AYMR.strings.label_anime_library),
                 icon = rememberVectorPainter(
-                    if (isSelected) Icons.Filled.VideoLibrary else Icons.Outlined.VideoLibrary,
+                    if (useFilledIcon) Phosphor.Fill.FilmStrip else Phosphor.Regular.FilmStrip,
                 ),
             )
         }
@@ -200,11 +204,11 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object MangaLibrary : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(AYMR.strings.label_manga_library),
                 icon = rememberVectorPainter(
-                    if (isSelected) Icons.Filled.CollectionsBookmark else Icons.Outlined.CollectionsBookmark,
+                    if (useFilledIcon) Phosphor.Fill.Books else Phosphor.Regular.Books,
                 ),
             )
         }
@@ -220,10 +224,12 @@ sealed interface TopLevelRoute : NavKey {
         }
 
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.label_recent_updates),
-                icon = rememberVectorPainter(if (isSelected) Icons.Filled.NewReleases else Icons.Outlined.NewReleases),
+                icon = rememberVectorPainter(
+                    if (useFilledIcon) Phosphor.Fill.Seal else Phosphor.Regular.Seal,
+                ),
             )
         }
     }
@@ -238,10 +244,12 @@ sealed interface TopLevelRoute : NavKey {
         }
 
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.history),
-                icon = rememberVectorPainter(if (isSelected) Icons.Filled.History else Icons.Outlined.History),
+                icon = rememberVectorPainter(
+                    if (useFilledIcon) Phosphor.Fill.ClockCounterClockwise else Phosphor.Regular.ClockCounterClockwise,
+                ),
             )
         }
     }
@@ -249,10 +257,12 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object Browse : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.browse),
-                icon = rememberVectorPainter(if (isSelected) Icons.Filled.Explore else Icons.Outlined.Explore),
+                icon = rememberVectorPainter(
+                    if (useFilledIcon) Phosphor.Fill.Compass else Phosphor.Regular.Compass,
+                ),
             )
         }
     }
@@ -260,10 +270,12 @@ sealed interface TopLevelRoute : NavKey {
     @Serializable
     data object More : TopLevelRoute {
         @Composable
-        override fun options(isSelected: Boolean): TabOptions {
+        override fun options(useFilledIcon: Boolean): TabOptions {
             return TabOptions(
                 title = stringResource(MR.strings.label_more),
-                icon = rememberVectorPainter(if (isSelected) Icons.Filled.MoreHoriz else Icons.Outlined.MoreHoriz),
+                icon = rememberVectorPainter(
+                    if (useFilledIcon) Phosphor.Fill.DotsThree else Phosphor.Regular.DotsThree,
+                ),
             )
         }
     }
@@ -366,6 +378,7 @@ fun HomeScreen() {
                             modifier = bottomBarModifier.onSizeChanged {
                                 floatingBottomBarHeightPx = it.height
                             },
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             AnimatedVisibility(
                                 visible = isCastMiniPlayerVisible,
@@ -538,8 +551,8 @@ private fun FloatingGlassTabBar(
 
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .width(328.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -597,7 +610,7 @@ private fun RowScope.FloatingGlassTabItem(
     val haptics = currentAppleHaptics()
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val selected = tabNavigator.current == tab
-    val options = tab.options(selected)
+    val options = tab.options(useFilledIcon = true)
     val badge = rememberTabBadgeInfo(tab)
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -638,6 +651,7 @@ private fun RowScope.FloatingGlassTabItem(
                 pressedScale = 0.90f,
                 interactionSource = interactionSource,
             )
+            .semantics { this.selected = selected }
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -663,6 +677,7 @@ private fun RowScope.FloatingGlassTabItem(
             badge = badge,
             tint = contentColor,
             iconScale = iconScale,
+            iconSize = 28.dp,
         )
 
         if (alwaysShowLabel || selected) {
@@ -692,7 +707,6 @@ private fun TabletGlassSidebar(
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val increaseContrast = LocalAppleAccessibility.current.increaseContrast
     val appleColors = LocalAppleColors.current
-    val haptics = currentAppleHaptics()
 
     val sidebarWidth by animateDpAsState(
         targetValue = if (expanded) 220.dp else 76.dp,
@@ -725,19 +739,18 @@ private fun TabletGlassSidebar(
                 contentAlignment = if (expanded) Alignment.CenterEnd else Alignment.Center,
             ) {
                 AppleGlassIconButton(
-                    onClick = {
-                        haptics.lightImpact()
-                        onToggleExpanded()
-                    },
+                    onClick = onToggleExpanded,
                     size = 36.dp,
                 ) {
                     Icon(
                         imageVector = if (expanded) {
-                            MaterialSymbols.Rounded.KeyboardArrowLeft
+                            Phosphor.AutoMirrored.CaretLeft
                         } else {
-                            MaterialSymbols.Rounded.KeyboardArrowRight
+                            Phosphor.AutoMirrored.CaretRight
                         },
-                        contentDescription = null,
+                        contentDescription = stringResource(
+                            if (expanded) TLMR.strings.collapse_sidebar else TLMR.strings.expand_sidebar,
+                        ),
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -783,7 +796,7 @@ private fun TabletSidebarItem(
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
     val appleColors = LocalAppleColors.current
     val selected = tabNavigator.current == tab
-    val options = tab.options(selected)
+    val options = tab.options(useFilledIcon = selected)
     val badge = rememberTabBadgeInfo(tab)
     val interactionSource = remember { MutableInteractionSource() }
 
@@ -834,6 +847,7 @@ private fun TabletSidebarItem(
             interactionSource = interactionSource,
         )
         .background(color = rowBackground, shape = AppleShapes.Medium)
+        .semantics { this.selected = selected }
         .combinedClickable(
             interactionSource = interactionSource,
             indication = null,
@@ -937,6 +951,7 @@ private fun TabIconWithBadge(
     badge: TabBadgeInfo?,
     tint: Color,
     iconScale: Float,
+    iconSize: Dp = 22.dp,
 ) {
     Box(contentAlignment = Alignment.Center) {
         Icon(
@@ -944,7 +959,7 @@ private fun TabIconWithBadge(
             contentDescription = options.title,
             tint = tint,
             modifier = Modifier
-                .size(22.dp)
+                .size(iconSize)
                 .graphicsLayer {
                     scaleX = iconScale
                     scaleY = iconScale

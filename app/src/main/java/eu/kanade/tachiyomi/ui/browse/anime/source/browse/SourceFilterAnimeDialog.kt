@@ -26,8 +26,8 @@ import eu.kanade.tachiyomi.animesource.model.AnimeFilter
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Save
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.FloppyDisk
 import tachiyomi.core.common.preference.TriState
 import tachiyomi.domain.source.anime.model.EXHSavedSearch
 import tachiyomi.i18n.MR
@@ -113,7 +113,7 @@ fun SourceFilterAnimeDialog(
                                 },
                             ) {
                                 Icon(
-                                    MaterialSymbols.Rounded.Save,
+                                    Phosphor.Regular.FloppyDisk,
                                     contentDescription = stringResource(MR.strings.action_save),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                 )

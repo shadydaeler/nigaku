@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.constraintlayout.compose.ConstraintLayout
 import `is`.xyz.mpv.MPV
 import mihon.app.di.appGraph
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.X
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.aniyomi.AYMR
 import tachiyomi.presentation.core.apple.AppleTypography
 import tachiyomi.presentation.core.apple.applePressable
@@ -107,8 +108,8 @@ fun AudioDelayCardTitle(
             modifier = Modifier.applePressable(0.88f),
         ) {
             Icon(
-                Icons.Default.Close,
-                null,
+                Phosphor.Regular.X,
+                contentDescription = stringResource(MR.strings.action_close),
                 modifier = Modifier.size(24.dp),
             )
         }

@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.Preview
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.Monitor
 import tachiyomi.presentation.core.apple.AppleSwitch
 import tachiyomi.presentation.core.apple.currentAppleHaptics
 
@@ -56,7 +56,7 @@ private fun SwitchPreferenceWidgetPreview() {
                 SwitchPreferenceWidget(
                     title = "Text preference with icon",
                     subtitle = "Text preference summary",
-                    icon = MaterialSymbols.Rounded.Preview,
+                    icon = Phosphor.Regular.Monitor,
                     checked = true,
                     onCheckedChanged = {},
                 )

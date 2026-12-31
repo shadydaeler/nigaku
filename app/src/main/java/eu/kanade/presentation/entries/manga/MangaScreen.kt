@@ -84,8 +84,8 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaSourcePreferencesRoute
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.roundedfilled.PlayArrow
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.fill.Play
 import tachiyomi.domain.entries.manga.model.Manga
 import tachiyomi.domain.items.chapter.model.Chapter
 import tachiyomi.domain.items.chapter.service.missingChaptersCount
@@ -539,7 +539,7 @@ private fun MangaScreenSmallImpl(
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                                    imageVector = Phosphor.Fill.Play,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -906,7 +906,7 @@ fun MangaScreenLargeImpl(
                                     },
                             ) {
                                 Icon(
-                                    imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                                    imageVector = Phosphor.Fill.Play,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -1063,7 +1063,7 @@ private fun FloatingResumePill(
             modifier = Modifier.shadow(elevation = 8.dp, shape = AppleShapes.Capsule, clip = false),
         ) {
             Icon(
-                imageVector = MaterialSymbols.RoundedFilled.PlayArrow,
+                imageVector = Phosphor.Fill.Play,
                 contentDescription = stringResource(
                     if (isReading) MR.strings.action_resume else MR.strings.action_read_now,
                 ),

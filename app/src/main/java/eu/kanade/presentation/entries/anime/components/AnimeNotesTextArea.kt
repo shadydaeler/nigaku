@@ -45,12 +45,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.FormatListBulleted
-import mihon.icons.materialsymbols.rounded.FormatBold
-import mihon.icons.materialsymbols.rounded.FormatItalic
-import mihon.icons.materialsymbols.rounded.FormatListNumbered
-import mihon.icons.materialsymbols.rounded.FormatUnderlined
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.ListBullets
+import mihon.icons.phosphor.automirrored.ListNumbers
+import mihon.icons.phosphor.regular.TextB
+import mihon.icons.phosphor.regular.TextItalic
+import mihon.icons.phosphor.regular.TextUnderline
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleGroupedCard
@@ -164,14 +164,14 @@ fun AnimeNotesTextArea(
                     AnimeNotesTextAreaButton(
                         onClick = { richTextState.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold)) },
                         isSelected = richTextState.currentSpanStyle.fontWeight == FontWeight.Bold,
-                        icon = MaterialSymbols.Rounded.FormatBold,
+                        icon = Phosphor.Regular.TextB,
                     )
                 }
                 item {
                     AnimeNotesTextAreaButton(
                         onClick = { richTextState.toggleSpanStyle(SpanStyle(fontStyle = FontStyle.Italic)) },
                         isSelected = richTextState.currentSpanStyle.fontStyle == FontStyle.Italic,
-                        icon = MaterialSymbols.Rounded.FormatItalic,
+                        icon = Phosphor.Regular.TextItalic,
                     )
                 }
                 item {
@@ -182,7 +182,7 @@ fun AnimeNotesTextArea(
                         isSelected = richTextState.currentSpanStyle.textDecoration
                             ?.contains(TextDecoration.Underline)
                             ?: false,
-                        icon = MaterialSymbols.Rounded.FormatUnderlined,
+                        icon = Phosphor.Regular.TextUnderline,
                     )
                 }
                 item {
@@ -197,14 +197,14 @@ fun AnimeNotesTextArea(
                     AnimeNotesTextAreaButton(
                         onClick = { richTextState.toggleUnorderedList() },
                         isSelected = richTextState.isUnorderedList,
-                        icon = MaterialSymbols.AutoMirroredRounded.FormatListBulleted,
+                        icon = Phosphor.AutoMirrored.ListBullets,
                     )
                 }
                 item {
                     AnimeNotesTextAreaButton(
                         onClick = { richTextState.toggleOrderedList() },
                         isSelected = richTextState.isOrderedList,
-                        icon = MaterialSymbols.Rounded.FormatListNumbered,
+                        icon = Phosphor.AutoMirrored.ListNumbers,
                     )
                 }
             }

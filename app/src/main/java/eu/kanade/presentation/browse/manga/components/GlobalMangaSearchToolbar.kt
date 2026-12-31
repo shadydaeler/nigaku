@@ -23,11 +23,11 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.tachiyomi.ui.browse.manga.source.globalsearch.MangaSourceFilter
 import kotlinx.collections.immutable.persistentListOf
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.rounded.DoneAll
-import mihon.icons.materialsymbols.rounded.FilterList
-import mihon.icons.materialsymbols.rounded.PushPin
-import mihon.icons.materialsymbols.rounded.Refresh
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.ArrowClockwise
+import mihon.icons.phosphor.regular.Checks
+import mihon.icons.phosphor.regular.Funnel
+import mihon.icons.phosphor.regular.PushPin
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.apple.AppleGlassTier
 import tachiyomi.presentation.core.apple.AppleInsetDivider
@@ -66,7 +66,7 @@ fun GlobalMangaSearchToolbar(
                             persistentListOf(
                                 AppBar.Action(
                                     title = stringResource(MR.strings.action_webview_refresh),
-                                    icon = MaterialSymbols.Rounded.Refresh,
+                                    icon = Phosphor.Regular.ArrowClockwise,
                                     onClick = onRefresh,
                                 ),
                             ),
@@ -106,13 +106,13 @@ fun GlobalMangaSearchToolbar(
                 label = stringResource(MR.strings.pinned_sources),
                 selected = sourceFilter == MangaSourceFilter.PinnedOnly,
                 onClick = { onChangeSearchFilter(MangaSourceFilter.PinnedOnly) },
-                icon = MaterialSymbols.Rounded.PushPin,
+                icon = Phosphor.Regular.PushPin,
             )
             BrowseFilterPill(
                 label = stringResource(MR.strings.all),
                 selected = sourceFilter == MangaSourceFilter.All,
                 onClick = { onChangeSearchFilter(MangaSourceFilter.All) },
-                icon = MaterialSymbols.Rounded.DoneAll,
+                icon = Phosphor.Regular.Checks,
             )
 
             VerticalDivider(
@@ -124,7 +124,7 @@ fun GlobalMangaSearchToolbar(
                 label = stringResource(MR.strings.has_results),
                 selected = onlyShowHasResults,
                 onClick = { onToggleResults() },
-                icon = MaterialSymbols.Rounded.FilterList,
+                icon = Phosphor.Regular.Funnel,
             )
         }
 

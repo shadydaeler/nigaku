@@ -61,11 +61,11 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.serialization.Serializable
 import mihon.app.di.appGraph
-import mihon.icons.materialsymbols.MaterialSymbols
-import mihon.icons.materialsymbols.automirroredrounded.Help
-import mihon.icons.materialsymbols.rounded.Close
-import mihon.icons.materialsymbols.rounded.Visibility
-import mihon.icons.materialsymbols.rounded.VisibilityOff
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.automirrored.Question
+import mihon.icons.phosphor.regular.Eye
+import mihon.icons.phosphor.regular.EyeSlash
+import mihon.icons.phosphor.regular.X
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.domain.source.anime.service.AnimeSourceManager
@@ -88,7 +88,7 @@ data object SettingsTrackingScreen : SearchableSettings {
         val uriHandler = LocalUriHandler.current
         IconButton(onClick = { uriHandler.openUri("https://aniyomi.org/help/guides/tracking/") }) {
             Icon(
-                imageVector = MaterialSymbols.AutoMirroredRounded.Help,
+                imageVector = Phosphor.AutoMirrored.Question,
                 contentDescription = stringResource(MR.strings.tracking_guide),
             )
         }
@@ -344,7 +344,7 @@ data object SettingsTrackingScreen : SearchableSettings {
                     )
                     IconButton(onClick = onDismissRequest) {
                         Icon(
-                            imageVector = MaterialSymbols.Rounded.Close,
+                            imageVector = Phosphor.Regular.X,
                             contentDescription = stringResource(MR.strings.action_close),
                         )
                     }
@@ -374,9 +374,9 @@ data object SettingsTrackingScreen : SearchableSettings {
                             IconButton(onClick = { hidePassword = !hidePassword }) {
                                 Icon(
                                     imageVector = if (hidePassword) {
-                                        MaterialSymbols.Rounded.Visibility
+                                        Phosphor.Regular.Eye
                                     } else {
-                                        MaterialSymbols.Rounded.VisibilityOff
+                                        Phosphor.Regular.EyeSlash
                                     },
                                     contentDescription = stringResource(MR.strings.password),
                                 )
@@ -503,7 +503,7 @@ private fun TrackingApiKeyDialog(
                 )
                 IconButton(onClick = onDismissRequest) {
                     Icon(
-                        imageVector = MaterialSymbols.Rounded.Close,
+                        imageVector = Phosphor.Regular.X,
                         contentDescription = stringResource(MR.strings.action_close),
                     )
                 }

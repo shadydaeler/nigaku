@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FlipToBack
-import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -55,6 +52,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import mihon.app.di.appGraph
 import mihon.core.navigation.LocalNavigator
+import mihon.icons.phosphor.Phosphor
+import mihon.icons.phosphor.regular.SelectionAll
+import mihon.icons.phosphor.regular.SelectionBackground
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.core.common.util.lang.toLong
@@ -147,12 +147,12 @@ fun ClearAnimeDatabaseScreen() {
                                     actions = persistentListOf(
                                         AppBar.Action(
                                             title = stringResource(MR.strings.action_select_all),
-                                            icon = Icons.Outlined.SelectAll,
+                                            icon = Phosphor.Regular.SelectionAll,
                                             onClick = viewModel::selectAll,
                                         ),
                                         AppBar.Action(
                                             title = stringResource(MR.strings.action_select_all),
-                                            icon = Icons.Outlined.FlipToBack,
+                                            icon = Phosphor.Regular.SelectionBackground,
                                             onClick = viewModel::invertSelection,
                                         ),
                                     ),
