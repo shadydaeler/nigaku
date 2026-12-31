@@ -520,9 +520,11 @@ private fun AnimeScreenSmallImpl(
         else -> stringResource(MR.strings.action_watch_now)
     }
     val showHeroCta = hasUnseenEpisodes && state.anime.fetchType == FetchType.Episodes
-    val isHeroCtaVisible by remember(showHeroCta) {
+    val isHeroCtaOutOfView by remember(showHeroCta, itemListState) {
         derivedStateOf {
-            !showHeroCta || itemListState.layoutInfo.visibleItemsInfo.any { it.key == EntryScreenItem.HERO_CTA }
+            // An empty first layout doesn't mean the user has scrolled past the inline button.
+            val visible = itemListState.layoutInfo.visibleItemsInfo
+            showHeroCta && visible.isNotEmpty() && visible.none { it.key == EntryScreenItem.HERO_CTA }
         }
     }
 
@@ -609,7 +611,7 @@ private fun AnimeScreenSmallImpl(
             },
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             floatingActionButton = {
-                val isFABVisible = hasUnseenEpisodes && !isAnySelected && !isHeroCtaVisible
+                val isFABVisible = !isAnySelected && isHeroCtaOutOfView
                 AnimatedVisibility(
                     visible = isFABVisible,
                     enter = if (reduceMotion) {
