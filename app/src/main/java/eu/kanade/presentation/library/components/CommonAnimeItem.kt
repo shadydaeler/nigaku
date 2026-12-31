@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -118,7 +117,7 @@ fun AnimeCompactGridItem(
                         .animeSharedCover(sharedElementKey)
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
-                    shape = AppleShapes.Medium,
+                    shape = GridCoverShape,
                 )
             },
             badgesStart = coverBadgeStart,
@@ -154,7 +153,7 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
+            .clip(GridCoverBottomShape)
             .background(
                 Brush.verticalGradient(
                     0f to Color.Transparent,
@@ -230,7 +229,7 @@ fun AnimeComfortableGridItem(
                             .animeSharedCover(sharedElementKey)
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
-                        shape = AppleShapes.Medium,
+                        shape = GridCoverShape,
                     )
                 },
                 badgesStart = coverBadgeStart,
@@ -277,7 +276,7 @@ private fun AnimeGridCover(
     val shadowModifier = if (coverAlpha >= 0.99f) {
         Modifier.shadow(
             elevation = 3.dp,
-            shape = AppleShapes.Medium,
+            shape = GridCoverShape,
             clip = false,
             ambientColor = Color.Black.copy(alpha = 0.22f),
             spotColor = Color.Black.copy(alpha = 0.28f),
@@ -321,12 +320,12 @@ private fun AnimeGridCover(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(AppleShapes.Medium)
+                    .clip(GridCoverShape)
                     .background(appleColors.accent.copy(alpha = 0.14f))
                     .border(
                         width = 2.5.dp,
                         color = appleColors.accent,
-                        shape = AppleShapes.Medium,
+                        shape = GridCoverShape,
                     ),
             )
         }
