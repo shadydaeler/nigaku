@@ -80,6 +80,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import eu.kanade.tachiyomi.ui.player.CastManager
 import eu.kanade.tachiyomi.ui.player.cast.CastPlaybackSpeed
+import eu.kanade.tachiyomi.ui.player.cast.CastProgressSync
 import eu.kanade.tachiyomi.ui.player.cast.canPickCastDevice
 import eu.kanade.tachiyomi.ui.player.cast.castWhenConnected
 import eu.kanade.tachiyomi.ui.player.cast.shownSpeed
@@ -99,6 +100,7 @@ import mihon.icons.phosphor.regular.ArrowDown
 import mihon.icons.phosphor.regular.ArrowUp
 import mihon.icons.phosphor.regular.Check
 import mihon.icons.phosphor.regular.Gear
+import mihon.icons.phosphor.regular.HighDefinition
 import mihon.icons.phosphor.regular.Pause
 import mihon.icons.phosphor.regular.Screencast
 import mihon.icons.phosphor.regular.SkipBack
@@ -145,6 +147,7 @@ fun ExpandedControllerScreen(
     var showSubtitleSettings by remember { mutableStateOf(false) }
     var subtitleSettings by remember { mutableStateOf(SubtitleSettings()) }
     var showSpeedDialog by remember { mutableStateOf(false) }
+    var showQualityDialog by remember { mutableStateOf(false) }
     val castSpeed = remember { CastPlaybackSpeed(context.appGraph.playerPreferences) }
     var currentSpeed by remember { mutableFloatStateOf(castSpeed.current) }
     var showQueueDialog by remember { mutableStateOf(false) }
@@ -577,6 +580,23 @@ fun ExpandedControllerScreen(
                             FilledIconButton(
                                 onClick = {
                                     haptics.lightImpact()
+                                    showQualityDialog = true
+                                },
+                                modifier = Modifier.applePressable(0.90f),
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = appleColors.tertiaryGroupedBackground,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Phosphor.Regular.HighDefinition,
+                                    contentDescription = stringResource(TLMR.strings.title_cast_quality),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+
+                            FilledIconButton(
+                                onClick = {
+                                    haptics.lightImpact()
                                     showTracksDialog = true
                                 },
                                 modifier = Modifier.applePressable(0.90f),
@@ -646,6 +666,17 @@ fun ExpandedControllerScreen(
                 },
             )
         }
+    }
+
+    if (showQualityDialog) {
+        CastEpisodeQualityDialog(
+            episodeId = client?.let(CastProgressSync::episodeId),
+            currentVideoUrl = client?.let(CastProgressSync::videoUrl),
+            currentContentId = client?.mediaInfo?.contentId,
+            client = client,
+            directCast = false,
+            onDismiss = { showQualityDialog = false },
+        )
     }
 
     if (showTracksDialog) {

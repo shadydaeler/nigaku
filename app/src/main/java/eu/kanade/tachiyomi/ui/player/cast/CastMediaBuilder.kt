@@ -83,7 +83,7 @@ class CastMediaBuilder(context: Context) {
             .addMetadata(episode)
             .addTracks(video)
             .apply { if (episode.durationMs > 0) setStreamDuration(episode.durationMs) }
-            .setCustomData(CastProgressSync.episodeData(episode.episodeId, episode.source?.id))
+            .setCustomData(CastProgressSync.episodeData(episode.episodeId, episode.source?.id, video.videoUrl))
             .build()
     }
 
