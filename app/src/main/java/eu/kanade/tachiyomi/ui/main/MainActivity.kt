@@ -73,10 +73,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.contains
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.result.ResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBusNavEntryDecorator
+import androidx.navigation3.scene.Scene
 import animetail.feature.mpvfiles.MpvConfig
 import com.discord.socialsdk.DiscordSocialSdkInit
 import dev.zacsweers.metro.Inject
@@ -89,6 +91,8 @@ import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
 import eu.kanade.presentation.components.IndexingBannerBackgroundColor
+import eu.kanade.presentation.entries.components.LocalSharedCoverCorners
+import eu.kanade.presentation.entries.components.SharedCoverCorners
 import eu.kanade.presentation.more.AppMigratingScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoreDeepLinkEvent
 import eu.kanade.presentation.more.settings.screen.openSettings
@@ -152,6 +156,7 @@ import mihon.core.navigation.BrowseAnimeSourceRoute
 import mihon.core.navigation.BrowseMangaSourceRoute
 import mihon.core.navigation.DeepLinkAnimeRoute
 import mihon.core.navigation.DeepLinkMangaRoute
+import mihon.core.navigation.EntryDetailMarker
 import mihon.core.navigation.EpisodeOptionsDialogRoute
 import mihon.core.navigation.ExtensionStoresRoute
 import mihon.core.navigation.GlobalAnimeSearchRoute
@@ -395,14 +400,34 @@ class MainActivity : BaseActivity() {
                                 // top bar glass renders without blur.
                                 modifier = Modifier.appleHazeSource(mainHazeState, zIndex = 1f),
                             ) {
-                                CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                                val sharedCoverCorners = remember { SharedCoverCorners() }
+                                CompositionLocalProvider(
+                                    LocalSharedTransitionScope provides this,
+                                    LocalSharedCoverCorners provides sharedCoverCorners,
+                                ) {
                                     NavigatorDisplay(
                                         navigator = navigator,
                                         sceneStrategies = listOf(twoPaneStrategy, overlaySheetSceneStrategy),
-                                        transitionSpec = { AppleTransitions.parallaxPush(reduceMotion) },
-                                        popTransitionSpec = { AppleTransitions.parallaxPop(reduceMotion) },
+                                        transitionSpec = {
+                                            if (targetState.isEntryDetailRoute() && !initialState.isEntryDetailRoute()) {
+                                                AppleTransitions.detailPush(reduceMotion)
+                                            } else {
+                                                AppleTransitions.parallaxPush(reduceMotion)
+                                            }
+                                        },
+                                        popTransitionSpec = {
+                                            if (initialState.isEntryDetailRoute()) {
+                                                AppleTransitions.detailPop(reduceMotion)
+                                            } else {
+                                                AppleTransitions.parallaxPop(reduceMotion)
+                                            }
+                                        },
                                         predictivePopTransitionSpec = {
-                                            AppleTransitions.predictiveParallaxPop(reduceMotion)
+                                            if (initialState.isEntryDetailRoute()) {
+                                                AppleTransitions.detailPop(reduceMotion)
+                                            } else {
+                                                AppleTransitions.predictiveParallaxPop(reduceMotion)
+                                            }
                                         },
                                         entryDecorators = listOf(
                                             rememberSaveableStateHolderNavEntryDecorator(),
@@ -1094,6 +1119,10 @@ class MainActivity : BaseActivity() {
             return Pair(ready == true, HttpServerService.port)
         }
     }
+}
+
+private fun Scene<NavKey>.isEntryDetailRoute(): Boolean = entries.any { entry ->
+    entry.metadata.contains(EntryDetailMarker.Key)
 }
 
 // Splash screen

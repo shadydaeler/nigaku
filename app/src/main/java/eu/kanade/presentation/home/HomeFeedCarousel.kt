@@ -62,6 +62,7 @@ import tachiyomi.presentation.core.apple.AppleTypography.tabular
 import tachiyomi.presentation.core.apple.LocalAppleAccessibility
 import tachiyomi.presentation.core.apple.LocalAppleColors
 import tachiyomi.presentation.core.apple.LocalAppleHazeState
+import tachiyomi.presentation.core.apple.appleCoverBoundsTransform
 import tachiyomi.presentation.core.apple.appleGlass
 import tachiyomi.presentation.core.apple.appleSmokedGlass
 import tachiyomi.presentation.core.apple.appleSpring
@@ -134,6 +135,7 @@ fun HeroMediaCarousel(
             val sharedCoverModifier = if (
                 item.inLibrary &&
                 page == pagerState.currentPage &&
+                !reduceMotion &&
                 sharedTransitionScope != null &&
                 animatedVisibilityScope != null
             ) {
@@ -143,6 +145,7 @@ fun HeroMediaCarousel(
                             key = if (item.isAnime) "anime_cover_${item.id}" else "manga_cover_${item.id}",
                         ),
                         animatedVisibilityScope = animatedVisibilityScope,
+                        boundsTransform = appleCoverBoundsTransform,
                     )
                 }
             } else {

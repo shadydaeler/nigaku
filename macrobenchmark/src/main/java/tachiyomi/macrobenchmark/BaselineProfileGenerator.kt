@@ -12,7 +12,7 @@ class BaselineProfileGenerator {
 
     @Test
     fun generate() = baselineProfileRule.collect(
-        packageName = "xyz.jmir.tachiyomi.mi.benchmark",
+        packageName = TARGET_PACKAGE,
         profileBlock = {
             pressHome()
             startActivityAndWait()
@@ -20,7 +20,7 @@ class BaselineProfileGenerator {
             device.findObject(By.text("Manga")).click()
             device.findObject(By.text("Updates")).click()
 
-            device.findObject(By.text("History")).click()
+            device.findObject(By.text("History"))?.click()
 
             // TODO: automate storage permissions and possibly open manga details screen too?
             // device.findObject(By.text("Browse")).click()

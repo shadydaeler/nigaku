@@ -1,7 +1,9 @@
 package eu.kanade.presentation.components
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -23,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -78,12 +79,6 @@ fun ItemDownloadIndicator(
         MaterialTheme.colorScheme.primary
     }
     val clampedProgress = progress.coerceIn(0f, 1f)
-    val animatedProgress by animateFloatAsState(
-        targetValue = clampedProgress,
-        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
-        label = "itemDownloadProgress",
-    )
-
     val semanticsModifier = when (state) {
         ItemDownloadState.Downloading -> Modifier.semantics {
             val percent = (clampedProgress * 100f).roundToInt()
@@ -106,19 +101,7 @@ fun ItemDownloadIndicator(
             .then(semanticsModifier),
         contentAlignment = Alignment.Center,
     ) {
-        AnimatedContent(
-            targetState = state,
-            transitionSpec = {
-                if (reduceMotion) {
-                    val spec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
-                    fadeIn(spec) togetherWith fadeOut(spec)
-                } else {
-                    (fadeIn(tween(180)) + scaleIn(initialScale = 0.80f, animationSpec = appleSpring(0.28f, 0.85f)))
-                        .togetherWith(fadeOut(tween(140)) + scaleOut(targetScale = 0.80f))
-                }
-            },
-            label = "itemDownloadIndicatorState",
-        ) { targetState ->
+        DownloadStateContent(state, idleState = ItemDownloadState.NotDownloaded) { targetState ->
             when (targetState) {
                 ItemDownloadState.NotDownloaded -> {
                     Icon(
@@ -137,6 +120,11 @@ fun ItemDownloadIndicator(
                 }
 
                 ItemDownloadState.Downloading -> {
+                    val animatedProgress by animateFloatAsState(
+                        targetValue = clampedProgress,
+                        animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.30f, damping = 1.0f),
+                        label = "itemDownloadProgress",
+                    )
                     Box(
                         modifier = IndicatorModifier,
                         contentAlignment = Alignment.Center,
@@ -191,14 +179,39 @@ fun ItemDownloadIndicator(
     }
 }
 
+// Most visible rows never start a download. Build the transition only when there is a state change.
+@Composable
+internal fun <T> DownloadStateContent(state: T, idleState: T, content: @Composable (T) -> Unit) {
+    val transitionState = remember { MutableTransitionState(state) }
+    transitionState.targetState = state
+    if (state == idleState && transitionState.isIdle) {
+        content(state)
+        return
+    }
+
+    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    rememberTransition(transitionState, label = "downloadState").AnimatedContent(
+        transitionSpec = {
+            if (reduceMotion) {
+                val spec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+                fadeIn(spec) togetherWith fadeOut(spec)
+            } else {
+                (fadeIn(tween(180)) + scaleIn(initialScale = 0.80f, animationSpec = appleSpring(0.28f, 0.85f)))
+                    .togetherWith(fadeOut(tween(140)) + scaleOut(targetScale = 0.80f))
+            }
+        },
+    ) { content(it) }
+}
+
+@Composable
 internal fun Modifier.commonClickable(
     enabled: Boolean,
     hapticFeedback: HapticFeedback,
     onLongClick: () -> Unit,
     onClick: () -> Unit,
-) = composed {
+): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
-    this
+    return this
         .applePressable(
             pressedScale = 0.88f,
             enabled = enabled,

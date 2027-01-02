@@ -791,7 +791,8 @@ fun ExtensionSplitButton(
         )
 
         if (menuItems.isNotEmpty()) {
-            var expanded by remember { mutableStateOf(false) }
+            // Defer menu and scroll state until first use, then keep the exit animation.
+            var expanded by remember { mutableStateOf<Boolean?>(null) }
             val overflowInteraction = remember { MutableInteractionSource() }
             Box {
                 IconButton(
@@ -812,20 +813,22 @@ fun ExtensionSplitButton(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    offset = DpOffset.Zero,
-                ) {
-                    menuItems.forEach { (text, action) ->
-                        DropdownMenuItem(
-                            text = { Text(text = text, style = AppleTypography.callout) },
-                            onClick = {
-                                haptics.lightImpact()
-                                expanded = false
-                                action()
-                            },
-                        )
+                if (expanded != null) {
+                    DropdownMenu(
+                        expanded = expanded == true,
+                        onDismissRequest = { expanded = false },
+                        offset = DpOffset.Zero,
+                    ) {
+                        menuItems.forEach { (text, action) ->
+                            DropdownMenuItem(
+                                text = { Text(text = text, style = AppleTypography.callout) },
+                                onClick = {
+                                    haptics.lightImpact()
+                                    expanded = false
+                                    action()
+                                },
+                            )
+                        }
                     }
                 }
             }

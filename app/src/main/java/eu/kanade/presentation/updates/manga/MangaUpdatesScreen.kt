@@ -22,7 +22,6 @@ import eu.kanade.tachiyomi.ui.updates.manga.MangaUpdatesItem
 import eu.kanade.tachiyomi.ui.updates.manga.MangaUpdatesViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDate
 import mihon.icons.materialsymbols.MaterialSymbols
 import mihon.icons.materialsymbols.rounded.BookmarkAdd
 import mihon.icons.materialsymbols.rounded.BookmarkRemove
@@ -87,8 +86,6 @@ fun MangaUpdateScreen(
             else -> {
                 val scope = rememberCoroutineScope()
                 var isRefreshing by remember { mutableStateOf(false) }
-                val uiModels = remember(state.items) { state.getUiModel() }
-                val dateSections = remember(uiModels) { groupMangaUpdatesByDate(uiModels) }
                 val extraBottomPadding = if (state.selectionMode) {
                     0.dp
                 } else if (tabletUi) {
@@ -119,7 +116,7 @@ fun MangaUpdateScreen(
                         mangaUpdatesLastUpdatedItem(lastUpdated)
 
                         mangaUpdatesUiItems(
-                            sections = dateSections,
+                            sections = state.dateSections,
                             selectionMode = state.selectionMode,
                             onUpdateSelected = onUpdateSelected,
                             onClickCover = onClickCover,
@@ -210,9 +207,4 @@ private fun MangaUpdatesBottomBar(
         actions = actions,
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-sealed interface MangaUpdatesUiModel {
-    data class Header(val date: LocalDate) : MangaUpdatesUiModel
-    data class Item(val item: MangaUpdatesItem) : MangaUpdatesUiModel
 }

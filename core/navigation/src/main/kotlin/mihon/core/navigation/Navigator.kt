@@ -3,6 +3,7 @@ package mihon.core.navigation
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -17,6 +18,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.contains
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -131,7 +133,7 @@ fun NavigatorDisplay(
     val entries = rememberDecoratedNavEntries(
         entries = navEntries,
         entryDecorators = entryDecorators +
-            rememberLeavingEntryInputNavEntryDecorator() +
+            rememberLeavingEntryInputNavEntryDecorator(navEntries) +
             rememberAnimatedVisibilityScopeNavEntryDecorator(),
     )
     @OptIn(ExperimentalSharedTransitionApi::class)
@@ -166,13 +168,18 @@ fun NavigatorDisplay(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun <T : Any> rememberAnimatedVisibilityScopeNavEntryDecorator(): NavEntryDecorator<T> {
     return remember {
         NavEntryDecorator { entry ->
             val scope = LocalAnimatedVisibilityScope.current ?: LocalNavAnimatedContentScope.current
+            // Shared covers animate independently of NavDisplay's enter and exit transitions.
+            val leavingDetail = entry.metadata.contains(EntryDetailMarker.Key) &&
+                scope.transition.targetState == EnterExitState.PostExit
             CompositionLocalProvider(
                 LocalAnimatedVisibilityScope provides scope,
+                LocalSharedTransitionScope provides if (leavingDetail) null else LocalSharedTransitionScope.current,
             ) {
                 entry.Content()
             }

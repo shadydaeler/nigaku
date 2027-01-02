@@ -20,7 +20,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -60,6 +59,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,7 +78,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastFilter
@@ -151,7 +154,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
-import kotlin.math.roundToInt
 
 val LocalFloatingBottomBarHeight = compositionLocalOf { 0.dp }
 
@@ -525,18 +527,10 @@ private fun FloatingGlassTabBar(
     alwaysShowLabel: Boolean,
 ) {
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    val density = LocalDensity.current
     val appleColors = LocalAppleColors.current
     val selectedIndex = tabs.indexOf(tabNavigator.current)
-    var trackWidthPx by remember { mutableIntStateOf(0) }
-    val tabWidthPx = if (trackWidthPx > 0 && tabs.isNotEmpty()) {
-        trackWidthPx.toFloat() / tabs.size
-    } else {
-        0f
-    }
-
-    val activePillOffsetPx by animateFloatAsState(
-        targetValue = selectedIndex.coerceAtLeast(0) * tabWidthPx,
+    val activePillIndex by animateFloatAsState(
+        targetValue = selectedIndex.coerceAtLeast(0).toFloat(),
         animationSpec = if (reduceMotion) {
             snap()
         } else {
@@ -565,34 +559,30 @@ private fun FloatingGlassTabBar(
                 )
                 .padding(4.dp),
         ) {
-            Box(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(IntrinsicSize.Min)
-                    .onSizeChanged { trackWidthPx = it.width },
-            ) {
-                if (trackWidthPx > 0 && selectedIndex >= 0) {
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(activePillOffsetPx.roundToInt(), 0) }
-                            .width(with(density) { tabWidthPx.toDp() })
-                            .fillMaxHeight()
-                            .clip(AppleShapes.Capsule)
-                            .background(color = activePillColor, shape = AppleShapes.Capsule),
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tabs.fastForEach { tab ->
-                        FloatingGlassTabItem(
-                            tab = tab,
-                            tabNavigator = tabNavigator,
-                            alwaysShowLabel = alwaysShowLabel,
+                    .drawBehind {
+                        if (selectedIndex < 0) return@drawBehind
+                        val width = size.width / tabs.size
+                        val start = activePillIndex * width
+                        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
+                        drawRoundRect(
+                            color = activePillColor,
+                            topLeft = Offset(left, 0f),
+                            size = Size(width, size.height),
+                            cornerRadius = CornerRadius(minOf(width, size.height) / 2f),
                         )
-                    }
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.fastForEach { tab ->
+                    FloatingGlassTabItem(
+                        tab = tab,
+                        selected = tab == tabNavigator.current,
+                        tabNavigator = tabNavigator,
+                        alwaysShowLabel = alwaysShowLabel,
+                    )
                 }
             }
         }
@@ -603,13 +593,13 @@ private fun FloatingGlassTabBar(
 @Composable
 private fun RowScope.FloatingGlassTabItem(
     tab: TopLevelRoute,
+    selected: Boolean,
     tabNavigator: Navigator,
     alwaysShowLabel: Boolean,
 ) {
     val resultEventBus = LocalResultEventBus.current
     val haptics = currentAppleHaptics()
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    val selected = tabNavigator.current == tab
     val options = tab.options(useFilledIcon = true)
     val badge = rememberTabBadgeInfo(tab)
     val interactionSource = remember { MutableInteractionSource() }
@@ -676,7 +666,7 @@ private fun RowScope.FloatingGlassTabItem(
             options = options,
             badge = badge,
             tint = contentColor,
-            iconScale = iconScale,
+            iconScale = { iconScale },
             iconSize = 28.dp,
         )
 
@@ -926,7 +916,7 @@ private fun TabletSidebarItem(
                 options = options,
                 badge = badge,
                 tint = contentColor,
-                iconScale = iconScale,
+                iconScale = { iconScale },
             )
 
             if (alwaysShowLabel || selected) {
@@ -950,7 +940,7 @@ private fun TabIconWithBadge(
     options: TabOptions,
     badge: TabBadgeInfo?,
     tint: Color,
-    iconScale: Float,
+    iconScale: () -> Float,
     iconSize: Dp = 22.dp,
 ) {
     Box(contentAlignment = Alignment.Center) {
@@ -961,8 +951,8 @@ private fun TabIconWithBadge(
             modifier = Modifier
                 .size(iconSize)
                 .graphicsLayer {
-                    scaleX = iconScale
-                    scaleY = iconScale
+                    scaleX = iconScale()
+                    scaleY = scaleX
                 },
         )
 

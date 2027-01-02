@@ -2,6 +2,7 @@ package eu.kanade.presentation.entries.manga
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -82,6 +83,7 @@ import eu.kanade.tachiyomi.ui.entries.manga.ChapterList
 import eu.kanade.tachiyomi.ui.entries.manga.MangaViewModel
 import eu.kanade.tachiyomi.util.system.copyToClipboard
 import mihon.app.di.appGraph
+import mihon.core.navigation.LocalAnimatedVisibilityScope
 import mihon.core.navigation.LocalNavigator
 import mihon.core.navigation.MangaSourcePreferencesRoute
 import mihon.icons.phosphor.Phosphor
@@ -383,6 +385,10 @@ private fun MangaScreenSmallImpl(
 
     val appleColors = LocalAppleColors.current
     val reduceMotion = LocalAppleAccessibility.current.reduceMotion
+    val entryTransition = LocalAnimatedVisibilityScope.current?.transition
+    val restoredScroll = remember(chapterListState) {
+        chapterListState.firstVisibleItemIndex != 0 || chapterListState.firstVisibleItemScrollOffset != 0
+    }
     var topBarHeightPx by remember { mutableIntStateOf(0) }
 
     val hasUnreadChapters = remember(chapters) {
@@ -574,6 +580,11 @@ private fun MangaScreenSmallImpl(
                             onEditIntervalClicked = onEditIntervalClicked,
                             onEditCategory = onEditCategoryClicked,
                         )
+                    }
+
+                    // Compose the poster and actions first. Keep restored lists and back gestures intact.
+                    if (!reduceMotion && !restoredScroll && entryTransition?.currentState == EnterExitState.PreEnter) {
+                        return@LazyColumn
                     }
 
                     item(

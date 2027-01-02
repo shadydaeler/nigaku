@@ -35,6 +35,7 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -499,7 +500,7 @@ private fun AnimeAndSourceTitlesLarge(
                 modifier = Modifier.fillMaxWidth(),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(anime)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
@@ -511,7 +512,7 @@ private fun AnimeAndSourceTitlesLarge(
                 modifier = Modifier.fillMaxWidth(0.65f),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(anime)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
@@ -560,7 +561,7 @@ private fun AnimeAndSourceTitlesSmall(
                 modifier = Modifier.fillMaxWidth(),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(anime)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
                 onClick = onCoverClick,
@@ -584,7 +585,7 @@ private fun AnimeAndSourceTitlesSmall(
                         .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(anime)
-                        .crossfade(true)
+                        .crossfade(false)
                         .build(),
                     contentDescription = stringResource(MR.strings.manga_cover),
                     onClick = onCoverClick,
@@ -781,6 +782,8 @@ private fun AnimeSummary(
         animationSpec = if (reduceMotion) snap() else appleSpring(response = 0.35f, damping = 1.0f),
         label = "animeSummaryExpand",
     )
+    // Retain the full layout through collapse, but skip it on the initial collapsed screen.
+    val needsExpandedContent by remember(expanded) { derivedStateOf { expanded || animProgress > 0f } }
     Layout(
         modifier = modifier.clipToBounds(),
         contents = listOf(
@@ -793,16 +796,18 @@ private fun AnimeSummary(
                 )
             },
             {
-                Column {
-                    AnimeNotesSection(
-                        content = notes,
-                        expanded = true,
-                        onEditNotes = onEditNotesClicked,
-                    )
-                    Text(
-                        text = expandedDescription,
-                        style = AppleTypography.callout,
-                    )
+                if (needsExpandedContent) {
+                    Column {
+                        AnimeNotesSection(
+                            content = notes,
+                            expanded = true,
+                            onEditNotes = onEditNotesClicked,
+                        )
+                        Text(
+                            text = expandedDescription,
+                            style = AppleTypography.callout,
+                        )
+                    }
                 }
             },
             {
@@ -825,7 +830,7 @@ private fun AnimeSummary(
             },
             {
                 Column {
-                    if (relations.isNotEmpty()) {
+                    if (needsExpandedContent && relations.isNotEmpty()) {
                         RelatedAnimeRows(
                             relations = relations,
                             onRelatedClick = onRelatedClick,
@@ -858,9 +863,7 @@ private fun AnimeSummary(
         val shrunkHeight = shrunk.single()
             .measure(constraints)
             .height
-        val expandedHeight = expandedContent.single()
-            .measure(constraints)
-            .height
+        val expandedHeight = expandedContent.singleOrNull()?.measure(constraints)?.height ?: shrunkHeight
         val heightDelta = expandedHeight - shrunkHeight
         val scrimHeight = 24.dp.roundToPx()
 

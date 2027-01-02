@@ -38,7 +38,6 @@ import eu.kanade.presentation.updates.updatesGroupedShape
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.data.download.manga.model.MangaDownload
 import eu.kanade.tachiyomi.ui.updates.manga.MangaUpdatesItem
-import kotlinx.datetime.LocalDate
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.fill.BookmarkSimple
 import tachiyomi.domain.updates.manga.model.MangaUpdatesWithRelations
@@ -74,34 +73,6 @@ internal fun LazyListScope.mangaUpdatesLastUpdatedItem(
     }
 }
 
-internal fun groupMangaUpdatesByDate(
-    uiModels: List<MangaUpdatesUiModel>,
-): List<UpdatesDateSection<MangaUpdatesItem>> {
-    val sections = mutableListOf<UpdatesDateSection<MangaUpdatesItem>>()
-    var currentDate: LocalDate? = null
-    var currentItems = mutableListOf<MangaUpdatesItem>()
-
-    for (model in uiModels) {
-        when (model) {
-            is MangaUpdatesUiModel.Header -> {
-                if (currentItems.isNotEmpty()) {
-                    sections.add(UpdatesDateSection(currentDate, currentItems))
-                    currentItems = mutableListOf()
-                }
-                currentDate = model.date
-            }
-
-            is MangaUpdatesUiModel.Item -> {
-                currentItems.add(model.item)
-            }
-        }
-    }
-    if (currentItems.isNotEmpty()) {
-        sections.add(UpdatesDateSection(currentDate, currentItems))
-    }
-    return sections
-}
-
 internal fun LazyListScope.mangaUpdatesUiItems(
     sections: List<UpdatesDateSection<MangaUpdatesItem>>,
     selectionMode: Boolean,
@@ -111,16 +82,14 @@ internal fun LazyListScope.mangaUpdatesUiItems(
     onDownloadChapter: (List<MangaUpdatesItem>, ChapterDownloadAction) -> Unit,
 ) {
     sections.forEach { section ->
-        if (section.date != null) {
-            stickyHeader(
-                key = "${STICKY_HEADER_KEY_PREFIX}mangaUpdatesHeader-${section.date}",
-                contentType = "header",
-            ) {
-                UpdatesStickyDateHeader(
-                    modifier = Modifier.animateItem(),
-                    text = relativeDateText(section.date),
-                )
-            }
+        stickyHeader(
+            key = "${STICKY_HEADER_KEY_PREFIX}mangaUpdatesHeader-${section.date}",
+            contentType = "header",
+        ) {
+            UpdatesStickyDateHeader(
+                modifier = Modifier.animateItem(),
+                text = relativeDateText(section.date),
+            )
         }
 
         itemsIndexed(
@@ -138,47 +107,43 @@ internal fun LazyListScope.mangaUpdatesUiItems(
                 null
             }
 
-            Column(
+            AppleGroupedCard(
                 modifier = Modifier
                     .animateItem()
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .then(if (isLast) Modifier.padding(bottom = 12.dp) else Modifier),
+                shape = cardShape,
+                containerColor = selectedColor,
             ) {
-                AppleGroupedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = cardShape,
-                    containerColor = selectedColor,
-                ) {
-                    MangaUpdatesUiItem(
-                        update = updatesItem.update,
-                        readProgress = updatesItem.update.lastPageRead
-                            .takeIf { !updatesItem.update.read && it > 0L }
-                            ?.let {
-                                stringResource(
-                                    MR.strings.chapter_progress,
-                                    it + 1,
-                                )
-                            },
-                        onLongClick = {
-                            onUpdateSelected(updatesItem, !updatesItem.selected, true)
+                MangaUpdatesUiItem(
+                    update = updatesItem.update,
+                    readProgress = updatesItem.update.lastPageRead
+                        .takeIf { !updatesItem.update.read && it > 0L }
+                        ?.let {
+                            stringResource(
+                                MR.strings.chapter_progress,
+                                it + 1,
+                            )
                         },
-                        onClick = {
-                            when {
-                                selectionMode -> onUpdateSelected(updatesItem, !updatesItem.selected, false)
-                                else -> onClickUpdate(updatesItem)
-                            }
-                        },
-                        onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
-                        onDownloadChapter = { action: ChapterDownloadAction ->
-                            onDownloadChapter(listOf(updatesItem), action)
-                        }.takeIf { !selectionMode },
-                        downloadStateProvider = updatesItem.downloadStateProvider,
-                        downloadProgressProvider = updatesItem.downloadProgressProvider,
-                    )
-                    if (!isLast) {
-                        AppleInsetDivider(startIndent = 72.dp)
-                    }
+                    onLongClick = {
+                        onUpdateSelected(updatesItem, !updatesItem.selected, true)
+                    },
+                    onClick = {
+                        when {
+                            selectionMode -> onUpdateSelected(updatesItem, !updatesItem.selected, false)
+                            else -> onClickUpdate(updatesItem)
+                        }
+                    },
+                    onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
+                    onDownloadChapter = { action: ChapterDownloadAction ->
+                        onDownloadChapter(listOf(updatesItem), action)
+                    }.takeIf { !selectionMode },
+                    downloadStateProvider = updatesItem.downloadStateProvider,
+                    downloadProgressProvider = updatesItem.downloadProgressProvider,
+                )
+                if (!isLast) {
+                    AppleInsetDivider(startIndent = 72.dp)
                 }
             }
         }
@@ -227,15 +192,7 @@ private fun MangaUpdatesUiItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Square(
-            modifier = Modifier
-                .size(48.dp)
-                .then(
-                    if (onClickCover != null) {
-                        Modifier.applePressable(pressedScale = 0.92f)
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier = Modifier.size(48.dp),
             data = update.coverData,
             shape = AppleShapes.Small,
             onClick = onClickCover,

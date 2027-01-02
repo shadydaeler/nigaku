@@ -1,6 +1,5 @@
 package eu.kanade.presentation.entries.manga.components
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,14 +38,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -61,7 +58,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
@@ -82,6 +78,7 @@ import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import eu.kanade.presentation.components.DropdownMenu
 import eu.kanade.presentation.entries.components.DotSeparatorText
 import eu.kanade.presentation.entries.components.ItemCover
+import eu.kanade.presentation.entries.components.appleSharedCover
 import eu.kanade.presentation.theme.LocalCoverAmbientColor
 import eu.kanade.tachiyomi.source.MangaSource
 import eu.kanade.tachiyomi.source.manga.getNameForMangaInfo
@@ -90,8 +87,6 @@ import eu.kanade.tachiyomi.util.system.copyToClipboard
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import mihon.app.di.appGraph
-import mihon.core.navigation.LocalAnimatedVisibilityScope
-import mihon.core.navigation.LocalSharedTransitionScope
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.fill.Heart
 import mihon.icons.phosphor.regular.ArrowsClockwise
@@ -130,23 +125,6 @@ import tachiyomi.presentation.core.util.collectAsState
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.Instant
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-private fun Modifier.mangaSharedCover(sharedElementKey: String?): Modifier = composed {
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    if (reduceMotion || sharedElementKey == null || sharedTransitionScope == null || animatedVisibilityScope == null) {
-        this
-    } else {
-        with(sharedTransitionScope) {
-            this@mangaSharedCover.sharedElement(
-                rememberSharedContentState(key = sharedElementKey),
-                animatedVisibilityScope = animatedVisibilityScope,
-            )
-        }
-    }
-}
 
 @Composable
 fun MangaInfoBox(
@@ -425,6 +403,15 @@ fun ExpandableMangaDescription(
 }
 
 @Composable
+private fun Modifier.mangaDetailCover(key: String, elevation: Dp): Modifier = appleSharedCover(
+    key,
+    shape = AppleShapes.Medium,
+    coverModifier = Modifier
+        .applePressable(pressedScale = 0.97f)
+        .shadow(elevation = elevation, shape = AppleShapes.Medium, clip = false),
+)
+
+@Composable
 private fun MangaAndSourceTitlesLarge(
     appBarPadding: Dp,
     manga: Manga,
@@ -436,7 +423,7 @@ private fun MangaAndSourceTitlesLarge(
     val context = LocalContext.current
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val usePanoramaCover by uiPreferences.usePanoramaCoverMangaInfo.collectAsState()
-    val sharedModifier = Modifier.mangaSharedCover("manga_cover_${manga.id}")
+    val sharedElementKey = "manga_cover_${manga.id}"
 
     Column(
         modifier = Modifier
@@ -448,30 +435,26 @@ private fun MangaAndSourceTitlesLarge(
             ItemCover.Thumb(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(sharedModifier)
-                    .applePressable(pressedScale = 0.97f)
-                    .shadow(elevation = 10.dp, shape = AppleShapes.Medium, clip = false),
+                    .mangaDetailCover(sharedElementKey, elevation = 10.dp),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
-                shape = AppleShapes.Medium,
+                shape = null,
                 onClick = onCoverClick,
             )
         } else {
             ItemCover.Book(
                 modifier = Modifier
                     .fillMaxWidth(0.62f)
-                    .then(sharedModifier)
-                    .applePressable(pressedScale = 0.97f)
-                    .shadow(elevation = 14.dp, shape = AppleShapes.Medium, clip = false),
+                    .mangaDetailCover(sharedElementKey, elevation = 14.dp),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
-                shape = AppleShapes.Medium,
+                shape = null,
                 onClick = onCoverClick,
             )
         }
@@ -503,7 +486,7 @@ private fun MangaAndSourceTitlesSmall(
     val uiPreferences = remember { context.appGraph.uiPreferences }
     val usePanoramaCover by uiPreferences.usePanoramaCoverMangaInfo.collectAsState()
     val topAlignCover by uiPreferences.topAlignCover.collectAsState()
-    val sharedModifier = Modifier.mangaSharedCover("manga_cover_${manga.id}")
+    val sharedElementKey = "manga_cover_${manga.id}"
 
     Column(
         modifier = Modifier
@@ -514,15 +497,13 @@ private fun MangaAndSourceTitlesSmall(
             ItemCover.Thumb(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(sharedModifier)
-                    .applePressable(pressedScale = 0.97f)
-                    .shadow(elevation = 10.dp, shape = AppleShapes.Medium, clip = false),
+                    .mangaDetailCover(sharedElementKey, elevation = 10.dp),
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
-                    .crossfade(true)
+                    .crossfade(false)
                     .build(),
                 contentDescription = stringResource(MR.strings.manga_cover),
-                shape = AppleShapes.Medium,
+                shape = null,
                 onClick = onCoverClick,
             )
             Spacer(modifier = Modifier.height(16.dp))
@@ -538,15 +519,13 @@ private fun MangaAndSourceTitlesSmall(
                     modifier = Modifier
                         .sizeIn(maxWidth = 108.dp)
                         .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically)
-                        .then(sharedModifier)
-                        .applePressable(pressedScale = 0.97f)
-                        .shadow(elevation = 12.dp, shape = AppleShapes.Medium, clip = false),
+                        .mangaDetailCover(sharedElementKey, elevation = 12.dp),
                     data = ImageRequest.Builder(LocalContext.current)
                         .data(manga)
-                        .crossfade(true)
+                        .crossfade(false)
                         .build(),
                     contentDescription = stringResource(MR.strings.manga_cover),
-                    shape = AppleShapes.Medium,
+                    shape = null,
                     onClick = onCoverClick,
                 )
             }
@@ -792,7 +771,6 @@ private fun MangaSummary(
         },
         label = "summary",
     )
-    var infoHeight by remember { mutableIntStateOf(0) }
     Layout(
         modifier = modifier.clipToBounds(),
         contents = listOf(
@@ -805,11 +783,7 @@ private fun MangaSummary(
                 )
             },
             {
-                Column(
-                    modifier = Modifier.onSizeChanged { size ->
-                        infoHeight = size.height
-                    },
-                ) {
+                Column {
                     MangaNotesSection(
                         content = notes,
                         expanded = expanded,
@@ -850,11 +824,11 @@ private fun MangaSummary(
         val shrunkHeight = shrunk.single()
             .measure(constraints)
             .height
-        val heightDelta = (infoHeight - shrunkHeight).coerceAtLeast(0)
         val scrimHeight = 24.dp.roundToPx()
 
         val actualPlaceable = actual.single()
             .measure(constraints)
+        val heightDelta = (actualPlaceable.height - shrunkHeight).coerceAtLeast(0)
         val scrimPlaceable = scrim.single()
             .measure(Constraints.fixed(width = constraints.maxWidth, height = scrimHeight))
 

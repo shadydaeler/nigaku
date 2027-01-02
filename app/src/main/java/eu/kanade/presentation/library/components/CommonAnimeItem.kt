@@ -1,7 +1,7 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -50,8 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.entries.anime.components.AnimeCover
-import mihon.core.navigation.LocalAnimatedVisibilityScope
-import mihon.core.navigation.LocalSharedTransitionScope
+import eu.kanade.presentation.entries.components.appleSharedCover
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.fill.Play
 import mihon.icons.phosphor.regular.Check
@@ -115,10 +112,10 @@ fun AnimeCompactGridItem(
                 AnimeCover.Book(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .animeSharedCover(sharedElementKey)
+                        .appleSharedCover(sharedElementKey, gridShape = GridCoverShape)
                         .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                     data = coverData,
-                    shape = AppleShapes.Medium,
+                    shape = null,
                 )
             },
             badgesStart = coverBadgeStart,
@@ -154,12 +151,9 @@ private fun BoxScope.CoverTextOverlay(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(bottomStart = 14.dp, bottomEnd = 14.dp))
             .background(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    1f to Color(0xBB000000),
-                ),
+                brush = GridCoverGradient,
+                shape = GridCoverBottomShape,
             )
             .fillMaxHeight(0.35f)
             .fillMaxWidth()
@@ -227,10 +221,10 @@ fun AnimeComfortableGridItem(
                     AnimeCover.Book(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .animeSharedCover(sharedElementKey)
+                            .appleSharedCover(sharedElementKey, gridShape = GridCoverShape)
                             .alpha(if (isSelected) GRID_SELECTED_COVER_ALPHA else coverAlpha),
                         data = coverData,
-                        shape = AppleShapes.Medium,
+                        shape = null,
                     )
                 },
                 badgesStart = coverBadgeStart,
@@ -277,7 +271,7 @@ private fun AnimeGridCover(
     val shadowModifier = if (coverAlpha >= 0.99f) {
         Modifier.shadow(
             elevation = 3.dp,
-            shape = AppleShapes.Medium,
+            shape = GridCoverShape,
             clip = false,
             ambientColor = Color.Black.copy(alpha = 0.22f),
             spotColor = Color.Black.copy(alpha = 0.28f),
@@ -321,33 +315,36 @@ private fun AnimeGridCover(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(AppleShapes.Medium)
-                    .background(appleColors.accent.copy(alpha = 0.14f))
+                    .background(appleColors.accent.copy(alpha = 0.14f), GridCoverShape)
                     .border(
                         width = 2.5.dp,
                         color = appleColors.accent,
-                        shape = AppleShapes.Medium,
+                        shape = GridCoverShape,
                     ),
             )
         }
 
-        AnimatedVisibility(
-            visible = isSelected,
-            modifier = Modifier
-                .padding(6.dp)
-                .align(Alignment.TopEnd),
-            enter = if (reduceMotion) {
-                fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
-            } else {
-                scaleIn(appleSpring(response = 0.25f, damping = 0.85f)) + fadeIn()
-            },
-            exit = if (reduceMotion) {
-                fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
-            } else {
-                scaleOut(appleSpring(response = 0.22f, damping = 1.0f)) + fadeOut()
-            },
-        ) {
-            SelectedCheckmarkRing()
+        val checkmark = remember { MutableTransitionState(isSelected) }
+        checkmark.targetState = isSelected
+        if (isSelected || !checkmark.isIdle) {
+            AnimatedVisibility(
+                visibleState = checkmark,
+                modifier = Modifier
+                    .padding(6.dp)
+                    .align(Alignment.TopEnd),
+                enter = if (reduceMotion) {
+                    fadeIn(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    scaleIn(appleSpring(response = 0.25f, damping = 0.85f)) + fadeIn()
+                },
+                exit = if (reduceMotion) {
+                    fadeOut(tween(AppleMotion.ReducedMotionFadeDurationMs))
+                } else {
+                    scaleOut(appleSpring(response = 0.22f, damping = 1.0f)) + fadeOut()
+                },
+            ) {
+                SelectedCheckmarkRing()
+            }
         }
     }
 }
@@ -417,12 +414,13 @@ private fun GridItemSelectable(
             .graphicsLayer {
                 scaleX = selectedScale
                 scaleY = selectedScale
+                clip = true
+                shape = AppleShapes.Medium
             }
             .applePressable(
                 pressedScale = 0.97f,
                 interactionSource = interactionSource,
             )
-            .clip(AppleShapes.Medium)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -501,7 +499,7 @@ fun AnimeListItem(
             AnimeCover.Square(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .animeSharedCover(sharedElementKey)
+                    .appleSharedCover(sharedElementKey)
                     .alpha(coverAlpha),
                 data = coverData,
                 shape = AppleShapes.Small,
@@ -600,24 +598,6 @@ private fun ContinueWatchingButton(
             contentDescription = stringResource(MR.strings.action_resume),
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(iconSize),
-        )
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun Modifier.animeSharedCover(sharedElementKey: String?): Modifier {
-    val reduceMotion = LocalAppleAccessibility.current.reduceMotion
-    val sharedTransitionScope = LocalSharedTransitionScope.current
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    if (reduceMotion || sharedElementKey == null || sharedTransitionScope == null || animatedVisibilityScope == null) {
-        return this
-    }
-    return with(sharedTransitionScope) {
-        this@animeSharedCover.sharedElement(
-            rememberSharedContentState(key = sharedElementKey),
-            animatedVisibilityScope,
-            boundsTransform = { _, _ -> appleSpring(response = 0.38f, damping = 0.85f) },
         )
     }
 }

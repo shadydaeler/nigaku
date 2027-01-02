@@ -1,10 +1,19 @@
 package tachiyomi.presentation.core.apple
 
+import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -12,11 +21,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -29,6 +46,7 @@ import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -49,6 +67,12 @@ fun <T> appleSpring(
         stiffness = stiffness,
         visibilityThreshold = visibilityThreshold,
     )
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+val appleCoverBoundsTransform: BoundsTransform = BoundsTransform { _, _ ->
+    // Stop when every edge is within a pixel so subpixel settling does not hold both screens.
+    appleSpring(response = 0.29f, damping = 1f, visibilityThreshold = Rect(1f, 1f, 1f, 1f))
 }
 
 object AppleMotion {
@@ -230,7 +254,72 @@ private class ApplePressableNode(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.appleDetailExitCard(
+    transition: Transition<EnterExitState>,
+    sharedScope: SharedTransitionScope?,
+    canPop: Boolean,
+): Modifier {
+    if (sharedScope == null || LocalAppleAccessibility.current.reduceMotion) return this
+
+    // The child animation keeps the outgoing entry alive and lets predictive Back seek it.
+    val progress = transition.animateFloat(
+        transitionSpec = { DetailExitSpec },
+        label = "detailExitCard",
+    ) { state ->
+        if (canPop && state == EnterExitState.PostExit) 1f else 0f
+    }
+    val hasProgress = remember(progress) { derivedStateOf { progress.value > 0f } }
+    val leaving = canPop && transition.targetState == EnterExitState.PostExit
+    if (!leaving && !hasProgress.value) return this
+
+    // Keep the returning screen first in hit testing while drawing the card above it.
+    return with(sharedScope) { renderInSharedTransitionScopeOverlay(renderInOverlay = { true }) }
+        .graphicsLayer {
+            val fraction = progress.value.coerceIn(0f, 1f)
+            val scale = 1f - 0.24f * fraction
+            scaleX = scale
+            scaleY = scale
+            translationY = size.height * 0.11f * fraction
+            alpha = 1f - fraction * fraction
+            shape = RoundedCornerShape(28.dp * fraction)
+            clip = fraction > 0f
+        }
+        .background(MaterialTheme.colorScheme.background)
+}
+
+private val DetailExitSpec = tween<Float>(durationMillis = 260, easing = CubicBezierEasing(0.22f, 0.65f, 0.32f, 1f))
+
 object AppleTransitions {
+    fun detailPush(reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) return reducedMotionCrossFade()
+        return ContentTransform(
+            targetContentEnter = fadeIn(animationSpec = tween(durationMillis = 260)),
+            initialContentExit = fadeOut(animationSpec = tween(durationMillis = 240)),
+            targetContentZIndex = 1f,
+        )
+    }
+
+    fun detailPop(reduceMotion: Boolean): ContentTransform {
+        if (reduceMotion) {
+            val fade = tween<Float>(AppleMotion.ReducedMotionFadeDurationMs, easing = LinearEasing)
+            return ContentTransform(fadeIn(fade), fadeOut(fade), targetContentZIndex = 1f, sizeTransform = null)
+        }
+        // The outgoing detail card is drawn in the shared transition overlay.
+        return ContentTransform(
+            targetContentEnter = EnterTransition.None,
+            initialContentExit = ExitTransition.None,
+            targetContentZIndex = 1f,
+            sizeTransform = null,
+        )
+    }
+
+    private fun reducedMotionCrossFade(): ContentTransform {
+        val fadeSpec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)
+        return fadeIn(animationSpec = fadeSpec) togetherWith fadeOut(animationSpec = fadeSpec)
+    }
+
     fun parallaxPush(reduceMotion: Boolean): ContentTransform {
         if (reduceMotion) {
             val fadeSpec = tween<Float>(durationMillis = AppleMotion.ReducedMotionFadeDurationMs)

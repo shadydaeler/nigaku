@@ -44,7 +44,6 @@ import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.data.download.anime.model.AnimeDownload
 import eu.kanade.tachiyomi.data.download.anime.model.EpisodeDownloadProgress
 import eu.kanade.tachiyomi.ui.updates.anime.AnimeUpdatesItem
-import kotlinx.datetime.LocalDate
 import mihon.app.di.appGraph
 import mihon.icons.phosphor.Phosphor
 import mihon.icons.phosphor.automirrored.Tag
@@ -85,34 +84,6 @@ internal fun LazyListScope.animeUpdatesLastUpdatedItem(
     }
 }
 
-internal fun groupAnimeUpdatesByDate(
-    uiModels: List<AnimeUpdatesUiModel>,
-): List<UpdatesDateSection<AnimeUpdatesItem>> {
-    val sections = mutableListOf<UpdatesDateSection<AnimeUpdatesItem>>()
-    var currentDate: LocalDate? = null
-    var currentItems = mutableListOf<AnimeUpdatesItem>()
-
-    for (model in uiModels) {
-        when (model) {
-            is AnimeUpdatesUiModel.Header -> {
-                if (currentItems.isNotEmpty()) {
-                    sections.add(UpdatesDateSection(currentDate, currentItems))
-                    currentItems = mutableListOf()
-                }
-                currentDate = model.date
-            }
-
-            is AnimeUpdatesUiModel.Item -> {
-                currentItems.add(model.item)
-            }
-        }
-    }
-    if (currentItems.isNotEmpty()) {
-        sections.add(UpdatesDateSection(currentDate, currentItems))
-    }
-    return sections
-}
-
 internal fun LazyListScope.animeUpdatesUiItems(
     sections: List<UpdatesDateSection<AnimeUpdatesItem>>,
     selectionMode: Boolean,
@@ -123,16 +94,14 @@ internal fun LazyListScope.animeUpdatesUiItems(
     onDownloadEpisode: (List<AnimeUpdatesItem>, EpisodeDownloadAction) -> Unit,
 ) {
     sections.forEach { section ->
-        if (section.date != null) {
-            stickyHeader(
-                key = "${STICKY_HEADER_KEY_PREFIX}animeUpdatesHeader-${section.date}",
-                contentType = "header",
-            ) {
-                UpdatesStickyDateHeader(
-                    modifier = Modifier.animateItem(),
-                    text = relativeDateText(section.date),
-                )
-            }
+        stickyHeader(
+            key = "${STICKY_HEADER_KEY_PREFIX}animeUpdatesHeader-${section.date}",
+            contentType = "header",
+        ) {
+            UpdatesStickyDateHeader(
+                modifier = Modifier.animateItem(),
+                text = relativeDateText(section.date),
+            )
         }
 
         itemsIndexed(
@@ -150,58 +119,54 @@ internal fun LazyListScope.animeUpdatesUiItems(
                 null
             }
 
-            Column(
+            AppleGroupedCard(
                 modifier = Modifier
                     .animateItem()
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .then(if (isLast) Modifier.padding(bottom = 12.dp) else Modifier),
+                shape = cardShape,
+                containerColor = selectedColor,
             ) {
-                AppleGroupedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = cardShape,
-                    containerColor = selectedColor,
-                ) {
-                    AnimeUpdatesUiItem(
-                        update = updatesItem.update,
-                        watchProgress = updatesItem.update.lastSecondSeen
-                            .takeIf { !updatesItem.update.seen && it > 0L }
-                            ?.let {
-                                stringResource(
-                                    AYMR.strings.episode_progress,
-                                    formatProgress(it),
-                                    formatProgress(updatesItem.update.totalSeconds),
-                                )
-                            },
-                        onLongClick = {
-                            onUpdateSelected(updatesItem, !updatesItem.selected, true, true)
+                AnimeUpdatesUiItem(
+                    update = updatesItem.update,
+                    watchProgress = updatesItem.update.lastSecondSeen
+                        .takeIf { !updatesItem.update.seen && it > 0L }
+                        ?.let {
+                            stringResource(
+                                AYMR.strings.episode_progress,
+                                formatProgress(it),
+                                formatProgress(updatesItem.update.totalSeconds),
+                            )
                         },
-                        onClick = {
-                            when {
-                                selectionMode -> onUpdateSelected(
-                                    updatesItem,
-                                    !updatesItem.selected,
-                                    true,
-                                    false,
-                                )
+                    onLongClick = {
+                        onUpdateSelected(updatesItem, !updatesItem.selected, true, true)
+                    },
+                    onClick = {
+                        when {
+                            selectionMode -> onUpdateSelected(
+                                updatesItem,
+                                !updatesItem.selected,
+                                true,
+                                false,
+                            )
 
-                                else -> onClickUpdate(updatesItem, false)
-                            }
-                        },
-                        onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
-                        onDownloadEpisode = { action: EpisodeDownloadAction ->
-                            onDownloadEpisode(listOf(updatesItem), action)
-                        }.takeIf { !selectionMode },
-                        downloadStateProvider = updatesItem.downloadStateProvider,
-                        downloadProgressProvider = updatesItem.downloadProgressProvider,
-                        // AM (FILE_SIZE) -->
-                        updatesItem = updatesItem,
-                        showEpisodeFileSize = showEpisodeFileSize,
-                        // <-- AM (FILE_SIZE)
-                    )
-                    if (!isLast) {
-                        AppleInsetDivider(startIndent = 72.dp)
-                    }
+                            else -> onClickUpdate(updatesItem, false)
+                        }
+                    },
+                    onClickCover = { onClickCover(updatesItem) }.takeIf { !selectionMode },
+                    onDownloadEpisode = { action: EpisodeDownloadAction ->
+                        onDownloadEpisode(listOf(updatesItem), action)
+                    }.takeIf { !selectionMode },
+                    downloadStateProvider = updatesItem.downloadStateProvider,
+                    downloadProgressProvider = updatesItem.downloadProgressProvider,
+                    // AM (FILE_SIZE) -->
+                    updatesItem = updatesItem,
+                    showEpisodeFileSize = showEpisodeFileSize,
+                    // <-- AM (FILE_SIZE)
+                )
+                if (!isLast) {
+                    AppleInsetDivider(startIndent = 72.dp)
                 }
             }
         }
@@ -254,15 +219,7 @@ private fun AnimeUpdatesUiItem(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ItemCover.Square(
-            modifier = Modifier
-                .size(48.dp)
-                .then(
-                    if (onClickCover != null) {
-                        Modifier.applePressable(pressedScale = 0.92f)
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier = Modifier.size(48.dp),
             data = update.coverData,
             shape = AppleShapes.Small,
             onClick = onClickCover,
@@ -330,8 +287,6 @@ private fun AnimeUpdatesUiItem(
             }
         }
         // AM (FILE_SIZE) -->
-        val context = androidx.compose.ui.platform.LocalContext.current
-        val appGraph = remember(context) { context.appGraph }
         val downloadState = downloadStateProvider()
         // Keyed on the download state: a deleted or re-downloaded episode has a different file
         var fileSizeAsync: Long? by remember(update.episodeId, downloadState) {
@@ -341,8 +296,10 @@ private fun AnimeUpdatesUiItem(
             showEpisodeFileSize &&
             fileSizeAsync == null
         ) {
-            LaunchedEffect(update, Unit) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            LaunchedEffect(update, context) {
                 fileSizeAsync = withIOContext {
+                    val appGraph = context.appGraph
                     appGraph.animeDownloadProvider.getEpisodeFileSize(
                         update.episodeName,
                         null,
@@ -358,7 +315,9 @@ private fun AnimeUpdatesUiItem(
         }
         // <-- AM (FILE_SIZE)
 
-        EpisodeConversionText(downloadProgressProvider)
+        if (downloadState == AnimeDownload.State.DOWNLOADING) {
+            EpisodeConversionText(downloadProgressProvider)
+        }
         EpisodeDownloadIndicator(
             enabled = onDownloadEpisode != null,
             modifier = Modifier.padding(start = 4.dp),
